@@ -373,7 +373,11 @@ main .fl select,main .fl input{width:100%;border:1px solid var(--line);border-ra
 .lagernote small{display:block;margin-top:6px}
 .rewelist{margin-top:10px}
 .rewei{display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none;color:var(--ink)}
-.rewei .muted{white-space:nowrap}</style>
+.rewei .muted{white-space:nowrap}
+.lgscan{margin:6px 0 2px}
+.lgscan .btn{flex:1}
+.sheet .cam{margin:0}
+.sheet .cam video{width:100%;border-radius:12px;background:#000}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -1329,7 +1333,6 @@ function viewEinkauf(){
   });
   h += '<div class="addrow"><input id="exN" placeholder="z. B. Spülmittel"><input id="exQ" placeholder="Menge" class="short"><button class="btn" data-act="addExtra">＋</button></div></div>';
   h += '</div>';
-  h += '<button class="btn wide" data-act="rewe">🛒 Mit REWE bestellen</button>';
   h += '<button class="btn primary wide" data-tab="zeitplan">Weiter: Zeitplan →</button>';
   h += '<button class="btn wide ghost" data-tab="reste">✅ Nach der Freizeit: Reste ins Lager →</button>';
   return h;
@@ -1340,23 +1343,6 @@ function lagerPickOpts(sel){
 function newLagerForEink(){
   showSheet('<div class="sh-head"><h2>Neues Lager</h2><button class="x" data-act="close">✕</button></div><p class="muted small">z. B. „Dekanat Freising", „KJR" oder eure Gemeinde. Getrennt von anderen Lagern.</p><label class="fl">Name<input id="nlN" maxlength="40"></label><div class="sh-foot"><button class="btn primary" data-act="nlSave">Anlegen & verknüpfen</button></div>');
   setTimeout(function(){ var f=$("nlN"); if(f) f.focus(); }, 50);
-}
-function reweName(n){ return String(n||"").replace(/\s*\(.*?\)/g,"").replace(/,.*/,"").trim(); }
-function reweUrl(n){ return "https://shop.rewe.de/productList?search="+encodeURIComponent(reweName(n)); }
-function reweList(){
-  var items = FK.shopping(effPlan(), RECIPES, group()).filter(function(it){ return it.q!=null && it.u!=="EL" && it.u!=="TL" && it.u!=="Prise"; });
-  var seen={}, list=[];
-  items.forEach(function(it){ var n=reweName(it.n), k=n.toLowerCase(); if(n && !seen[k]){ seen[k]=1; list.push(n); } });
-  (S.extra||[]).forEach(function(e){ var n=reweName(e.n), k=n.toLowerCase(); if(n && !seen[k]){ seen[k]=1; list.push(n); } });
-  return list;
-}
-function reweSheet(){
-  var list = reweList();
-  var h = '<div class="sh-head"><h2>🛒 Bei REWE bestellen</h2><button class="x" data-act="close">✕</button></div>';
-  h += '<p class="muted small">REWE kann den Warenkorb leider nicht automatisch füllen – das geht nur eingeloggt von Hand. Tipp auf eine Zutat, dann öffnet sich die REWE-Suche und du legst das passende Produkt in den Korb. Oder kopier die ganze Liste.</p>';
-  h += '<div class="tb"><button class="btn" data-act="reweCopy">📋 Ganze Liste kopieren</button><a class="btn" href="https://shop.rewe.de" target="_blank" rel="noopener">REWE öffnen</a></div>';
-  h += '<div class="list rewelist">'+list.map(function(n){ return '<a class="it rewei" href="'+esc(reweUrl(n))+'" target="_blank" rel="noopener"><span class="itx"><b>'+esc(n)+'</b></span><span class="muted small">bei REWE suchen ›</span></a>'; }).join('')+'</div>';
-  showSheet(h);
 }
 function effPlan(){
   var out = S.plan.slice(), cnt = {};
@@ -2223,7 +2209,8 @@ function viewLager(){
     var groups = [{id:"", name:"Ohne Bereich"}].concat(l.areas);
     groups.forEach(function(g){ var gi = items.filter(function(x){ return (x.b||"")===g.id; }); if(!gi.length) return; h += '<div class="zblock">'+esc(g.name)+'</div>'+gi.map(invRow).join(''); });
   } else h += items.map(invRow).join('');
-  h += '<details class="how zadd"'+(items.length&&!keepInvOpen?'':' open')+'><summary>＋ Vorrat eintragen'+(curArea?' in „'+esc(areaName(l,curArea))+'“':'')+'</summary>'+itemForm(null, l)+'</details></div>';
+  h += '<div class="tb lgscan"><button class="btn" data-act="lagerScanStart">📷 Barcode scannen</button><label class="btn">🖼️ Foto erkennen<input type="file" id="lagerPhotoFile" accept="image/*" capture="environment" class="hidden"></label></div>';
+  h += '<details class="how zadd"'+(items.length&&!keepInvOpen?'':' open')+'><summary>＋ Von Hand eintragen'+(curArea?' in „'+esc(areaName(l,curArea))+'“':'')+'</summary>'+itemForm(null, l)+'</details></div>';
   h += '<div class="card"><h3>Teilen mit deinem Team</h3><p class="muted small">Die Daten liegen nur auf diesem Handy. Eine Person ist für das Lager zuständig und schickt die Datei z. B. per Messenger an die anderen.</p><div class="tb"><button class="btn" data-act="lagerExport">📤 Lager als Datei teilen</button><label class="btn">📥 Datei laden<input type="file" id="lagerFile" accept=".json,application/json" class="hidden"></label></div></div>';
   return h;
 }
@@ -2381,6 +2368,39 @@ function scanToLager(){
   showSheet(h);
   $("ivL").onchange = function(){ var lx = lagerById(this.value), b = $("ivB"); if(b && b.parentNode) b.parentNode.remove(); if(lx && lx.areas && lx.areas.length){ var lab = document.createElement("label"); lab.className = "fl"; lab.innerHTML = 'Bereich<select id="ivB">'+areaOptions(lx, "", "– ohne Bereich –")+'</select>'; this.parentNode.after(lab); } };
 }
+function lagerScanStart(){
+  if(!G.lager.length){ toast("Leg zuerst ein Lager an"); return; }
+  var h = '<div class="sh-head"><h2>📷 Produkt scannen</h2><button class="x" data-act="lagerScanStop">✕</button></div><div class="cam"><video id="lagVideo" muted playsinline></video><div class="aim"></div><p class="muted small center">Barcode in den Rahmen halten …</p></div>';
+  showSheet(h);
+  var v = $("lagVideo"); if(!v) return;
+  stopCam = FK_SCAN.startCamera(v, function(code){
+    if(stopCam){ try{ stopCam(); }catch(e){} stopCam = null; }
+    FK_SCAN.lookup(code).then(function(p){ scanState = {phase:"idle", ean:code, p:p||{quantity:""}}; scanToLager(); }).catch(function(){ scanState = {phase:"idle", ean:code, p:{}}; scanToLager(); });
+  }, function(err){
+    closeSheet();
+    toast(err==="denied" ? "Bitte Kamera-Zugriff erlauben" : err==="nodetector" ? "Barcode-Scan braucht Chrome auf Android – sonst Foto oder von Hand" : "Keine Kamera gefunden");
+  });
+}
+function lagerPhoto(file){
+  if(!G.lager.length){ toast("Leg zuerst ein Lager an"); return; }
+  toast("🔍 Bild wird geprüft …");
+  var fin = function(p, ean){ scanState = {phase:"idle", ean:ean||"", p:p||{}}; scanToLager(); };
+  var bc = ("BarcodeDetector" in window) ? createImageBitmap(file).then(function(b){ return new window.BarcodeDetector().detect(b); }).then(function(c){ return c && c.length ? c[0].rawValue : null; }).catch(function(){ return null; }) : Promise.resolve(null);
+  bc.then(function(ean){
+    if(ean){ FK_SCAN.lookup(ean).then(function(p){ fin(p||{quantity:""}, ean); }).catch(function(){ fin({}, ean); }); return; }
+    loadTesseract().then(function(T){ return T.recognize(file, "deu"); }).then(function(out){
+      var name = bestProductName((out && out.data && out.data.text) || "");
+      if(!name){ toast("Nichts erkannt – bitte von Hand eintragen oder Barcode scannen"); return; }
+      fin({product_name_de:name}, "");
+    }).catch(function(){ toast("Texterkennung nicht verfügbar – bitte von Hand eintragen"); });
+  });
+}
+function bestProductName(text){
+  var lines = String(text||"").split(/\r?\n/).map(function(l){ return l.replace(/\s+/g," ").trim(); }).filter(Boolean);
+  var cand = lines.filter(function(l){ var w = l.split(" ").length; return w>=1 && w<=4 && /[a-zäöüß]{3,}/i.test(l) && !/^\d/.test(l) && !/kcal|zutaten|nährwert|mindestens|haltbar|€|preis|gmbh/i.test(l); });
+  cand.sort(function(a,b){ return b.length-a.length; });
+  return (cand[0]||lines[0]||"").slice(0,80);
+}
 function prepLines(rid, t){
   var r = RECIPES[rid]; if(!r || !r.prep || !r.prep.length) return [];
   return r.prep.map(function(p){
@@ -2463,8 +2483,6 @@ document.addEventListener("click", function(e){
     case "saveProj": saveProj(); break;
     case "delProj": var dpn = S.name; ask("Freizeit „"+dpn+"“ mit Plan und Zeitplan löschen? Das Lager bleibt.", "Löschen", function(){ var id = S.id; G.projects = G.projects.filter(function(x){ return x.id!==id; }); closeProj(); toast("Gelöscht"); }); break;
     case "swipeDel": var sdp = G.projects.filter(function(x){ return x.id===t.getAttribute("data-id"); })[0]; if(!sdp) break; ask("Freizeit „"+sdp.name+"“ löschen? Plan und Zeitplan gehen weg, das Lager bleibt.", "Löschen", function(){ var id = sdp.id; G.projects = G.projects.filter(function(x){ return x.id!==id; }); if(G.cur===id){ G.cur=""; S=null; } save(); render(); toast("„"+sdp.name+"“ gelöscht"); }); break;
-    case "rewe": reweSheet(); break;
-    case "reweCopy": var rl = reweList(); try{ navigator.clipboard.writeText(rl.join("\n")).then(function(){ toast("Liste kopiert – bei REWE einfügen"); }, function(){ toast("Kopieren nicht möglich"); }); }catch(e){ toast("Kopieren nicht möglich"); } break;
     case "nlSave": var nln=($("nlN").value||"").trim().slice(0,40); if(!nln){ toast("Bitte einen Namen eingeben"); break; } var nlg={id:dayId(),name:nln,where:"",upd:0,areas:[]}; G.lager.push(nlg); G.inv[nlg.id]=[]; S.lager=nlg.id; S.area=""; curLager=nlg.id; save(); closeSheet(); render(); toast("Lager „"+nln+"“ angelegt und verknüpft"); break;
     case "openProj": openProj(t.getAttribute("data-id")); break;
     case "closeProj": closeProj(); break;
@@ -2486,6 +2504,8 @@ document.addEventListener("click", function(e){
     case "resteSave": resteSave(); break;
     case "resteSkip": ask("Freizeit ohne Reste abschließen?", "Abschließen", function(){ S.closed = true; var nm = S.name; save(); closeProj(); toast("„"+nm+"“ abgeschlossen"); }); break;
     case "scanToLager": scanToLager(); break;
+    case "lagerScanStart": lagerScanStart(); break;
+    case "lagerScanStop": if(stopCam){ try{ stopCam(); }catch(_){} stopCam = null; } closeSheet(); break;
     case "scanItemSave": var sx = readItem(); if(!sx) break; sx.ean = scanState.ean; var tl2 = $("ivL").value; addToLager(tl2, sx); curLager = tl2; save(); closeSheet(); toast("Im Lager „"+lagerById(tl2).name+"“ eingetragen"); break;
     case "zDay": zDay = Number(t.getAttribute("data-di")); document.querySelectorAll(".ztabs button").forEach(function(b, i){ b.classList.toggle("on", i===zDay); }); scrollToDay(zDay); break;
     case "printAll": doPrint(S.days, false); break;
@@ -2509,6 +2529,7 @@ document.addEventListener("change", function(e){
   if(e.target.id==="persons"){ S.persons = Math.max(1, Math.min(500, parseInt(e.target.value,10)||1)); save(); render(); }
   if(e.target.id==="dPhoto" && e.target.files && e.target.files[0]){ importPhoto(e.target.files[0]); }
   if(e.target.id==="lagerFile" && e.target.files && e.target.files[0]){ importLager(e.target.files[0]); e.target.value = ""; }
+  if(e.target.id==="lagerPhotoFile" && e.target.files && e.target.files[0]){ lagerPhoto(e.target.files[0]); e.target.value = ""; }
     if(e.target.classList && e.target.classList.contains("dayname")){ var di0 = Number(e.target.getAttribute("data-di")); if(S.days[di0]){ S.days[di0].name = e.target.value.trim().slice(0,30) || "Tag"; save(); } }
     if(e.target.classList && e.target.classList.contains("drole")){ var dir = Number(e.target.getAttribute("data-di")), rf = e.target.getAttribute("data-f"); if(S.days[dir]){ S.days[dir][rf] = e.target.value.trim().slice(0,120); save(); } }
     if(e.target.id==="zUtensil"){ S.utensilien = e.target.value.trim().slice(0,400); save(); }
