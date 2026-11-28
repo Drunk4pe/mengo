@@ -383,7 +383,9 @@ main .fl select,main .fl input{width:100%;border:1px solid var(--line);border-ra
 .pr .prn{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:7px;font:inherit}
 .pr .prq{width:62px;border:1px solid var(--line);border-radius:8px;padding:7px;font:inherit}
 .pr .pru{border:1px solid var(--line);border-radius:8px;padding:7px 4px;font:inherit;background:#fff}
-.pr .ckl input{width:20px;height:20px}</style>
+.pr .ckl input{width:20px;height:20px}
+.sharecode{font-size:30px;font-weight:800;letter-spacing:4px;text-align:center;background:var(--acc2);color:var(--acc);border-radius:12px;padding:16px;margin:10px 0;font-family:ui-monospace,Menlo,Consolas,monospace}
+.homehead .btn.big{margin-top:6px}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -1107,6 +1109,7 @@ function sanitizeProject(d, ids){
   o.lager = /^[a-z0-9]{3,30}$/i.test(d.lager||"") ? d.lager : "";
   o.area = /^[a-z0-9]{3,30}$/i.test(d.area||"") ? d.area : "";
   o.utensilien = str(d.utensilien,400);
+  o.share = (d.share && /^[A-Za-z0-9]{6,16}$/.test(d.share.code||"")) ? {code:d.share.code, rev:Math.round(num0(d.share.rev,1e9))} : null;
   o.created = Math.round(num0(d.created, 1e13));
   o.closed = !!d.closed;
   o.persons = Math.max(1, Math.round(num0(d.persons, 500)) || 20);
@@ -1148,7 +1151,7 @@ function sanitize(d){
   return o;
 }
 function uid(){ return "r"+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
-var PDEF = {id:"", name:"", start:"", end:"", lager:"", area:"", utensilien:"", created:0, closed:false, persons:20, appetite:"normal", diets:{}, custom:[], plan:[], checked:[], extra:[], days:[], inUse:[]};
+var PDEF = {id:"", name:"", start:"", end:"", lager:"", area:"", utensilien:"", share:null, created:0, closed:false, persons:20, appetite:"normal", diets:{}, custom:[], plan:[], checked:[], extra:[], days:[], inUse:[]};
 var RDEF = {v:2, cur:"", projects:[], own:[], avoid:[], hyg:{}, seenIntro:false, lager:[], inv:{}, aiProxy:""};
 var G = JSON.parse(JSON.stringify(RDEF));  // alles (Freizeiten, Lager, eigene Rezepte)
 var S = null;                              // die gerade geöffnete Freizeit
@@ -1171,6 +1174,7 @@ function saveLocal(){ try{ localStorage.setItem(LS, JSON.stringify(G)); }catch(e
 function loadLocal(){ try{ var v = JSON.parse(localStorage.getItem(LS)||"null"); if(v && v.v) return v; }catch(e){} return null; }
 function save(){
   saveLocal();
+  schedulePush();
   if(store.mode!=="db" || !store.ref) return;
   clearTimeout(store.timer);
   store.timer = setTimeout(writeDb, 900);
@@ -1659,6 +1663,7 @@ var openFaq = null;
 function viewMehr(){
   var h = '<button class="card menurow" data-tab="lager"><span>📦</span><span><b>Lager & Vorräte</b><small>Was ihr schon habt – getrennt nach Dekanat, KJR, Gemeinde …</small></span><i>›</i></button>';
   if(S) h += '<button class="card menurow" data-act="closeProj"><span>🏕️</span><span><b>Alle Freizeiten</b><small>Andere Freizeit öffnen oder neue anlegen</small></span><i>›</i></button>';
+  if(S) h += '<div class="card"><h2>👥 Gemeinsam bearbeiten</h2>'+(S.share?'<p class="muted small">Diese Freizeit ist geteilt – Code <b>'+esc(S.share.code)+'</b>. Änderungen gleichen sich automatisch ab.</p><div class="tb"><button class="btn" data-act="shareInfo">Code anzeigen</button><button class="btn" data-act="syncNow">Jetzt synchronisieren</button><button class="btn danger-o" data-act="shareStop">Teilen beenden</button></div>':'<p class="muted small">Teile diese Freizeit per Code – dann können Simon &amp; Co. mitplanen und alle sehen denselben Stand. Braucht den KI-Helfer (siehe oben).</p><button class="btn primary" data-act="shareStart">Diese Freizeit teilen</button>')+'</div>';
   h += '<div class="card"><h2>🤖 KI-Helfer '+(aiOn()?'<span class="tag eco">aktiv</span>':'<span class="tag">optional</span>')+'</h2><p class="muted small">Mit einem kleinen eigenen Dienst (Cloudflare-Worker + dein Anthropic-Schlüssel) liest Claude Rezepte aus Screenshots und Links sauber aus und erkennt beim Lager-Foto, welche Produkte drauf sind. Kosten: ein Bruchteil eines Cents pro Nutzung. Ohne das läuft alles wie bisher, nur ohne KI.</p>';
   h += '<label class="fl">Worker-Adresse<input id="aiUrl" placeholder="https://…workers.dev" value="'+esc(G.aiProxy||"")+'"></label>';
   h += '<div class="tb"><button class="btn primary" data-act="aiTest">Speichern & testen</button>'+(G.aiProxy?'<button class="btn danger-o" data-act="aiClear">Entfernen</button>':'')+'</div><div id="aiTestOut" class="muted small"></div>';
@@ -2102,7 +2107,7 @@ function lagerById(id){ return G.lager.filter(function(l){ return l.id===id; })[
 function projCard(p){
   var l = lagerById(p.lager);
   return '<div class="swipe"><button class="swipe-del" data-act="swipeDel" data-id="'+esc(p.id)+'" tabindex="-1" aria-label="Freizeit löschen">🗑<span>Löschen</span></button>'+
-    '<button class="proj'+(isPast(p)?' past':'')+'" data-act="openProj" data-id="'+esc(p.id)+'"><b>'+esc(p.name)+'</b><span>'+esc(fRange(p.start, p.end))+' · '+esc(p.persons)+' Pers.</span><small>'+(p.plan.length?esc(p.plan.length)+' Gericht'+(p.plan.length>1?'e':''):'noch keine Gerichte')+(l?' · 📦 '+esc(lagerLabel(p)):'')+(p.closed?' · ✅ abgeschlossen':'')+'</small><i>›</i></button></div>';
+    '<button class="proj'+(isPast(p)?' past':'')+'" data-act="openProj" data-id="'+esc(p.id)+'"><b>'+esc(p.name)+'</b><span>'+esc(fRange(p.start, p.end))+' · '+esc(p.persons)+' Pers.</span><small>'+(p.plan.length?esc(p.plan.length)+' Gericht'+(p.plan.length>1?'e':''):'noch keine Gerichte')+(l?' · 📦 '+esc(lagerLabel(p)):'')+(p.closed?' · ✅ abgeschlossen':'')+(p.share?' · 👥 geteilt':'')+'</small><i>›</i></button></div>';
 }
 function closeSwipes(except){
   document.querySelectorAll(".swipe").forEach(function(w){ if(w!==except){ w._open = false; var c = w.querySelector(".proj"); if(c) c.style.transform = ""; } });
@@ -2142,7 +2147,7 @@ function bindSwipe(){
 function viewHome(){
   var act = G.projects.filter(function(p){ return !isPast(p); }).sort(function(a,b){ return (a.start||"9").localeCompare(b.start||"9"); });
   var past = G.projects.filter(isPast).sort(function(a,b){ return (b.end||b.start||"").localeCompare(a.end||a.start||""); });
-  var h = '<div class="homehead"><h2>Deine Freizeiten</h2><button class="btn primary big" data-act="newProj">＋ Neue Freizeit</button></div>';
+  var h = '<div class="homehead"><h2>Deine Freizeiten</h2><button class="btn primary big" data-act="newProj">＋ Neue Freizeit</button><button class="btn big" data-act="joinPrompt">👥 Beitreten</button></div>';
   if(!G.projects.length){
     h += '<div class="card intro"><b>Willkommen! 👋</b><p>Leg zuerst eine Freizeit an – z. B. „Konfifreizeit 2027“ oder „KiKK-Wochenende“. Darin planst du Schritt für Schritt: <b>wer mitisst</b>, <b>was es gibt</b>, <b>was ihr einkaufen müsst</b> und <b>wann was passiert</b>.</p></div>';
   }
@@ -2196,8 +2201,75 @@ function openProj(id){
   G.cur = id; setRoot(G); zDay = -1; tab = S && S.days.length && S.plan.length ? "zeitplan" : "gruppe";
   if(S && !S.plan.length) tab = "gruppe";
   save(); render(); window.scrollTo(0,0);
+  if(S && S.share){ startSync(); doPull(); }
 }
-function closeProj(){ G.cur = ""; S = null; tab = "home"; stopScan(); save(); render(); window.scrollTo(0,0); }
+function closeProj(){ clearInterval(syncTimer); G.cur = ""; S = null; tab = "home"; stopScan(); save(); render(); window.scrollTo(0,0); }
+function deviceLabel(){ try{ var n=localStorage.getItem("fk-dev"); if(!n){ n="Team-"+Math.random().toString(36).slice(2,5); localStorage.setItem("fk-dev",n); } return n; }catch(e){ return "Team"; } }
+function genCode(){ var a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789", s=""; for(var i=0;i<8;i++) s+=a[Math.floor(Math.random()*a.length)]; return s; }
+function projPayload(p){ var o=JSON.parse(JSON.stringify(p)); delete o.share; return o; }
+var pushTimer=null, syncTimer=null, pulling=false;
+function sheetOpen(){ var b=$("sheetBg"); return b && b.classList.contains("show"); }
+function editing(){ var a=document.activeElement; return a && (a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.tagName==="SELECT"); }
+function schedulePush(){ if(!S||!S.share||!aiOn()) return; clearTimeout(pushTimer); pushTimer=setTimeout(function(){ pushTimer=null; doPush(); },1500); }
+function doPush(cb){
+  if(!S||!S.share||!aiOn()){ if(cb)cb(); return; }
+  var code=S.share.code;
+  aiCall({task:"share_put", code:code, data:projPayload(S), by:deviceLabel()}).then(function(r){
+    if(S&&S.share&&S.share.code===code){ S.share.rev=r.rev; saveLocal(); setSaveNote("✓ geteilt – synchronisiert"); }
+    if(cb)cb();
+  }).catch(function(){ setSaveNote("⚠️ Teilen: gerade nicht synchronisiert"); if(cb)cb(); });
+}
+function doPull(){
+  if(!S||!S.share||!aiOn()||pulling||pushTimer) return;
+  pulling=true; var code=S.share.code, curRev=S.share.rev||0;
+  aiCall({task:"share_get", code:code}).then(function(r){
+    pulling=false;
+    if(!S||!S.share||S.share.code!==code) return;
+    if(r && r.rev>curRev && r.data){
+      var ids=FK_RECIPES.map(function(x){return x.id;}).concat((G.own||[]).map(function(x){return x.id;}));
+      var np=sanitizeProject(r.data, ids); np.id=S.id; np.share={code:code, rev:r.rev};
+      var idx=G.projects.map(function(x){return x.id;}).indexOf(S.id);
+      if(idx>=0){ G.projects[idx]=np; setRoot(G); saveLocal();
+        if(!sheetOpen() && !editing()){ render(); setSaveNote("✓ aktualisiert von "+(r.by||"Team")); }
+      }
+    }
+  }).catch(function(){ pulling=false; });
+}
+function startSync(){ clearInterval(syncTimer); if(S&&S.share&&aiOn()) syncTimer=setInterval(doPull,15000); }
+function shareStart(){
+  if(!aiOn()){ toast("Dafür brauchst du erst den KI-Helfer (Mehr → KI-Helfer)"); tab="mehr"; render(); return; }
+  if(!S) return;
+  S.share={code:genCode(), rev:0}; saveLocal();
+  doPush(function(){ render(); startSync(); shareInfo(); });
+}
+function shareInfo(){
+  if(!S||!S.share) return;
+  var h='<div class="sh-head"><h2>👥 Freizeit teilen</h2><button class="x" data-act="close">✕</button></div>';
+  h+='<p>Gib diesen Code an alle weiter, die mitplanen sollen. Sie öffnen Mengo → „Freizeit beitreten" und geben ihn ein.</p>';
+  h+='<div class="sharecode" id="shareCode">'+esc(S.share.code)+'</div>';
+  h+='<div class="tb"><button class="btn primary" data-act="shareCopy">📋 Code kopieren</button></div>';
+  h+='<p class="muted small">Alle mit dem Code bearbeiten dieselbe Freizeit. Änderungen gleichen sich automatisch ab (kurz versetzt – wer zuletzt speichert, dessen Stand gilt). Die Daten liegen in deinem Cloudflare.</p>';
+  h+='<div class="sh-foot"><button class="btn danger-o" data-act="shareStop">Teilen beenden</button></div>';
+  showSheet(h);
+}
+function joinPrompt(){
+  if(!aiOn()){ toast("Dafür brauchst du erst den KI-Helfer (Mehr → KI-Helfer)"); tab="mehr"; render(); return; }
+  showSheet('<div class="sh-head"><h2>Freizeit beitreten</h2><button class="x" data-act="close">✕</button></div><p>Gib den Code ein, den du bekommen hast.</p><label class="fl">Code<input id="joinC" maxlength="16" placeholder="z. B. K7P2M9QX" autocapitalize="characters"></label><div class="sh-foot"><button class="btn primary" data-act="joinGo">Beitreten</button></div>');
+  setTimeout(function(){ var f=$("joinC"); if(f) f.focus(); },50);
+}
+function joinGo(){
+  var code=($("joinC").value||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,16);
+  if(code.length<6){ toast("Code ist zu kurz"); return; }
+  toast("Verbinde …");
+  aiCall({task:"share_get", code:code}).then(function(r){
+    if(!r||!r.data) throw 0;
+    var ids=FK_RECIPES.map(function(x){return x.id;}).concat((G.own||[]).map(function(x){return x.id;}));
+    var np=sanitizeProject(r.data, ids); np.share={code:code, rev:r.rev};
+    var ex=G.projects.map(function(x){return x.id;}).indexOf(np.id);
+    if(ex>=0) G.projects[ex]=np; else G.projects.push(np);
+    G.cur=np.id; setRoot(G); save(); closeSheet(); render(); startSync(); toast("Beigetreten – ihr plant jetzt gemeinsam");
+  }).catch(function(){ toast("Code nicht gefunden – bitte prüfen"); });
+}
 var UNITS = ["g","kg","ml","l","Stk","Pck","Dose","Glas","Fl"];
 function baseQ(q, u){ if(q==null) return null; if(u==="kg") return {q:q*1000, u:"g"}; if(u==="l") return {q:q*1000, u:"ml"}; return {q:q, u:u}; }
 var SYN = {spaghetti:"nudel",penne:"nudel",fusilli:"nudel",makkaroni:"nudel",farfalle:"nudel",spirelli:"nudel",nudel:"nudel",basmatireis:"reis",milchreis:"milchreis",langkornreis:"reis",parboiled:"reis",tomat:"tomat",kidneybohn:"kidneybohn"};
@@ -2557,6 +2629,13 @@ document.addEventListener("click", function(e){
     case "aiTest": var au=safeUrl($("aiUrl").value); var aout=$("aiTestOut"); if(!au){ if(aout) aout.textContent="Bitte die Worker-Adresse (https://…workers.dev) einfügen."; break; } G.aiProxy=au; save(); if(aout) aout.textContent="Teste …"; fetch(au).then(function(r){ return r.json(); }).then(function(d){ if(d&&d.service==="mengo-ki"){ toast("✅ KI-Helfer aktiv"); render(); } else { var o2=$("aiTestOut"); if(o2) o2.innerHTML="⚠️ Antwort unerwartet – läuft der richtige Worker-Code?"; } }).catch(function(){ var o3=$("aiTestOut"); if(o3) o3.textContent="⚠️ Nicht erreichbar. Adresse prüfen und ob der Worker deployed ist."; }); break;
     case "aiClear": G.aiProxy=""; save(); render(); toast("KI-Helfer entfernt"); break;
     case "pantrySave": pantrySave(); break;
+    case "joinPrompt": joinPrompt(); break;
+    case "joinGo": joinGo(); break;
+    case "shareStart": shareStart(); break;
+    case "shareInfo": shareInfo(); break;
+    case "shareCopy": try{ navigator.clipboard.writeText(S.share.code); toast("Code kopiert"); }catch(e){ toast("Kopieren nicht möglich"); } break;
+    case "shareStop": ask("Teilen beenden? Die Freizeit bleibt bei dir erhalten, aber ihr bekommt gegenseitig keine Änderungen mehr.", "Beenden", function(){ clearInterval(syncTimer); if(S) S.share=null; save(); closeSheet(); render(); toast("Teilen beendet"); }); break;
+    case "syncNow": doPull(); schedulePush(); toast("Synchronisiere …"); break;
     case "openProj": openProj(t.getAttribute("data-id")); break;
     case "closeProj": closeProj(); break;
     case "pickArea": keepInvOpen = false; curArea = t.getAttribute("data-id"); render(); break;
