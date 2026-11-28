@@ -2267,7 +2267,7 @@ function joinGo(){
     var np=sanitizeProject(r.data, ids); np.share={code:code, rev:r.rev};
     var ex=G.projects.map(function(x){return x.id;}).indexOf(np.id);
     if(ex>=0) G.projects[ex]=np; else G.projects.push(np);
-    G.cur=np.id; setRoot(G); save(); closeSheet(); render(); startSync(); toast("Beigetreten – ihr plant jetzt gemeinsam");
+    G.cur=np.id; setRoot(G); zDay=-1; tab = (S && S.days.length && S.plan.length) ? "zeitplan" : "gruppe"; save(); closeSheet(); render(); window.scrollTo(0,0); startSync(); toast("Beigetreten – ihr plant jetzt gemeinsam");
   }).catch(function(){ toast("Code nicht gefunden – bitte prüfen"); });
 }
 var UNITS = ["g","kg","ml","l","Stk","Pck","Dose","Glas","Fl"];
