@@ -2219,6 +2219,21 @@ function doPush(cb){
     if(cb)cb();
   }).catch(function(){ setSaveNote("⚠️ Teilen: gerade nicht synchronisiert"); if(cb)cb(); });
 }
+function planNames(p){ var m={}; (p.plan||[]).forEach(function(x){ var r=RECIPES[x.rid]; var n=r?r.name:x.rid; m[n]=(m[n]||0)+1; }); return m; }
+function diffProjects(a,b){
+  var out=[], na=planNames(a), nb=planNames(b), add=[], rem=[];
+  Object.keys(nb).forEach(function(n){ if((nb[n]||0)>(na[n]||0)) add.push(n); });
+  Object.keys(na).forEach(function(n){ if((na[n]||0)>(nb[n]||0)) rem.push(n); });
+  if(add.length) out.push("＋ "+add.slice(0,3).join(", ")+(add.length>3?" …":""));
+  if(rem.length) out.push("－ "+rem.slice(0,3).join(", ")+(rem.length>3?" …":""));
+  if((a.persons||0)!==(b.persons||0)) out.push("Personen "+(a.persons||0)+"→"+(b.persons||0));
+  var da=(a.days||[]).length, db=(b.days||[]).length; if(da!==db) out.push("Zeitplan "+da+"→"+db+" Tage");
+  if(JSON.stringify(a.diets||{})!==JSON.stringify(b.diets||{})) out.push("Allergien geändert");
+  if(JSON.stringify(a.days||[])!==JSON.stringify(b.days||[]) && da===db && db>0) out.push("Zeitplan bearbeitet");
+  var ca=(a.checked||[]).length, cb=(b.checked||[]).length; if(ca!==cb) out.push("Einkauf "+cb+" abgehakt");
+  if((a.name||"")!==(b.name||"")||(a.start||"")!==(b.start||"")||(a.end||"")!==(b.end||"")||(a.lager||"")!==(b.lager||"")) out.push("Eckdaten geändert");
+  return out;
+}
 function doPull(){
   if(!S||!S.share||!aiOn()||pulling||pushTimer) return;
   pulling=true; var code=S.share.code, curRev=S.share.rev||0;
@@ -2227,15 +2242,17 @@ function doPull(){
     if(!S||!S.share||S.share.code!==code) return;
     if(r && r.rev>curRev && r.data){
       var ids=FK_RECIPES.map(function(x){return x.id;}).concat((G.own||[]).map(function(x){return x.id;}));
+      var oldP=JSON.parse(JSON.stringify(S));
       var np=sanitizeProject(r.data, ids); np.id=S.id; np.share={code:code, rev:r.rev};
       var idx=G.projects.map(function(x){return x.id;}).indexOf(S.id);
       if(idx>=0){ G.projects[idx]=np; setRoot(G); saveLocal();
-        if(!sheetOpen() && !editing()){ render(); setSaveNote("✓ aktualisiert von "+(r.by||"Team")); }
+        var who=r.by||"Team", ch=diffProjects(oldP, np), msg=who+": "+(ch.length?ch.join(" · "):"aktualisiert");
+        if(!sheetOpen() && !editing()){ render(); setSaveNote("✏️ "+msg); toast("✏️ "+msg); }
       }
     }
   }).catch(function(){ pulling=false; });
 }
-function startSync(){ clearInterval(syncTimer); if(S&&S.share&&aiOn()) syncTimer=setInterval(doPull,15000); }
+function startSync(){ clearInterval(syncTimer); if(S&&S.share&&aiOn()) syncTimer=setInterval(doPull,6000); }
 function shareStart(){
   if(!aiOn()){ toast("Dafür brauchst du erst den KI-Helfer (Mehr → KI-Helfer)"); tab="mehr"; render(); return; }
   if(!S) return;
@@ -2639,7 +2656,7 @@ document.addEventListener("click", function(e){
     case "shareInfo": shareInfo(); break;
     case "shareCopy": try{ navigator.clipboard.writeText(S.share.code); toast("Code kopiert"); }catch(e){ toast("Kopieren nicht möglich"); } break;
     case "shareStop": ask("Teilen beenden? Die Freizeit bleibt bei dir erhalten, aber ihr bekommt gegenseitig keine Änderungen mehr.", "Beenden", function(){ clearInterval(syncTimer); if(S) S.share=null; save(); closeSheet(); render(); toast("Teilen beendet"); }); break;
-    case "syncNow": doPull(); schedulePush(); toast("Synchronisiere …"); break;
+    case "syncNow": toast("Synchronisiere …"); doPush(function(){ doPull(); }); break;
     case "openProj": openProj(t.getAttribute("data-id")); break;
     case "closeProj": closeProj(); break;
     case "pickArea": keepInvOpen = false; curArea = t.getAttribute("data-id"); render(); break;
