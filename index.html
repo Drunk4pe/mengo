@@ -366,7 +366,14 @@ main .fl select,main .fl input{width:100%;border:1px solid var(--line);border-ra
   .putnsil{font-size:9pt;margin-top:2px;max-width:62%}
   .proles{font-size:11pt;margin:2px 0 8px;border-bottom:1.5px solid #000;padding-bottom:4px}
   .pts{font-size:11pt;margin-top:8px;border-top:1px solid #000;padding-top:4px}
-}</style>
+}
+.lgrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lgrow span{font-weight:600}
+.lgrow select{flex:1;min-width:140px;border:1px solid var(--line);border-radius:10px;padding:8px;font:inherit;background:#fff}
+.lagernote small{display:block;margin-top:6px}
+.rewelist{margin-top:10px}
+.rewei{display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none;color:var(--ink)}
+.rewei .muted{white-space:nowrap}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -1300,8 +1307,7 @@ function viewEinkauf(){
   h += '<div class="tb"><button class="btn'+(hideDone?' on':'')+'" data-act="hideDone">Erledigte ausblenden</button><button class="btn" data-act="copy">📋 Liste kopieren</button><button class="btn" data-act="uncheck">Häkchen zurücksetzen</button></div></div>';
   var lg = lagerById(S.lager);
   h += multiNote();
-  if(lg) h += '<div class="card lagernote">📦 Lager <b>'+esc(lagerLabel(S))+'</b>'+(lg.upd?' · Stand vom '+new Date(lg.upd).toLocaleDateString("de-DE"):'')+' – was dort liegt, steht bei der Zutat. <button class="link" data-tab="lager">Lager ansehen</button></div>';
-  else h += '<div class="card lagernote muted">📦 Kein Lager verknüpft – <button class="link" data-act="editProj">Lager auswählen</button>, dann siehst du hier, was ihr schon habt.</div>';
+  h += '<div class="card lagernote"><div class="lgrow"><span>📦 Lager:</span><select id="einkLager">'+lagerPickOpts(S.lager)+'</select>'+(lg?'<button class="link" data-tab="lager">ansehen</button>':'')+'</div>'+(lg?'<small class="muted">'+(lg.upd?'Stand vom '+new Date(lg.upd).toLocaleDateString("de-DE")+' · ':'')+'Was dort liegt, steht unten bei der Zutat.</small>':'<small class="muted">Du kannst auch jetzt noch ein Lager wählen oder neu anlegen – dann siehst du, was ihr schon habt.</small>')+'</div>';
   var cur = null;
   h += '<div class="shop'+(hideDone?' hide-done':'')+'">';
   items.forEach(function(it){
@@ -1323,9 +1329,34 @@ function viewEinkauf(){
   });
   h += '<div class="addrow"><input id="exN" placeholder="z. B. Spülmittel"><input id="exQ" placeholder="Menge" class="short"><button class="btn" data-act="addExtra">＋</button></div></div>';
   h += '</div>';
+  h += '<button class="btn wide" data-act="rewe">🛒 Mit REWE bestellen</button>';
   h += '<button class="btn primary wide" data-tab="zeitplan">Weiter: Zeitplan →</button>';
   h += '<button class="btn wide ghost" data-tab="reste">✅ Nach der Freizeit: Reste ins Lager →</button>';
   return h;
+}
+function lagerPickOpts(sel){
+  return '<option value="">Kein Lager</option>'+G.lager.map(function(l){ return '<option value="'+esc(l.id)+'"'+(l.id===sel?' selected':'')+'>'+esc(l.name)+'</option>'; }).join('')+'<option value="__new">＋ Neues Lager…</option>';
+}
+function newLagerForEink(){
+  showSheet('<div class="sh-head"><h2>Neues Lager</h2><button class="x" data-act="close">✕</button></div><p class="muted small">z. B. „Dekanat Freising", „KJR" oder eure Gemeinde. Getrennt von anderen Lagern.</p><label class="fl">Name<input id="nlN" maxlength="40"></label><div class="sh-foot"><button class="btn primary" data-act="nlSave">Anlegen & verknüpfen</button></div>');
+  setTimeout(function(){ var f=$("nlN"); if(f) f.focus(); }, 50);
+}
+function reweName(n){ return String(n||"").replace(/\s*\(.*?\)/g,"").replace(/,.*/,"").trim(); }
+function reweUrl(n){ return "https://shop.rewe.de/productList?search="+encodeURIComponent(reweName(n)); }
+function reweList(){
+  var items = FK.shopping(effPlan(), RECIPES, group()).filter(function(it){ return it.q!=null && it.u!=="EL" && it.u!=="TL" && it.u!=="Prise"; });
+  var seen={}, list=[];
+  items.forEach(function(it){ var n=reweName(it.n), k=n.toLowerCase(); if(n && !seen[k]){ seen[k]=1; list.push(n); } });
+  (S.extra||[]).forEach(function(e){ var n=reweName(e.n), k=n.toLowerCase(); if(n && !seen[k]){ seen[k]=1; list.push(n); } });
+  return list;
+}
+function reweSheet(){
+  var list = reweList();
+  var h = '<div class="sh-head"><h2>🛒 Bei REWE bestellen</h2><button class="x" data-act="close">✕</button></div>';
+  h += '<p class="muted small">REWE kann den Warenkorb leider nicht automatisch füllen – das geht nur eingeloggt von Hand. Tipp auf eine Zutat, dann öffnet sich die REWE-Suche und du legst das passende Produkt in den Korb. Oder kopier die ganze Liste.</p>';
+  h += '<div class="tb"><button class="btn" data-act="reweCopy">📋 Ganze Liste kopieren</button><a class="btn" href="https://shop.rewe.de" target="_blank" rel="noopener">REWE öffnen</a></div>';
+  h += '<div class="list rewelist">'+list.map(function(n){ return '<a class="it rewei" href="'+esc(reweUrl(n))+'" target="_blank" rel="noopener"><span class="itx"><b>'+esc(n)+'</b></span><span class="muted small">bei REWE suchen ›</span></a>'; }).join('')+'</div>';
+  showSheet(h);
 }
 function effPlan(){
   var out = S.plan.slice(), cnt = {};
@@ -2432,6 +2463,9 @@ document.addEventListener("click", function(e){
     case "saveProj": saveProj(); break;
     case "delProj": var dpn = S.name; ask("Freizeit „"+dpn+"“ mit Plan und Zeitplan löschen? Das Lager bleibt.", "Löschen", function(){ var id = S.id; G.projects = G.projects.filter(function(x){ return x.id!==id; }); closeProj(); toast("Gelöscht"); }); break;
     case "swipeDel": var sdp = G.projects.filter(function(x){ return x.id===t.getAttribute("data-id"); })[0]; if(!sdp) break; ask("Freizeit „"+sdp.name+"“ löschen? Plan und Zeitplan gehen weg, das Lager bleibt.", "Löschen", function(){ var id = sdp.id; G.projects = G.projects.filter(function(x){ return x.id!==id; }); if(G.cur===id){ G.cur=""; S=null; } save(); render(); toast("„"+sdp.name+"“ gelöscht"); }); break;
+    case "rewe": reweSheet(); break;
+    case "reweCopy": var rl = reweList(); try{ navigator.clipboard.writeText(rl.join("\n")).then(function(){ toast("Liste kopiert – bei REWE einfügen"); }, function(){ toast("Kopieren nicht möglich"); }); }catch(e){ toast("Kopieren nicht möglich"); } break;
+    case "nlSave": var nln=($("nlN").value||"").trim().slice(0,40); if(!nln){ toast("Bitte einen Namen eingeben"); break; } var nlg={id:dayId(),name:nln,where:"",upd:0,areas:[]}; G.lager.push(nlg); G.inv[nlg.id]=[]; S.lager=nlg.id; S.area=""; curLager=nlg.id; save(); closeSheet(); render(); toast("Lager „"+nln+"“ angelegt und verknüpft"); break;
     case "openProj": openProj(t.getAttribute("data-id")); break;
     case "closeProj": closeProj(); break;
     case "pickArea": keepInvOpen = false; curArea = t.getAttribute("data-id"); render(); break;
@@ -2478,6 +2512,7 @@ document.addEventListener("change", function(e){
     if(e.target.classList && e.target.classList.contains("dayname")){ var di0 = Number(e.target.getAttribute("data-di")); if(S.days[di0]){ S.days[di0].name = e.target.value.trim().slice(0,30) || "Tag"; save(); } }
     if(e.target.classList && e.target.classList.contains("drole")){ var dir = Number(e.target.getAttribute("data-di")), rf = e.target.getAttribute("data-f"); if(S.days[dir]){ S.days[dir][rf] = e.target.value.trim().slice(0,120); save(); } }
     if(e.target.id==="zUtensil"){ S.utensilien = e.target.value.trim().slice(0,400); save(); }
+    if(e.target.id==="einkLager"){ var lv=e.target.value; if(lv==="__new"){ e.target.value=S.lager; newLagerForEink(); } else { S.lager=lagerById(lv)?lv:""; var lx2=lagerById(S.lager); if(!lx2||!(lx2.areas||[]).some(function(a){return a.id===S.area;})) S.area=""; save(); render(); } }
 });
 document.addEventListener("keydown", function(e){
   if(e.key==="Enter"){
