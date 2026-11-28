@@ -392,7 +392,8 @@ main .fl select,main .fl input{width:100%;border:1px solid var(--line);border-ra
 .segb.on{background:var(--acc);color:#fff;font-weight:600}
 .bookrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .bookmain{flex:1;min-width:0;display:flex;flex-direction:column}
-.bookmain small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}</style>
+.bookmain small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drow .drf{width:64px;text-align:center}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -462,6 +463,8 @@ function category(name){
 }
 var SC = {
   m:{l:"Hauptzutat", e:"", d:"1:1 hochgerechnet (+ Appetit)"},
+  b:{l:"Beilage", e:"🍚", d:"als Beilage gerechnet – ca. ⅔ einer Hauptgericht-Portion"},
+  x:{l:"Sonstiges", e:"⚙️", d:"mit eigenem Faktor hochgerechnet"},
   g:{l:"Gewürz", e:"🧂", d:"vorsichtig hochgerechnet – abschmecken"},
   f:{l:"Fett/Öl", e:"🧈", d:"etwas weniger als 1:1 – große Pfannen brauchen relativ weniger"},
   l:{l:"Flüssigkeit", e:"💧", d:"etwas weniger als 1:1 – große Töpfe verdampfen weniger"}
@@ -631,7 +634,7 @@ function prepIngredient(raw, baking){
   var nn = lc(raw.n);
   return {
     n: raw.n, q: b.q, u: b.u,
-    s: st, x: st==="g" ? spiceExp(raw.n) : null,
+    s: st, rf: (st==="x" ? clampF(raw.rf) : undefined), x: st==="g" ? spiceExp(raw.n) : null,
     na: has(nn,["kaffee","tee","teebeutel"]) && !has(nn,["teig"]),
     a: raw.a || allergens(raw.n),
     c: raw.c || category(raw.n),
@@ -657,8 +660,7 @@ function prepRecipe(r){
   var base = r.base||10;
   var ing = mergeEggs(raw.map(function(x){ return prepIngredient(x, baking); }));
   ing.forEach(function(i){ if(i.s==="l" && i.u==="ml" && i.q!=null && i.q/base>=150){ i.s = "m"; } }); // Suppe: Brühe ist das Gericht
-  var role = (r.role==="beilage"||r.role==="custom") ? r.role : "";
-  return {id:r.id, name:r.name, e:r.e||"🍽️", meal:r.meal||"", base:base, own:!!r.own, role:role, roleF:(role==="custom"?(+r.roleF||1):undefined), tip:r.tip||"", steps:r.steps||[], prep:r.prep||[], ing: ing};
+  return {id:r.id, name:r.name, e:r.e||"🍽️", meal:r.meal||"", base:base, own:!!r.own, tip:r.tip||"", steps:r.steps||[], prep:r.prep||[], ing: ing};
 }
 function customHit(ingName, custom){
   var n = lc(ingName), w = lc(custom).trim();
@@ -681,21 +683,24 @@ function conflicts(ing, group){
   return out;
 }
 var BEILAGE_F = 0.65; // Beilage ≈ ⅔ einer Hauptgericht-Portion (Nudeln/Reis/Kartoffeln roh)
+function clampF(v){ v=+v; return isNaN(v)?1:Math.max(0.1, Math.min(5, v)); }
+function ingRoleF(ing){ return ing.s==="b" ? BEILAGE_F : (ing.s==="x" ? clampF(ing.rf) : 1); }
+function ingScaleS(ing){ return (ing.s==="b"||ing.s==="x") ? "m" : ing.s; } // Beilage/Sonstiges rechnen wie Hauptzutat, dann × Faktor
 function compute(recipe, persons, group){
   var appetite = group.appetite||"normal";
-  var rf = recipe.role==="beilage" ? BEILAGE_F : (recipe.role==="custom" ? Math.max(0.1, Math.min(5, +recipe.roleF||1)) : 1);
   var rows = [], warns = [];
   recipe.ing.forEach(function(ing){
+    var rf = ingRoleF(ing), se = ingScaleS(ing);
     var cf = conflicts(ing, group);
     var affected = Math.min(persons, cf.reduce(function(s,c){return s+c.count;},0));
     var mainP = persons - affected;
-    var q = scaleQty(ing.q, ing.s, recipe.base, persons, appetite, ing.x, ing.na); if(q!=null) q*=rf;
-    var qM = scaleQty(ing.q, ing.s, recipe.base, mainP, appetite, ing.x, ing.na); if(qM!=null) qM*=rf;
+    var q = scaleQty(ing.q, se, recipe.base, persons, appetite, ing.x, ing.na); if(q!=null) q*=rf;
+    var qM = scaleQty(ing.q, se, recipe.base, mainP, appetite, ing.x, ing.na); if(qM!=null) qM*=rf;
     var row = {ing:ing, q:q, qMain:qM, mainP:mainP, cf:cf, alts:[]};
     cf.forEach(function(c){
       var a = c.custom ? null : (ing.alt && ing.alt[c.k] ? {n:ing.alt[c.k][0], f:ing.alt[c.k][1], u:ing.alt[c.k][2]||"", hint:ing.alt[c.k][3]||""} : altFor(ing.n, c.k));
       var share = Math.min(c.count, persons);
-      var aq = scaleQty(ing.q, ing.s, recipe.base, share, appetite, ing.x, ing.na); if(aq!=null) aq*=rf;
+      var aq = scaleQty(ing.q, se, recipe.base, share, appetite, ing.x, ing.na); if(aq!=null) aq*=rf;
       row.alts.push({c:c, alt:a, q: a && aq!=null ? aq*a.f : null, u: a && a.u ? a.u : ing.u});
       warns.push({ing:ing, c:c, alt:a, q: a && aq!=null ? aq*a.f : null, u: a && a.u ? a.u : ing.u});
     });
@@ -1141,9 +1146,8 @@ function sanitizeItem(x){
 }
 function sanitizeOwnList(arr){
   return (Array.isArray(arr)?arr:[]).slice(0,100).filter(function(r){ return r && /^[a-z0-9]{3,40}$/i.test(r.id||"") && Array.isArray(r.ing); }).map(function(r){
-    var rl = (r.role==="beilage"||r.role==="custom")?r.role:undefined;
-    return {id:r.id, own:true, name:str(r.name,80), e:"🍽️", role:rl, roleF:(rl==="custom"?Math.max(0.1,Math.min(5,num0(r.roleF,1)||1)):undefined), base:Math.max(1, Math.round(num0(r.base,500)) || 4), steps:(Array.isArray(r.steps)?r.steps:[]).slice(0,30).map(function(x){ return str(x,300); }),
-      ing:r.ing.slice(0,60).filter(function(x){ return x && str(x.n,80); }).map(function(x){ return {q: x.q==null||x.q==="" ? null : num0(x.q, 1e6), u: str(x.u,12).replace(/[^A-Za-zÄÖÜäöü]/g,""), n: str(x.n,80), s: ["m","g","f","l"].indexOf(x.s)>=0 ? x.s : undefined}; })};
+    return {id:r.id, own:true, name:str(r.name,80), e:"🍽️", base:Math.max(1, Math.round(num0(r.base,500)) || 4), steps:(Array.isArray(r.steps)?r.steps:[]).slice(0,30).map(function(x){ return str(x,300); }),
+      ing:r.ing.slice(0,60).filter(function(x){ return x && str(x.n,80); }).map(function(x){ var ss = ["m","g","f","l","b","x"].indexOf(x.s)>=0 ? x.s : undefined; return {q: x.q==null||x.q==="" ? null : num0(x.q, 1e6), u: str(x.u,12).replace(/[^A-Za-zÄÖÜäöü]/g,""), n: str(x.n,80), s: ss, rf: ss==="x" ? Math.max(0.1,Math.min(5,num0(x.rf,1)||1)) : undefined}; })};
   });
 }
 function mergeOwn(incoming){
@@ -1422,9 +1426,7 @@ function openRecipe(id, pi, tmpP){
   var planItem = S && openState.pi!=null ? S.plan[openState.pi] : null;
   var P = planItem ? (planItem.persons||cp().persons) : (openState.P||cp().persons);
   var res = FK.compute(r, P, group());
-  var roleTag = r.role==="beilage"?' <span class="tag">Beilage</span>':(r.role==="custom"?' <span class="tag">Faktor '+esc(String(r.roleF||1).replace(".",","))+'</span>':'');
-  var roleNote = r.role==="beilage"?' · als Beilage (≈ ⅔ Portion)':(r.role==="custom"?' · eigener Faktor '+esc(String(r.roleF||1).replace(".",","))+'×':'');
-  var h = '<div class="sh-head"><span class="em big">'+esc(r.e)+'</span><div><h2>'+esc(r.name)+roleTag+'</h2><div class="muted small">'+(r.own?'Eigenes Rezept · Original für '+esc(r.base)+' Pers.':'Grundrezept für 10 Pers. · '+esc(r.meal))+roleNote+'</div></div><button class="x" data-act="close">✕</button></div>';
+  var h = '<div class="sh-head"><span class="em big">'+esc(r.e)+'</span><div><h2>'+esc(r.name)+'</h2><div class="muted small">'+(r.own?'Eigenes Rezept · Original für '+esc(r.base)+' Pers.':'Grundrezept für 10 Pers. · '+esc(r.meal))+'</div></div><button class="x" data-act="close">✕</button></div>';
   h += '<div class="pp"><span>Für</span><button class="round s" data-act="sp" data-d="-1">−</button><b id="spN">'+P+'</b><button class="round s" data-act="sp" data-d="1">+</button><span>Personen</span>'+(planItem?'<label class="fl small plab">Notiz (wann / für wen) <input id="plLabel" placeholder="z. B. Sa Mittag · für Veggies" value="'+esc(planItem.label||"")+'"></label>':'')+'</div>';
   if(res.warns.length){
     h += '<div class="warnbox"><b>🔁 Anpassungen für deine Gruppe</b>';
@@ -1474,10 +1476,6 @@ function renderDraft(){
   var h = '<div class="sh-head"><span class="em big">✍️</span><div><h2>'+(d.name?esc(d.name):'Eigenes Rezept')+'</h2><div class="muted small">Einfach Rezept reinkopieren (z. B. von Chefkoch) – die App rechnet es sinnvoll hoch.</div></div><button class="x" data-act="close">✕</button></div>';
   h += '<label class="fl">Name<input id="dName" value="'+esc(d.name)+'" placeholder="z. B. Omas Gulasch"></label>';
   h += '<label class="fl">Für wie viele Personen ist das Original-Rezept?<input id="dBase" type="number" inputmode="numeric" min="1" value="'+esc(d.base)+'"></label>';
-  h += '<div class="fl"><span>Was ist das?</span><div class="seg"><button type="button" class="segb'+(!d.role?' on':'')+'" data-act="role" data-r="haupt">Hauptgericht</button><button type="button" class="segb'+(d.role==="beilage"?' on':'')+'" data-act="role" data-r="beilage">Beilage</button><button type="button" class="segb'+(d.role==="custom"?' on':'')+'" data-act="role" data-r="custom">Sonstiges</button></div>';
-  if(d.role==="custom") h += '<label class="fl small">Eigener Faktor <span class="muted">(1 = normale Portion, 0,5 = halbe, 1,5 = anderthalb)</span><input id="dRoleF" type="number" inputmode="decimal" step="0.05" min="0.1" max="5" value="'+esc(d.roleF||1)+'"></label>';
-  else h += '<small class="muted">Beilage = kleinere Portion (ca. ⅔), z. B. Reis oder Nudeln zum Fleisch. „Sonstiges" = eigener Faktor.</small>';
-  h += '</div>';
   h += '<label class="fl">Zutaten einfügen <span class="muted small">(eine pro Zeile, z. B. „500 g Nudeln“)</span><textarea id="dText" rows="6" placeholder="500 g Nudeln&#10;2 Zwiebeln&#10;1 Dose Tomaten&#10;1 TL Salz"></textarea></label>';
   h += '<div class="tb"><button class="btn primary" data-act="parse">Zutaten erkennen</button><button class="btn" id="aiBtn" data-act="ai" style="display:none">✨ Mit Claude auslesen</button></div>';
   h += '<div class="importbox"><b>Oder schneller:</b><div class="addrow"><input id="dLink" type="url" inputmode="url" placeholder="🔗 Link zum Rezept einfügen"><button class="btn" data-act="linkImport">Holen</button></div><div class="photo"><label class="btn">📷 Foto oder Screenshot<input type="file" id="dPhoto" accept="image/*" hidden></label><span class="muted small">Zutatenliste fotografieren – die App liest den Text.</span></div></div>';
@@ -1487,10 +1485,10 @@ function renderDraft(){
     h += '<h3'+(importNote?'':' id="erk"')+'>Erkannte Zutaten <span class="muted small">– bitte kurz prüfen</span></h3><div class="drows">';
     d.ing.forEach(function(x, i){
       var s = x.s || FK.scaleType(x.n, FK.normUnit(x.u||""), false);
-      h += '<div class="drow"><input class="dq" data-i="'+i+'" data-f="q" value="'+(x.q==null?"":String(x.q).replace(".",","))+'" placeholder="–"><input class="du" data-i="'+i+'" data-f="u" value="'+esc(x.u||"")+'" placeholder="Einh."><input class="dn" data-i="'+i+'" data-f="n" value="'+esc(x.n)+'"><select data-i="'+i+'" data-f="s">'+["m","g","f","l"].map(function(k){ return '<option value="'+k+'"'+(s===k?' selected':'')+'>'+({m:'Hauptzutat (1:1)',g:'🧂 Gewürz (weniger)',f:'🧈 Fett/Öl (etwas weniger)',l:'💧 Flüssigkeit (etwas weniger)'})[k]+'</option>'; }).join('')+'</select><button class="x" data-act="delRow" data-i="'+i+'">✕</button></div>';
+      h += '<div class="drow"><input class="dq" data-i="'+i+'" data-f="q" value="'+(x.q==null?"":String(x.q).replace(".",","))+'" placeholder="–"><input class="du" data-i="'+i+'" data-f="u" value="'+esc(x.u||"")+'" placeholder="Einh."><input class="dn" data-i="'+i+'" data-f="n" value="'+esc(x.n)+'"><select data-i="'+i+'" data-f="s">'+["m","b","g","f","l","x"].map(function(k){ return '<option value="'+k+'"'+(s===k?' selected':'')+'>'+({m:'Hauptzutat (1:1)',b:'🍚 Beilage (ca. ⅔)',g:'🧂 Gewürz (weniger)',f:'🧈 Fett/Öl (etwas weniger)',l:'💧 Flüssigkeit (etwas weniger)',x:'⚙️ Sonstiges (eigener Faktor)'})[k]+'</option>'; }).join('')+'</select>'+(s==="x"?'<input class="drf" data-i="'+i+'" data-f="rf" type="number" inputmode="decimal" step="0.05" min="0.1" max="5" value="'+esc(x.rf||1)+'" title="Eigener Faktor (1 = normal)">':'')+'<button class="x" data-act="delRow" data-i="'+i+'">✕</button></div>';
     });
     h += '</div><button class="link" data-act="addRow">＋ Zeile hinzufügen</button>';
-    h += '<p class="muted small">🧂 Gewürz = wird vorsichtig hochgerechnet · 🧈 Fett/Öl und 💧 Flüssigkeit = etwas weniger · Hauptzutat = 1:1</p>';
+    h += '<p class="muted small">Hauptzutat = 1:1 · 🍚 Beilage = ca. ⅔ (Reis/Nudeln zum Fleisch) · 🧂 Gewürz = vorsichtig · 🧈 Fett/Öl & 💧 Flüssigkeit = etwas weniger · ⚙️ Sonstiges = eigener Faktor</p>';
   }
   h += '<label class="fl">Zubereitung <span class="muted small">(optional)</span><textarea id="dSteps" rows="4" placeholder="Ein Schritt pro Zeile">'+esc((d.steps||[]).join("\n"))+'</textarea></label>';
   h += '<div class="sh-foot"><button class="btn primary" data-act="saveDraft">Rezept speichern</button><button class="btn" data-act="close">Abbrechen</button></div>';
@@ -1502,14 +1500,15 @@ function readDraftFields(){
   if(!draft) return;
   var n = $("dName"); if(n) draft.name = n.value.trim();
   var b = $("dBase"); if(b) draft.base = Math.max(1, parseInt(b.value,10)||4);
-  var rf = $("dRoleF"); if(rf) draft.roleF = Math.max(0.1, Math.min(5, parseFloat((rf.value||"1").replace(",","."))||1));
   var st = $("dSteps"); if(st) draft.steps = st.value.split(/\n/).map(function(s){return s.trim();}).filter(Boolean);
   document.querySelectorAll(".drow [data-f]").forEach(function(el){
     var i = Number(el.getAttribute("data-i")), f = el.getAttribute("data-f");
     if(!draft.ing[i]) return;
     if(f==="q"){ var v = el.value.trim(); draft.ing[i].q = v==="" ? null : FK.parseNum(v); }
+    else if(f==="rf"){ draft.ing[i].rf = Math.max(0.1, Math.min(5, parseFloat((el.value||"1").replace(",","."))||1)); }
     else draft.ing[i][f] = el.value;
   });
+  draft.ing.forEach(function(ig){ if(ig.s!=="x") delete ig.rf; });
 }
 function parseDraft(){
   readDraftFields();
@@ -2249,7 +2248,7 @@ function syncStatusLine(){
 }
 function sheetOpen(){ var b=$("sheetBg"); return b && b.classList.contains("show"); }
 function editing(){ var a=document.activeElement; return a && (a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.tagName==="SELECT"); }
-function schedulePush(){ if(!S||!S.share||!aiOn()) return; clearTimeout(pushTimer); pushTimer=setTimeout(function(){ pushTimer=null; doPush(); },1500); }
+function schedulePush(){ if(!S||!S.share||!aiOn()) return; clearTimeout(pushTimer); pushTimer=setTimeout(function(){ pushTimer=null; doPush(); },600); }
 function doPush(cb){
   if(!S||!S.share||!aiOn()){ if(cb)cb(); return; }
   var code=S.share.code;
@@ -2303,7 +2302,8 @@ function diffProjects(a,b){
   return out;
 }
 function doPull(){
-  if(!S||!S.share||!aiOn()||pulling||pushTimer) return;
+  if(!S||!S.share||!aiOn()||pulling) return;
+  if(pushTimer){ clearTimeout(pushTimer); pushTimer=null; doPush(function(){ doPull(); }); return; }
   pulling=true; var code=S.share.code, curRev=S.share.rev||0;
   aiCall({task:"share_get", code:code}).then(function(r){
     pulling=false; lastSyncAt=Date.now(); lastSyncErr=false;
@@ -2321,7 +2321,8 @@ function doPull(){
     } else if(tab==="mehr" && !sheetOpen() && !editing()){ render(); }
   }).catch(function(){ pulling=false; lastSyncErr=true; if(tab==="mehr" && !sheetOpen() && !editing()) render(); });
 }
-function startSync(){ clearInterval(syncTimer); if(S&&S.share&&aiOn()) syncTimer=setInterval(doPull,6000); }
+function startSync(){ clearInterval(syncTimer); if(S&&S.share&&aiOn()) syncTimer=setInterval(doPull,2500); }
+if(typeof document!=="undefined"){ document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible" && S && S.share && aiOn()){ doPull(); } }); window.addEventListener("focus", function(){ if(S && S.share && aiOn()) doPull(); }); }
 function shareStart(){
   if(!aiOn()){ toast("Dafür brauchst du erst den KI-Helfer (Mehr → KI-Helfer)"); tab="mehr"; render(); return; }
   if(!S) return;
@@ -2679,7 +2680,6 @@ document.addEventListener("click", function(e){
     case "parse": parseDraft(); break;
     case "ai": aiParse(null); break;
     case "addRow": readDraftFields(); draft.ing.push({q:null,u:"",n:""}); renderDraft(); break;
-    case "role": readDraftFields(); var rr=t.getAttribute("data-r"); draft.role = (rr==="beilage"||rr==="custom")?rr:undefined; if(draft.role==="custom" && !draft.roleF) draft.roleF=1; renderDraft(); break;
     case "delRow": readDraftFields(); draft.ing.splice(Number(t.getAttribute("data-i")),1); renderDraft(); break;
     case "saveDraft": saveDraft(); break;
     case "check": var key = t.getAttribute("data-key"); var ix = S.checked.indexOf(key); if(ix>=0) S.checked.splice(ix,1); else S.checked.push(key); save(); renderKeepScroll(); break;
@@ -2773,6 +2773,7 @@ function readLabel(){ var l = $("plLabel"); if(l && openState && openState.pi!=n
 function renderKeepScroll(){ var y = window.scrollY; render(); window.scrollTo(0,y); }
 document.addEventListener("change", function(e){
   if(e.target.id==="persons"){ S.persons = Math.max(1, Math.min(500, parseInt(e.target.value,10)||1)); save(); render(); }
+  if(e.target.matches && e.target.matches('.drow select[data-f="s"]') && draft){ readDraftFields(); renderDraft(); }
   if(e.target.id==="dPhoto" && e.target.files && e.target.files[0]){ importPhoto(e.target.files[0]); }
   if(e.target.id==="lagerFile" && e.target.files && e.target.files[0]){ importLager(e.target.files[0]); e.target.value = ""; }
   if(e.target.id==="lagerPhotoFile" && e.target.files && e.target.files[0]){ lagerPhoto(e.target.files[0]); e.target.value = ""; }
