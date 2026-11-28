@@ -389,7 +389,10 @@ main .fl select,main .fl input{width:100%;border:1px solid var(--line);border-ra
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:4px 0}
 .segb{appearance:none;border:0;background:var(--card);color:var(--fg);padding:8px 14px;font:inherit;cursor:pointer}
 .segb+.segb{border-left:1px solid var(--line)}
-.segb.on{background:var(--acc);color:#fff;font-weight:600}</style>
+.segb.on{background:var(--acc);color:#fff;font-weight:600}
+.bookrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.bookmain{flex:1;min-width:0;display:flex;flex-direction:column}
+.bookmain small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -654,7 +657,8 @@ function prepRecipe(r){
   var base = r.base||10;
   var ing = mergeEggs(raw.map(function(x){ return prepIngredient(x, baking); }));
   ing.forEach(function(i){ if(i.s==="l" && i.u==="ml" && i.q!=null && i.q/base>=150){ i.s = "m"; } }); // Suppe: Brühe ist das Gericht
-  return {id:r.id, name:r.name, e:r.e||"🍽️", meal:r.meal||"", base:base, own:!!r.own, role:(r.role==="beilage"?"beilage":""), tip:r.tip||"", steps:r.steps||[], prep:r.prep||[], ing: ing};
+  var role = (r.role==="beilage"||r.role==="custom") ? r.role : "";
+  return {id:r.id, name:r.name, e:r.e||"🍽️", meal:r.meal||"", base:base, own:!!r.own, role:role, roleF:(role==="custom"?(+r.roleF||1):undefined), tip:r.tip||"", steps:r.steps||[], prep:r.prep||[], ing: ing};
 }
 function customHit(ingName, custom){
   var n = lc(ingName), w = lc(custom).trim();
@@ -679,7 +683,7 @@ function conflicts(ing, group){
 var BEILAGE_F = 0.65; // Beilage ≈ ⅔ einer Hauptgericht-Portion (Nudeln/Reis/Kartoffeln roh)
 function compute(recipe, persons, group){
   var appetite = group.appetite||"normal";
-  var rf = recipe.role==="beilage" ? BEILAGE_F : 1;
+  var rf = recipe.role==="beilage" ? BEILAGE_F : (recipe.role==="custom" ? Math.max(0.1, Math.min(5, +recipe.roleF||1)) : 1);
   var rows = [], warns = [];
   recipe.ing.forEach(function(ing){
     var cf = conflicts(ing, group);
@@ -1137,7 +1141,8 @@ function sanitizeItem(x){
 }
 function sanitizeOwnList(arr){
   return (Array.isArray(arr)?arr:[]).slice(0,100).filter(function(r){ return r && /^[a-z0-9]{3,40}$/i.test(r.id||"") && Array.isArray(r.ing); }).map(function(r){
-    return {id:r.id, own:true, name:str(r.name,80), e:"🍽️", role:(r.role==="beilage"?"beilage":undefined), base:Math.max(1, Math.round(num0(r.base,500)) || 4), steps:(Array.isArray(r.steps)?r.steps:[]).slice(0,30).map(function(x){ return str(x,300); }),
+    var rl = (r.role==="beilage"||r.role==="custom")?r.role:undefined;
+    return {id:r.id, own:true, name:str(r.name,80), e:"🍽️", role:rl, roleF:(rl==="custom"?Math.max(0.1,Math.min(5,num0(r.roleF,1)||1)):undefined), base:Math.max(1, Math.round(num0(r.base,500)) || 4), steps:(Array.isArray(r.steps)?r.steps:[]).slice(0,30).map(function(x){ return str(x,300); }),
       ing:r.ing.slice(0,60).filter(function(x){ return x && str(x.n,80); }).map(function(x){ return {q: x.q==null||x.q==="" ? null : num0(x.q, 1e6), u: str(x.u,12).replace(/[^A-Za-zÄÖÜäöü]/g,""), n: str(x.n,80), s: ["m","g","f","l"].indexOf(x.s)>=0 ? x.s : undefined}; })};
   });
 }
@@ -1323,7 +1328,7 @@ function viewGerichte(){
     h += '<div class="card eco"><b>🌍 Nachhaltigkeit:</b> '+veg+' von '+S.plan.length+' Gerichten sind vegetarisch'+(meat>veg?' – vielleicht ein Fleischgericht durch ein vegetarisches ersetzen?':' – super!')+'</div>';
   }
   h += '<p class="muted small">🌱 = Anzahl Zutaten, die gerade Saison haben · 🔁 = Anpassungen für eure Allergien</p>';
-  h += '<div class="rowhead"><h2>Gerichte</h2><button class="btn" data-act="newRecipe">＋ Eigenes Rezept</button></div>';
+  h += '<div class="rowhead"><h2>Gerichte</h2><div class="tb"><button class="btn" data-act="openBook">📖 Kochbuch</button><button class="btn" data-act="newRecipe">＋ Eigenes Rezept</button></div></div>';
   var list = Object.keys(RECIPES).map(function(k){ return RECIPES[k]; });
   list.sort(function(a,b){ return (b.own?1:0)-(a.own?1:0); });
   h += '<div class="grid">';
@@ -1417,7 +1422,9 @@ function openRecipe(id, pi, tmpP){
   var planItem = S && openState.pi!=null ? S.plan[openState.pi] : null;
   var P = planItem ? (planItem.persons||cp().persons) : (openState.P||cp().persons);
   var res = FK.compute(r, P, group());
-  var h = '<div class="sh-head"><span class="em big">'+esc(r.e)+'</span><div><h2>'+esc(r.name)+(r.role==="beilage"?' <span class="tag">Beilage</span>':'')+'</h2><div class="muted small">'+(r.own?'Eigenes Rezept · Original für '+esc(r.base)+' Pers.':'Grundrezept für 10 Pers. · '+esc(r.meal))+(r.role==="beilage"?' · als Beilage (≈ ⅔ Portion)':'')+'</div></div><button class="x" data-act="close">✕</button></div>';
+  var roleTag = r.role==="beilage"?' <span class="tag">Beilage</span>':(r.role==="custom"?' <span class="tag">Faktor '+esc(String(r.roleF||1).replace(".",","))+'</span>':'');
+  var roleNote = r.role==="beilage"?' · als Beilage (≈ ⅔ Portion)':(r.role==="custom"?' · eigener Faktor '+esc(String(r.roleF||1).replace(".",","))+'×':'');
+  var h = '<div class="sh-head"><span class="em big">'+esc(r.e)+'</span><div><h2>'+esc(r.name)+roleTag+'</h2><div class="muted small">'+(r.own?'Eigenes Rezept · Original für '+esc(r.base)+' Pers.':'Grundrezept für 10 Pers. · '+esc(r.meal))+roleNote+'</div></div><button class="x" data-act="close">✕</button></div>';
   h += '<div class="pp"><span>Für</span><button class="round s" data-act="sp" data-d="-1">−</button><b id="spN">'+P+'</b><button class="round s" data-act="sp" data-d="1">+</button><span>Personen</span>'+(planItem?'<label class="fl small plab">Notiz (wann / für wen) <input id="plLabel" placeholder="z. B. Sa Mittag · für Veggies" value="'+esc(planItem.label||"")+'"></label>':'')+'</div>';
   if(res.warns.length){
     h += '<div class="warnbox"><b>🔁 Anpassungen für deine Gruppe</b>';
@@ -1467,7 +1474,10 @@ function renderDraft(){
   var h = '<div class="sh-head"><span class="em big">✍️</span><div><h2>'+(d.name?esc(d.name):'Eigenes Rezept')+'</h2><div class="muted small">Einfach Rezept reinkopieren (z. B. von Chefkoch) – die App rechnet es sinnvoll hoch.</div></div><button class="x" data-act="close">✕</button></div>';
   h += '<label class="fl">Name<input id="dName" value="'+esc(d.name)+'" placeholder="z. B. Omas Gulasch"></label>';
   h += '<label class="fl">Für wie viele Personen ist das Original-Rezept?<input id="dBase" type="number" inputmode="numeric" min="1" value="'+esc(d.base)+'"></label>';
-  h += '<div class="fl"><span>Was ist das?</span><div class="seg"><button type="button" class="segb'+(d.role==="beilage"?'':' on')+'" data-act="role" data-r="haupt">Hauptgericht</button><button type="button" class="segb'+(d.role==="beilage"?' on':'')+'" data-act="role" data-r="beilage">Beilage</button></div><small class="muted">Beilage = kleinere Portion (ca. ⅔), z. B. Reis oder Nudeln zum Fleisch – wird entsprechend weniger hochgerechnet.</small></div>';
+  h += '<div class="fl"><span>Was ist das?</span><div class="seg"><button type="button" class="segb'+(!d.role?' on':'')+'" data-act="role" data-r="haupt">Hauptgericht</button><button type="button" class="segb'+(d.role==="beilage"?' on':'')+'" data-act="role" data-r="beilage">Beilage</button><button type="button" class="segb'+(d.role==="custom"?' on':'')+'" data-act="role" data-r="custom">Sonstiges</button></div>';
+  if(d.role==="custom") h += '<label class="fl small">Eigener Faktor <span class="muted">(1 = normale Portion, 0,5 = halbe, 1,5 = anderthalb)</span><input id="dRoleF" type="number" inputmode="decimal" step="0.05" min="0.1" max="5" value="'+esc(d.roleF||1)+'"></label>';
+  else h += '<small class="muted">Beilage = kleinere Portion (ca. ⅔), z. B. Reis oder Nudeln zum Fleisch. „Sonstiges" = eigener Faktor.</small>';
+  h += '</div>';
   h += '<label class="fl">Zutaten einfügen <span class="muted small">(eine pro Zeile, z. B. „500 g Nudeln“)</span><textarea id="dText" rows="6" placeholder="500 g Nudeln&#10;2 Zwiebeln&#10;1 Dose Tomaten&#10;1 TL Salz"></textarea></label>';
   h += '<div class="tb"><button class="btn primary" data-act="parse">Zutaten erkennen</button><button class="btn" id="aiBtn" data-act="ai" style="display:none">✨ Mit Claude auslesen</button></div>';
   h += '<div class="importbox"><b>Oder schneller:</b><div class="addrow"><input id="dLink" type="url" inputmode="url" placeholder="🔗 Link zum Rezept einfügen"><button class="btn" data-act="linkImport">Holen</button></div><div class="photo"><label class="btn">📷 Foto oder Screenshot<input type="file" id="dPhoto" accept="image/*" hidden></label><span class="muted small">Zutatenliste fotografieren – die App liest den Text.</span></div></div>';
@@ -1492,6 +1502,7 @@ function readDraftFields(){
   if(!draft) return;
   var n = $("dName"); if(n) draft.name = n.value.trim();
   var b = $("dBase"); if(b) draft.base = Math.max(1, parseInt(b.value,10)||4);
+  var rf = $("dRoleF"); if(rf) draft.roleF = Math.max(0.1, Math.min(5, parseFloat((rf.value||"1").replace(",","."))||1));
   var st = $("dSteps"); if(st) draft.steps = st.value.split(/\n/).map(function(s){return s.trim();}).filter(Boolean);
   document.querySelectorAll(".drow [data-f]").forEach(function(el){
     var i = Number(el.getAttribute("data-i")), f = el.getAttribute("data-f");
@@ -1549,9 +1560,10 @@ function saveDraft(){
   G.own = (G.own||[]).filter(function(r){ return r.id!==draft.id; });
   G.own.unshift(draft);
   rebuildRecipes(); save();
+  bookPublish([JSON.parse(JSON.stringify(draft))]);
   var id = draft.id; draft = null;
   tab = "gerichte"; render(); openRecipe(id);
-  toast("Rezept gespeichert");
+  toast("Rezept gespeichert"+(aiOn()?" · auch im Team-Kochbuch":""));
 }
 function ask(text, okLabel, onOk){
   showSheet('<div class="ask"><p>'+esc(text)+'</p><div class="sh-foot"><button class="btn danger-f" id="askOk">'+esc(okLabel)+'</button><button class="btn" data-act="close">Abbrechen</button></div></div>');
@@ -2247,6 +2259,34 @@ function doPush(cb){
     if(cb)cb();
   }).catch(function(){ lastSyncErr=true; setSaveNote("⚠️ Teilen: gerade nicht synchronisiert"); if(cb)cb(); });
 }
+function bookPublish(recipes){
+  if(!aiOn() || !recipes || !recipes.length) return;
+  aiCall({task:"book_put", recipes:recipes, by:deviceLabel()}).catch(function(){});
+}
+function openBook(){
+  if(!aiOn()){ toast("Dafür brauchst du erst den KI-Helfer (Mehr → KI-Helfer)"); tab="mehr"; render(); return; }
+  showSheet('<div class="sh-head"><h2>📖 Team-Kochbuch</h2><button class="x" data-act="close">✕</button></div><p class="muted small">Lade Rezepte …</p>');
+  aiCall({task:"book_get"}).then(function(r){
+    var list = sanitizeOwnList(r && r.recipes).filter(function(x){ return !FK_RECIPES.some(function(f){return f.id===x.id;}); });
+    bookList = list; renderBook();
+  }).catch(function(){ showSheet('<div class="sh-head"><h2>📖 Team-Kochbuch</h2><button class="x" data-act="close">✕</button></div><p>Kochbuch gerade nicht erreichbar. Später nochmal versuchen.</p>'); });
+}
+var bookList = [];
+function renderBook(){
+  var haveIds = {}; (G.own||[]).forEach(function(r){ haveIds[r.id]=1; });
+  var h = '<div class="sh-head"><h2>📖 Team-Kochbuch</h2><button class="x" data-act="close">✕</button></div><p class="muted small">Rezepte vom ganzen Team – zum Inspirieren. „Übernehmen" legt ein Rezept in deine Sammlung, dann kannst du es einplanen.</p>';
+  if(!bookList.length) h += '<p class="muted">Noch keine Rezepte im Kochbuch. Lege eigene an – sie landen automatisch hier.</p>';
+  bookList.forEach(function(r){
+    var zut = r.ing.slice(0,6).map(function(x){ return esc(x.n); }).join(", ")+(r.ing.length>6?" …":"");
+    var mine = haveIds[r.id];
+    h += '<div class="bookrow"><div class="bookmain"><b>'+esc(r.name)+'</b>'+(r.by?' <span class="muted small">von '+esc(r.by)+'</span>':'')+'<small class="muted">für '+esc(r.base)+' Pers.'+(r.role==="beilage"?" · Beilage":"")+' · '+zut+'</small></div>'+(mine?'<span class="tag eco">✓ dabei</span>':'<button class="btn" data-act="bookAdd" data-id="'+esc(r.id)+'">Übernehmen</button>')+'</div>';
+  });
+  showSheet(h);
+}
+function bookAdd(id){
+  var r = bookList.filter(function(x){ return x.id===id; })[0]; if(!r) return;
+  mergeOwn([r]); rebuildRecipes(); save(); renderBook(); toast("„"+r.name+"“ in deine Rezepte übernommen");
+}
 function planNames(p){ var m={}; (p.plan||[]).forEach(function(x){ var r=RECIPES[x.rid]; var n=r?r.name:x.rid; m[n]=(m[n]||0)+1; }); return m; }
 function diffProjects(a,b){
   var out=[], na=planNames(a), nb=planNames(b), add=[], rem=[];
@@ -2632,12 +2672,14 @@ document.addEventListener("click", function(e){
       readLabel(); openRecipe(openState.id, openState.pi, openState.P); break;
     case "planFromSheet": S.plan.push({rid:openState.id}); save(); toast("In den Plan übernommen"); var oi = openState.id; openRecipe(oi, S.plan.length-1); break;
     case "newRecipe": newRecipe(); break;
+    case "openBook": openBook(); break;
+    case "bookAdd": bookAdd(t.getAttribute("data-id")); break;
     case "editOwn": newRecipe(t.getAttribute("data-id")); break;
     case "delOwn": var did = t.getAttribute("data-id"); ask("Eigenes Rezept löschen?", "Löschen", function(){ G.own = G.own.filter(function(r){return r.id!==did;}); S.plan = S.plan.filter(function(p){return p.rid!==did;}); rebuildRecipes(); save(); render(); }); break;
     case "parse": parseDraft(); break;
     case "ai": aiParse(null); break;
     case "addRow": readDraftFields(); draft.ing.push({q:null,u:"",n:""}); renderDraft(); break;
-    case "role": readDraftFields(); draft.role = (t.getAttribute("data-r")==="beilage")?"beilage":undefined; renderDraft(); break;
+    case "role": readDraftFields(); var rr=t.getAttribute("data-r"); draft.role = (rr==="beilage"||rr==="custom")?rr:undefined; if(draft.role==="custom" && !draft.roleF) draft.roleF=1; renderDraft(); break;
     case "delRow": readDraftFields(); draft.ing.splice(Number(t.getAttribute("data-i")),1); renderDraft(); break;
     case "saveDraft": saveDraft(); break;
     case "check": var key = t.getAttribute("data-key"); var ix = S.checked.indexOf(key); if(ix>=0) S.checked.splice(ix,1); else S.checked.push(key); save(); renderKeepScroll(); break;
