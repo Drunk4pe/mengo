@@ -2701,6 +2701,6 @@ initStore();
 initSample();
 handleShare();
 })();</script>
-<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){});}</script>
+<script>(function(){if(!("serviceWorker" in navigator))return;var reloaded=false,reg=null;navigator.serviceWorker.register("sw.js").then(function(r){reg=r;r.addEventListener("updatefound",function(){var had=!!navigator.serviceWorker.controller;var nw=r.installing;if(!nw)return;nw.addEventListener("statechange",function(){if(nw.state==="activated"&&had&&!reloaded){reloaded=true;location.reload();}});});}).catch(function(){});function chk(){if(reg)reg.update().catch(function(){});}document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk();});window.addEventListener("focus",chk);})();</script>
 </body>
 </html>
