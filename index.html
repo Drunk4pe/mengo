@@ -1663,7 +1663,7 @@ var openFaq = null;
 function viewMehr(){
   var h = '<button class="card menurow" data-tab="lager"><span>📦</span><span><b>Lager & Vorräte</b><small>Was ihr schon habt – getrennt nach Dekanat, KJR, Gemeinde …</small></span><i>›</i></button>';
   if(S) h += '<button class="card menurow" data-act="closeProj"><span>🏕️</span><span><b>Alle Freizeiten</b><small>Andere Freizeit öffnen oder neue anlegen</small></span><i>›</i></button>';
-  if(S) h += '<div class="card"><h2>👥 Gemeinsam bearbeiten</h2>'+(S.share?'<p class="muted small">Diese Freizeit ist geteilt – Code <b>'+esc(S.share.code)+'</b>. Änderungen gleichen sich automatisch ab.</p><div class="tb"><button class="btn" data-act="shareInfo">Code anzeigen</button><button class="btn" data-act="syncNow">Jetzt synchronisieren</button><button class="btn danger-o" data-act="shareStop">Teilen beenden</button></div>':'<p class="muted small">Teile diese Freizeit per Code – dann können Simon &amp; Co. mitplanen und alle sehen denselben Stand. Braucht den KI-Helfer (siehe oben).</p><button class="btn primary" data-act="shareStart">Diese Freizeit teilen</button>')+'</div>';
+  if(S) h += '<div class="card"><h2>👥 Gemeinsam bearbeiten</h2>'+(S.share?'<p class="muted small">Diese Freizeit ist geteilt – Code <b>'+esc(S.share.code)+'</b>. Änderungen gleichen sich automatisch ab.</p>'+syncStatusLine()+'<div class="tb"><button class="btn" data-act="shareInfo">Code anzeigen</button><button class="btn" data-act="syncNow">Jetzt synchronisieren</button><button class="btn danger-o" data-act="shareStop">Teilen beenden</button></div>':'<p class="muted small">Teile diese Freizeit per Code – dann können Simon &amp; Co. mitplanen und alle sehen denselben Stand. Braucht den KI-Helfer (siehe oben).</p><button class="btn primary" data-act="shareStart">Diese Freizeit teilen</button>')+'</div>';
   h += '<div class="card"><h2>🤖 KI-Helfer '+(aiOn()?'<span class="tag eco">aktiv</span>':'<span class="tag">optional</span>')+'</h2><p class="muted small">Mit einem kleinen eigenen Dienst (Cloudflare-Worker + dein Anthropic-Schlüssel) liest Claude Rezepte aus Screenshots und Links sauber aus und erkennt beim Lager-Foto, welche Produkte drauf sind. Kosten: ein Bruchteil eines Cents pro Nutzung. Ohne das läuft alles wie bisher, nur ohne KI.</p>';
   h += '<label class="fl">Worker-Adresse<input id="aiUrl" placeholder="https://…workers.dev" value="'+esc(G.aiProxy||"")+'"></label>';
   h += '<div class="tb"><button class="btn primary" data-act="aiTest">Speichern & testen</button>'+(G.aiProxy?'<button class="btn danger-o" data-act="aiClear">Entfernen</button>':'')+'</div><div id="aiTestOut" class="muted small"></div>';
@@ -2207,7 +2207,14 @@ function closeProj(){ clearInterval(syncTimer); G.cur = ""; S = null; tab = "hom
 function deviceLabel(){ try{ var n=localStorage.getItem("fk-dev"); if(!n){ n="Team-"+Math.random().toString(36).slice(2,5); localStorage.setItem("fk-dev",n); } return n; }catch(e){ return "Team"; } }
 function genCode(){ var a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789", s=""; for(var i=0;i<8;i++) s+=a[Math.floor(Math.random()*a.length)]; return s; }
 function projPayload(p){ var o=JSON.parse(JSON.stringify(p)); delete o.share; return o; }
-var pushTimer=null, syncTimer=null, pulling=false;
+var pushTimer=null, syncTimer=null, pulling=false, lastSyncAt=0, lastSyncErr=false;
+function syncStatusLine(){
+  if(!S||!S.share) return "";
+  var rev = S.share.rev||0;
+  var when = lastSyncAt ? new Date(lastSyncAt).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})+" Uhr" : "noch nicht";
+  var dot = lastSyncErr ? "🔴" : (lastSyncAt ? "🟢" : "⚪");
+  return '<p class="muted small">'+dot+' Stand #'+rev+' · zuletzt abgeglichen '+when+(lastSyncErr?' · <b>keine Verbindung</b>':'')+'</p>';
+}
 function sheetOpen(){ var b=$("sheetBg"); return b && b.classList.contains("show"); }
 function editing(){ var a=document.activeElement; return a && (a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.tagName==="SELECT"); }
 function schedulePush(){ if(!S||!S.share||!aiOn()) return; clearTimeout(pushTimer); pushTimer=setTimeout(function(){ pushTimer=null; doPush(); },1500); }
@@ -2215,9 +2222,10 @@ function doPush(cb){
   if(!S||!S.share||!aiOn()){ if(cb)cb(); return; }
   var code=S.share.code;
   aiCall({task:"share_put", code:code, data:projPayload(S), by:deviceLabel()}).then(function(r){
+    lastSyncAt=Date.now(); lastSyncErr=false;
     if(S&&S.share&&S.share.code===code){ S.share.rev=r.rev; saveLocal(); setSaveNote("✓ geteilt – synchronisiert"); }
     if(cb)cb();
-  }).catch(function(){ setSaveNote("⚠️ Teilen: gerade nicht synchronisiert"); if(cb)cb(); });
+  }).catch(function(){ lastSyncErr=true; setSaveNote("⚠️ Teilen: gerade nicht synchronisiert"); if(cb)cb(); });
 }
 function planNames(p){ var m={}; (p.plan||[]).forEach(function(x){ var r=RECIPES[x.rid]; var n=r?r.name:x.rid; m[n]=(m[n]||0)+1; }); return m; }
 function diffProjects(a,b){
@@ -2238,7 +2246,7 @@ function doPull(){
   if(!S||!S.share||!aiOn()||pulling||pushTimer) return;
   pulling=true; var code=S.share.code, curRev=S.share.rev||0;
   aiCall({task:"share_get", code:code}).then(function(r){
-    pulling=false;
+    pulling=false; lastSyncAt=Date.now(); lastSyncErr=false;
     if(!S||!S.share||S.share.code!==code) return;
     if(r && r.rev>curRev && r.data){
       var ids=FK_RECIPES.map(function(x){return x.id;}).concat((G.own||[]).map(function(x){return x.id;}));
@@ -2248,9 +2256,9 @@ function doPull(){
       if(idx>=0){ G.projects[idx]=np; setRoot(G); saveLocal();
         var who=r.by||"Team", ch=diffProjects(oldP, np), msg=who+": "+(ch.length?ch.join(" · "):"aktualisiert");
         if(!sheetOpen() && !editing()){ render(); setSaveNote("✏️ "+msg); toast("✏️ "+msg); }
-      }
-    }
-  }).catch(function(){ pulling=false; });
+      } else if(tab==="mehr" && !sheetOpen() && !editing()){ render(); }
+    } else if(tab==="mehr" && !sheetOpen() && !editing()){ render(); }
+  }).catch(function(){ pulling=false; lastSyncErr=true; if(tab==="mehr" && !sheetOpen() && !editing()) render(); });
 }
 function startSync(){ clearInterval(syncTimer); if(S&&S.share&&aiOn()) syncTimer=setInterval(doPull,6000); }
 function shareStart(){
