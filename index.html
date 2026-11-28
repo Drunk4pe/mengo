@@ -2253,11 +2253,15 @@ function shareInfo(){
   showSheet(h);
 }
 function joinPrompt(){
-  if(!aiOn()){ toast("Dafür brauchst du erst den KI-Helfer (Mehr → KI-Helfer)"); tab="mehr"; render(); return; }
-  showSheet('<div class="sh-head"><h2>Freizeit beitreten</h2><button class="x" data-act="close">✕</button></div><p>Gib den Code ein, den du bekommen hast.</p><label class="fl">Code<input id="joinC" maxlength="16" placeholder="z. B. K7P2M9QX" autocapitalize="characters"></label><div class="sh-foot"><button class="btn primary" data-act="joinGo">Beitreten</button></div>');
-  setTimeout(function(){ var f=$("joinC"); if(f) f.focus(); },50);
+  var needUrl = !aiOn();
+  var urlField = needUrl ? '<p class="muted small">Dieses Gerät kennt den Team-Server noch nicht. Trag die Worker-Adresse ein (dieselbe wie bei der Person, die geteilt hat – steht bei ihr unter Mehr → KI-Helfer).</p><label class="fl">Worker-Adresse<input id="joinUrl" placeholder="https://…workers.dev" value="'+esc(G.aiProxy||"")+'" autocapitalize="off"></label>' : '';
+  showSheet('<div class="sh-head"><h2>Freizeit beitreten</h2><button class="x" data-act="close">✕</button></div>'+urlField+'<p>Gib den Code ein, den du bekommen hast.</p><label class="fl">Code<input id="joinC" maxlength="16" placeholder="z. B. K7P2M9QX" autocapitalize="characters"></label><div class="sh-foot"><button class="btn primary" data-act="joinGo">Beitreten</button></div>');
+  setTimeout(function(){ var f=$(needUrl?"joinUrl":"joinC"); if(f) f.focus(); },50);
 }
 function joinGo(){
+  var uf=$("joinUrl");
+  if(uf){ var u=safeUrl(uf.value); if(!u){ toast("Bitte die Worker-Adresse eintragen"); return; } G.aiProxy=u; save(); }
+  if(!aiOn()){ toast("Bitte zuerst die Worker-Adresse eintragen"); return; }
   var code=($("joinC").value||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,16);
   if(code.length<6){ toast("Code ist zu kurz"); return; }
   toast("Verbinde …");
