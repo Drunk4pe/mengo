@@ -1399,7 +1399,7 @@ function openRecipe(id, pi, tmpP){
   var P = planItem ? (planItem.persons||cp().persons) : (openState.P||cp().persons);
   var res = FK.compute(r, P, group());
   var h = '<div class="sh-head"><span class="em big">'+esc(r.e)+'</span><div><h2>'+esc(r.name)+'</h2><div class="muted small">'+(r.own?'Eigenes Rezept · Original für '+esc(r.base)+' Pers.':'Grundrezept für 10 Pers. · '+esc(r.meal))+'</div></div><button class="x" data-act="close">✕</button></div>';
-  h += '<div class="pp"><span>Für</span><button class="round s" data-act="sp" data-d="-1">−</button><b id="spN">'+P+'</b><button class="round s" data-act="sp" data-d="1">+</button><span>Personen</span>'+(planItem?'<label class="fl small plab">Wann gibt\'s das? <input id="plLabel" placeholder="z. B. Sa Mittag" value="'+esc(planItem.label||"")+'"></label>':'')+'</div>';
+  h += '<div class="pp"><span>Für</span><button class="round s" data-act="sp" data-d="-1">−</button><b id="spN">'+P+'</b><button class="round s" data-act="sp" data-d="1">+</button><span>Personen</span>'+(planItem?'<label class="fl small plab">Notiz (wann / für wen) <input id="plLabel" placeholder="z. B. Sa Mittag · für Veggies" value="'+esc(planItem.label||"")+'"></label>':'')+'</div>';
   if(res.warns.length){
     h += '<div class="warnbox"><b>🔁 Anpassungen für deine Gruppe</b>';
     var byDiet = {};
