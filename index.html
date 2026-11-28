@@ -377,7 +377,13 @@ main .fl select,main .fl input{width:100%;border:1px solid var(--line);border-ra
 .lgscan{margin:6px 0 2px}
 .lgscan .btn{flex:1}
 .sheet .cam{margin:0}
-.sheet .cam video{width:100%;border-radius:12px;background:#000}</style>
+.sheet .cam video{width:100%;border-radius:12px;background:#000}
+.prlist{margin-top:6px}
+.pr{display:flex;align-items:center;gap:6px;padding:6px 8px;border-top:1px solid var(--line)}
+.pr .prn{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:7px;font:inherit}
+.pr .prq{width:62px;border:1px solid var(--line);border-radius:8px;padding:7px;font:inherit}
+.pr .pru{border:1px solid var(--line);border-radius:8px;padding:7px 4px;font:inherit;background:#fff}
+.pr .ckl input{width:20px;height:20px}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -1077,6 +1083,18 @@ if(typeof module!=="undefined") module.exports = FK_SCAN;</script>
 var $ = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
 function safeUrl(u){ try{ var x = new URL(String(u||"")); return /^https?:$/.test(x.protocol) ? x.href : ""; }catch(e){ return ""; } }
+function aiOn(){ return !!(G && G.aiProxy); }
+function aiCall(payload){
+  return fetch(G.aiProxy, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)}).then(function(r){ return r.json().then(function(d){ if(!r.ok || (d&&d.error)) throw new Error((d&&d.error)||("http"+r.status)); return d; }); });
+}
+function fileToAiImage(file, cb){
+  try{
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onload = function(){ URL.revokeObjectURL(url); var mx=1024, s=Math.min(1, mx/Math.max(img.width,img.height)); var c=document.createElement("canvas"); c.width=Math.round(img.width*s)||1; c.height=Math.round(img.height*s)||1; c.getContext("2d").drawImage(img,0,0,c.width,c.height); try{ cb(c.toDataURL("image/jpeg",0.72)); }catch(e){ cb(null); } };
+    img.onerror = function(){ URL.revokeObjectURL(url); cb(null); };
+    img.src = url;
+  }catch(e){ cb(null); }
+}
 function num0(v, max){ var n = Number(v); return isFinite(n) && n>=0 ? Math.min(n, max||100000) : 0; }
 function str(v, max){ return typeof v==="string" ? v.slice(0, max||200) : ""; }
 function sanitizeProject(d, ids){
@@ -1110,6 +1128,7 @@ function sanitize(d){
   var o = JSON.parse(JSON.stringify(RDEF));
   if(!d || typeof d!=="object") return o;
   o.seenIntro = !!d.seenIntro;
+  o.aiProxy = safeUrl(d.aiProxy);
   if(Array.isArray(d.own)) o.own = d.own.slice(0,100).filter(function(r){ return r && /^[a-z0-9]{3,40}$/i.test(r.id||"") && Array.isArray(r.ing); }).map(function(r){
     return {id:r.id, own:true, name:str(r.name,80), e:"🍽️", base:Math.max(1, Math.round(num0(r.base,500)) || 4), steps:(Array.isArray(r.steps)?r.steps:[]).slice(0,30).map(function(x){ return str(x,300); }),
       ing:r.ing.slice(0,60).filter(function(x){ return x && str(x.n,80); }).map(function(x){ return {q: x.q==null||x.q==="" ? null : num0(x.q, 1e6), u: str(x.u,12).replace(/[^A-Za-zÄÖÜäöü]/g,""), n: str(x.n,80), s: ["m","g","f","l"].indexOf(x.s)>=0 ? x.s : undefined}; })};
@@ -1130,7 +1149,7 @@ function sanitize(d){
 }
 function uid(){ return "r"+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
 var PDEF = {id:"", name:"", start:"", end:"", lager:"", area:"", utensilien:"", created:0, closed:false, persons:20, appetite:"normal", diets:{}, custom:[], plan:[], checked:[], extra:[], days:[], inUse:[]};
-var RDEF = {v:2, cur:"", projects:[], own:[], avoid:[], hyg:{}, seenIntro:false, lager:[], inv:{}};
+var RDEF = {v:2, cur:"", projects:[], own:[], avoid:[], hyg:{}, seenIntro:false, lager:[], inv:{}, aiProxy:""};
 var G = JSON.parse(JSON.stringify(RDEF));  // alles (Freizeiten, Lager, eigene Rezepte)
 var S = null;                              // die gerade geöffnete Freizeit
 var tab = "home";
@@ -1640,6 +1659,10 @@ var openFaq = null;
 function viewMehr(){
   var h = '<button class="card menurow" data-tab="lager"><span>📦</span><span><b>Lager & Vorräte</b><small>Was ihr schon habt – getrennt nach Dekanat, KJR, Gemeinde …</small></span><i>›</i></button>';
   if(S) h += '<button class="card menurow" data-act="closeProj"><span>🏕️</span><span><b>Alle Freizeiten</b><small>Andere Freizeit öffnen oder neue anlegen</small></span><i>›</i></button>';
+  h += '<div class="card"><h2>🤖 KI-Helfer '+(aiOn()?'<span class="tag eco">aktiv</span>':'<span class="tag">optional</span>')+'</h2><p class="muted small">Mit einem kleinen eigenen Dienst (Cloudflare-Worker + dein Anthropic-Schlüssel) liest Claude Rezepte aus Screenshots und Links sauber aus und erkennt beim Lager-Foto, welche Produkte drauf sind. Kosten: ein Bruchteil eines Cents pro Nutzung. Ohne das läuft alles wie bisher, nur ohne KI.</p>';
+  h += '<label class="fl">Worker-Adresse<input id="aiUrl" placeholder="https://…workers.dev" value="'+esc(G.aiProxy||"")+'"></label>';
+  h += '<div class="tb"><button class="btn primary" data-act="aiTest">Speichern & testen</button>'+(G.aiProxy?'<button class="btn danger-o" data-act="aiClear">Entfernen</button>':'')+'</div><div id="aiTestOut" class="muted small"></div>';
+  h += '<p class="muted small">Die Einrichtungs-Anleitung steht im Projektordner unter <b>worker/mengo-ki.js</b> (ganz oben als Kommentar).</p></div>';
   h += '<div class="card"><h2>🚫 Marken meiden</h2><p class="muted small">Ihr entscheidet selbst, welche Marken ihr nicht kaufen wollt. Der Scanner warnt dann bei diesen Marken.</p>';
   (G.avoid||[]).forEach(function(a, i){
     h += '<div class="av"><div><b>'+esc(a.name)+'</b><div class="small">'+esc((a.brands||[]).join(", "))+'</div>'+(a.why?'<div class="muted small">'+esc(a.why)+'</div>':'')+(safeUrl(a.src)?'<a class="small" href="'+esc(safeUrl(a.src))+'" target="_blank" rel="noopener noreferrer">Quelle</a>':'')+'</div><button class="x" data-act="delAvoid" data-i="'+i+'">✕</button></div>';
@@ -1651,7 +1674,7 @@ function viewMehr(){
   var subj = encodeURIComponent("Freizeitküche – Feedback");
   h += '<div class="card"><h2>✉️ Kontakt</h2><p>Fragen, Ideen, Fehler gefunden oder Profi-Tipps für andere? Schreib uns!</p><p class="mail">'+esc(FK_CONTENT.contact)+'</p><div class="tb"><a class="btn primary" href="mailto:'+esc(FK_CONTENT.contact)+'?subject='+subj+'">E-Mail schreiben</a><button class="btn" data-act="copyMail">Adresse kopieren</button></div></div>';
   h += '<div class="card"><h2>💾 Deine Daten</h2><p class="muted small">Alles wird nur auf diesem Gerät gespeichert.</p><div class="tb"><button class="btn" data-act="exportData">Sicherung kopieren</button><button class="btn" data-act="importData">Sicherung einfügen</button><button class="btn danger-o" data-act="wipe">Alles löschen</button></div></div>';
-  h += '<details class="card how"><summary><b>🔒 Datenschutz</b></summary><p>Diese App speichert deine Eingaben (Gruppengröße, Anzahl der Personen mit Allergien/Essgewohnheiten, Gerichte, Listen) ausschließlich lokal auf deinem Gerät. Es gibt kein Konto, kein Tracking und keine Werbung. Namen von Teilnehmenden werden nicht abgefragt.</p><p>Beim <b>Scannen</b> wird nur die Barcode-Nummer an Open Food Facts (Open Food Facts, Frankreich) gesendet, um die Produktdaten abzurufen. Dabei wird technisch deine IP-Adresse übertragen. Beim Laden der App wird sie vom Hosting-Anbieter ausgeliefert, der ebenfalls Verbindungsdaten (z. B. IP-Adresse) verarbeitet.</p><p>Die Kamera wird nur während des Scannens genutzt; es werden keine Bilder gespeichert oder übertragen.</p><p><b>Rezept per Foto:</b> Die Texterkennung läuft auf deinem Gerät. Beim ersten Mal werden dafür Programmdateien von einem öffentlichen Dienst (jsDelivr, Sprachdaten von projectnaptha) geladen; dein Foto verlässt das Gerät nicht.</p><p><b>Rezept per Link:</b> Wenn eingerichtet, wird der Link an unseren kleinen Helfer-Dienst (Cloudflare) geschickt, der die Rezeptseite abruft und nur die Zutaten zurückgibt. Es wird nichts gespeichert.</p><p>Bitte trage <b>keine Namen</b> von Teilnehmenden ein – die App braucht nur Anzahlen.</p><p>Die Funktion „Mit Claude auslesen“ erscheint nur, wenn die App innerhalb von claude.ai geöffnet wird; dann wird der eingefügte Rezepttext bzw. das Foto zur Auswertung an Anthropic übertragen. In der normalen Web-App gibt es diese Funktion nicht.</p><p>Du kannst alle Daten jederzeit unter „Alles löschen“ entfernen.</p></details>';
+  h += '<details class="card how"><summary><b>🔒 Datenschutz</b></summary><p>Diese App speichert deine Eingaben (Gruppengröße, Anzahl der Personen mit Allergien/Essgewohnheiten, Gerichte, Listen) ausschließlich lokal auf deinem Gerät. Es gibt kein Konto, kein Tracking und keine Werbung. Namen von Teilnehmenden werden nicht abgefragt.</p><p>Beim <b>Scannen</b> wird nur die Barcode-Nummer an Open Food Facts (Open Food Facts, Frankreich) gesendet, um die Produktdaten abzurufen. Dabei wird technisch deine IP-Adresse übertragen. Beim Laden der App wird sie vom Hosting-Anbieter ausgeliefert, der ebenfalls Verbindungsdaten (z. B. IP-Adresse) verarbeitet.</p><p>Die Kamera wird nur während des Scannens genutzt; es werden keine Bilder gespeichert oder übertragen.</p><p><b>Rezept per Foto:</b> Die Texterkennung läuft auf deinem Gerät. Beim ersten Mal werden dafür Programmdateien von einem öffentlichen Dienst (jsDelivr, Sprachdaten von projectnaptha) geladen; dein Foto verlässt das Gerät nicht.</p><p><b>Rezept per Link:</b> Der Link wird an einen Hol-Dienst geschickt, der die Rezeptseite abruft und die Zutaten zurückgibt.</p><p><b>KI-Helfer (optional):</b> Nur wenn du ihn einrichtest, werden der Rezepttext, ein Foto oder ein Link an deinen eigenen Cloudflare-Worker und von dort an Anthropic (Claude) geschickt, um Zutaten oder Lager-Produkte zu erkennen. Ohne eingerichteten KI-Helfer passiert das nicht. Es werden keine Bilder gespeichert.</p><p>Bitte trage <b>keine Namen</b> von Teilnehmenden ein – die App braucht nur Anzahlen.</p><p>Die Funktion „Mit Claude auslesen“ erscheint nur, wenn die App innerhalb von claude.ai geöffnet wird; dann wird der eingefügte Rezepttext bzw. das Foto zur Auswertung an Anthropic übertragen. In der normalen Web-App gibt es diese Funktion nicht.</p><p>Du kannst alle Daten jederzeit unter „Alles löschen“ entfernen.</p></details>';
   h += '<details class="card how"><summary><b>ℹ️ Impressum</b></summary><p>Ehrenamtliches, nicht-kommerzielles Projekt aus der Evangelischen Jugend / dem KJR Freising.</p><p>Verantwortlich: Steve Zimmerer<br>Kontakt: '+esc(FK_CONTENT.contact)+'</p><p class="muted small">Alle Angaben ohne Gewähr. Die App ersetzt keine Hygieneschulung und keine ärztliche Beratung.</p></details>';
   h += '<p class="muted small center">Mengo · Dein Begleiter für die Freizeitküche · Version 0.6.1</p>';
   return h;
@@ -2001,6 +2024,7 @@ function importLink(url){
   if(st) st.textContent = "🔗 Rezept wird geholt …";
   var fail = function(){ var s2 = $("aiStatus"); if(s2) s2.innerHTML = 'Das hat nicht geklappt. Manche Seiten lassen sich nicht auslesen – dann die Zutaten auf der Seite markieren, kopieren und unten einfügen, oder einen <b>Screenshot</b> als Foto einfügen.'; };
   var sources = [];
+  if(aiOn()) sources.push(function(){ return aiCall({task:"recipe", url:u}).then(function(v){ if(v && v.ingredients && v.ingredients.length) return v; throw 0; }); });
   if(FK_CONFIG.importProxy) sources.push(function(){ return fetch(FK_CONFIG.importProxy+"?url="+encodeURIComponent(u)).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(v){ if(v && v.ingredients && v.ingredients.length) return v; throw 0; }); });
   sources.push(function(){ return fetch("https://r.jina.ai/"+u, {headers:{"X-Return-Format":"html"}}).then(function(r){ if(!r.ok) throw 0; return r.text(); }).then(function(html){ var v = extractRecipe(html); if(v) return v; throw 0; }); });
   sources.push(function(){ return fetch("https://api.allorigins.win/raw?url="+encodeURIComponent(u)).then(function(r){ if(!r.ok) throw 0; return r.text(); }).then(function(html){ var v = extractRecipe(html); if(v) return v; throw 0; }); });
@@ -2025,6 +2049,17 @@ function loadTesseract(){
 }
 function importPhoto(file){
   if(sample && sampleImages){ aiParse(file); return; }
+  if(aiOn()){
+    var sa = $("aiStatus"); if(sa) sa.textContent = "🤖 KI liest das Rezept aus dem Bild …";
+    fileToAiImage(file, function(img){
+      if(!img){ importPhotoOcr(file); return; }
+      aiCall({task:"recipe", image:img}).then(function(v){ if(!v || !v.ingredients || !v.ingredients.length) throw 0; applyImported(v, ""); }).catch(function(){ var s0=$("aiStatus"); if(s0) s0.textContent="KI nicht erreichbar – nutze Texterkennung …"; importPhotoOcr(file); });
+    });
+    return;
+  }
+  importPhotoOcr(file);
+}
+function importPhotoOcr(file){
   var st = $("aiStatus");
   if(st) st.textContent = "📷 Texterkennung wird geladen (beim ersten Mal ca. 10 MB) …";
   loadTesseract().then(function(T){
@@ -2383,6 +2418,41 @@ function lagerScanStart(){
 }
 function lagerPhoto(file){
   if(!G.lager.length){ toast("Leg zuerst ein Lager an"); return; }
+  if(aiOn()){
+    toast("🤖 KI erkennt die Produkte …");
+    fileToAiImage(file, function(img){
+      if(!img){ lagerPhotoLocal(file); return; }
+      aiCall({task:"pantry", image:img}).then(function(d){ var items=(d&&d.items)||[]; if(!items.length){ toast("Nichts erkannt – Barcode scannen oder von Hand"); return; } pantryReview(items); }).catch(function(){ toast("KI nicht erreichbar – lese Barcode/Text …"); lagerPhotoLocal(file); });
+    });
+    return;
+  }
+  lagerPhotoLocal(file);
+}
+function pantryReview(items){
+  var tl = curLager || (S&&S.lager) || (G.lager[0]||{}).id, l0 = lagerById(tl);
+  var h = '<div class="sh-head"><h2>🤖 Erkannte Produkte</h2><button class="x" data-act="close">✕</button></div>';
+  h += '<p class="muted small">Setz das Häkchen bei dem, was stimmt, ergänze Mengen und tippe unten auf „ins Lager". Prüf bitte kurz – KI kann sich irren.</p>';
+  h += '<label class="fl">Lager<select id="prL">'+G.lager.map(function(l){ return '<option value="'+esc(l.id)+'"'+(l.id===tl?' selected':'')+'>'+esc(l.name)+'</option>'; }).join('')+'</select></label>';
+  if(l0 && l0.areas && l0.areas.length) h += '<label class="fl">Bereich<select id="prB">'+areaOptions(l0, (S&&S.lager===l0.id?S.area:curArea)||"", "– ohne Bereich –")+'</select></label>';
+  h += '<div class="list prlist">'+items.slice(0,40).filter(function(it){ return it && it.name; }).map(function(it){
+    return '<div class="pr"><label class="ckl"><input type="checkbox" class="prc" checked></label><input class="prn" value="'+esc(String(it.name).slice(0,80))+'" maxlength="80"><input class="prq" value="'+esc(it.amount!=null&&it.amount!==""?it.amount:"")+'" placeholder="Menge" inputmode="decimal"><select class="pru">'+UNITS.map(function(u){ return '<option'+(u===(it.unit||"Stk")?' selected':'')+'>'+u+'</option>'; }).join('')+'</select></div>';
+  }).join('')+'</div>';
+  h += '<div class="sh-foot"><button class="btn primary" data-act="pantrySave">Ausgewählte ins Lager</button></div>';
+  showSheet(h);
+}
+function pantrySave(){
+  var tl = $("prL") ? $("prL").value : ($lagerPick()), area = $("prB") ? $("prB").value : "", n = 0;
+  document.querySelectorAll(".pr").forEach(function(row){
+    if(!row.querySelector(".prc").checked) return;
+    var name = row.querySelector(".prn").value.trim().slice(0,80); if(!name) return;
+    var qv = row.querySelector(".prq").value.trim(), q = qv===""?null:numIn(qv), u = row.querySelector(".pru").value;
+    addToLager(tl, {n:name, q:q, u:u, open:false, mhd:"", b:area, c:FK.category?FK.category(name):"", from:"Foto"});
+    n++;
+  });
+  if(!n){ toast("Nichts ausgewählt"); return; }
+  curLager = tl; save(); closeSheet(); render(); toast(n+(n===1?" Produkt":" Produkte")+" ins Lager übernommen");
+}
+function lagerPhotoLocal(file){
   toast("🔍 Bild wird geprüft …");
   var fin = function(p, ean){ scanState = {phase:"idle", ean:ean||"", p:p||{}}; scanToLager(); };
   var bc = ("BarcodeDetector" in window) ? createImageBitmap(file).then(function(b){ return new window.BarcodeDetector().detect(b); }).then(function(c){ return c && c.length ? c[0].rawValue : null; }).catch(function(){ return null; }) : Promise.resolve(null);
@@ -2484,6 +2554,9 @@ document.addEventListener("click", function(e){
     case "delProj": var dpn = S.name; ask("Freizeit „"+dpn+"“ mit Plan und Zeitplan löschen? Das Lager bleibt.", "Löschen", function(){ var id = S.id; G.projects = G.projects.filter(function(x){ return x.id!==id; }); closeProj(); toast("Gelöscht"); }); break;
     case "swipeDel": var sdp = G.projects.filter(function(x){ return x.id===t.getAttribute("data-id"); })[0]; if(!sdp) break; ask("Freizeit „"+sdp.name+"“ löschen? Plan und Zeitplan gehen weg, das Lager bleibt.", "Löschen", function(){ var id = sdp.id; G.projects = G.projects.filter(function(x){ return x.id!==id; }); if(G.cur===id){ G.cur=""; S=null; } save(); render(); toast("„"+sdp.name+"“ gelöscht"); }); break;
     case "nlSave": var nln=($("nlN").value||"").trim().slice(0,40); if(!nln){ toast("Bitte einen Namen eingeben"); break; } var nlg={id:dayId(),name:nln,where:"",upd:0,areas:[]}; G.lager.push(nlg); G.inv[nlg.id]=[]; S.lager=nlg.id; S.area=""; curLager=nlg.id; save(); closeSheet(); render(); toast("Lager „"+nln+"“ angelegt und verknüpft"); break;
+    case "aiTest": var au=safeUrl($("aiUrl").value); var aout=$("aiTestOut"); if(!au){ if(aout) aout.textContent="Bitte die Worker-Adresse (https://…workers.dev) einfügen."; break; } G.aiProxy=au; save(); if(aout) aout.textContent="Teste …"; fetch(au).then(function(r){ return r.json(); }).then(function(d){ if(d&&d.service==="mengo-ki"){ toast("✅ KI-Helfer aktiv"); render(); } else { var o2=$("aiTestOut"); if(o2) o2.innerHTML="⚠️ Antwort unerwartet – läuft der richtige Worker-Code?"; } }).catch(function(){ var o3=$("aiTestOut"); if(o3) o3.textContent="⚠️ Nicht erreichbar. Adresse prüfen und ob der Worker deployed ist."; }); break;
+    case "aiClear": G.aiProxy=""; save(); render(); toast("KI-Helfer entfernt"); break;
+    case "pantrySave": pantrySave(); break;
     case "openProj": openProj(t.getAttribute("data-id")); break;
     case "closeProj": closeProj(); break;
     case "pickArea": keepInvOpen = false; curArea = t.getAttribute("data-id"); render(); break;
@@ -2533,6 +2606,7 @@ document.addEventListener("change", function(e){
     if(e.target.classList && e.target.classList.contains("dayname")){ var di0 = Number(e.target.getAttribute("data-di")); if(S.days[di0]){ S.days[di0].name = e.target.value.trim().slice(0,30) || "Tag"; save(); } }
     if(e.target.classList && e.target.classList.contains("drole")){ var dir = Number(e.target.getAttribute("data-di")), rf = e.target.getAttribute("data-f"); if(S.days[dir]){ S.days[dir][rf] = e.target.value.trim().slice(0,120); save(); } }
     if(e.target.id==="zUtensil"){ S.utensilien = e.target.value.trim().slice(0,400); save(); }
+    if(e.target.id==="aiUrl"){ G.aiProxy = safeUrl(e.target.value); save(); }
     if(e.target.id==="einkLager"){ var lv=e.target.value; if(lv==="__new"){ e.target.value=S.lager; newLagerForEink(); } else { S.lager=lagerById(lv)?lv:""; var lx2=lagerById(S.lager); if(!lx2||!(lx2.areas||[]).some(function(a){return a.id===S.area;})) S.area=""; save(); render(); } }
 });
 document.addEventListener("keydown", function(e){
