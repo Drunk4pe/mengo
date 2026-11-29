@@ -622,7 +622,11 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
 .tplpick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
 .tplbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:#fff;border:1.5px solid var(--acc);border-radius:var(--r);padding:12px;font:inherit;color:var(--ink);cursor:pointer}
 .tplbtn b{color:var(--acc);font-size:16px}.tplbtn small{color:var(--muted);font-size:12.5px}
-.zi.done .zt{background:var(--bg);color:var(--ink);border-color:var(--line)}</style>
+.zi.done .zt{background:var(--bg);color:var(--ink);border-color:var(--line)}
+.whobox{margin:10px 0}
+.whorow{display:flex;gap:8px;align-items:center}
+.whorow input{flex:1}
+.zwho{white-space:nowrap}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -1380,7 +1384,7 @@ var SLOTS = [{k:"fr",l:"Frühstück",e:"🌅",t:"08:00"},{k:"mi",l:"Mittagessen"
 var SLOT_KEYS = ["fr","mi","ka","ab"];
 var SLOT_BY = {}; SLOTS.forEach(function(x){ SLOT_BY[x.k] = x; });
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "1.4";
+var APP_VERSION = "1.5";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -1424,7 +1428,7 @@ function sanitizeProject(d, ids){
   o.appetite = FK.APPETITE[d.appetite] ? d.appetite : "normal";
   if(d.diets && typeof d.diets==="object") FK.DIETS.forEach(function(x){ if(d.diets[x.k]) o.diets[x.k] = Math.round(num0(d.diets[x.k], 500)); });
   if(Array.isArray(d.custom)) o.custom = d.custom.slice(0,30).filter(function(c){ return c && str(c.name,40); }).map(function(c){ return {name:str(c.name,40), count:Math.max(1, Math.round(num0(c.count,500)))}; });
-  if(Array.isArray(d.plan)) o.plan = d.plan.slice(0,60).filter(function(p){ return p && ids.indexOf(p.rid)>=0; }).map(function(p){ var q = {rid:p.rid}; if(p.persons) q.persons = Math.max(1, Math.round(num0(p.persons,500))); if(p.label) q.label = str(p.label,40); if(p.noAlt) q.noAlt = true; if(p.with && ids.indexOf(p.with)>=0 && p.with!==p.rid) q.with = p.with; if(/^[a-z0-9]{3,30}$/i.test(p.day||"") && SLOT_KEYS.indexOf(p.slot)>=0){ q.day = p.day; q.slot = p.slot; } return q; });
+  if(Array.isArray(d.plan)) o.plan = d.plan.slice(0,60).filter(function(p){ return p && ids.indexOf(p.rid)>=0; }).map(function(p){ var q = {rid:p.rid}; if(p.persons) q.persons = Math.max(1, Math.round(num0(p.persons,500))); if(p.label) q.label = str(p.label,40); if(p.noAlt) q.noAlt = true; if(p.with && ids.indexOf(p.with)>=0 && p.with!==p.rid) q.with = p.with; if(p.who) q.who = str(p.who,30); if(/^[a-z0-9]{3,30}$/i.test(p.day||"") && SLOT_KEYS.indexOf(p.slot)>=0){ q.day = p.day; q.slot = p.slot; } return q; });
   if(Array.isArray(d.checked)) o.checked = d.checked.slice(0,500).map(function(x){ return str(x,120); });
   if(Array.isArray(d.extra)) o.extra = d.extra.slice(0,100).filter(function(e){ return e && str(e.n,80); }).map(function(e){ return {n:str(e.n,80), q:str(e.q,30), done:!!e.done}; });
   if(Array.isArray(d.days)) o.days = d.days.slice(0,14).filter(function(x){ return x && /^[a-z0-9]{3,30}$/i.test(x.id||""); }).map(function(x){ return {id:x.id, name:str(x.name,30)||"Tag", date:(/^\d{4}-\d{2}-\d{2}$/.test(x.date||"")?x.date:""), slots:(Array.isArray(x.slots)?x.slots.filter(function(k){ return SLOT_KEYS.indexOf(k)>=0; }):null), mt:cleanMt(x.mt), md:(Array.isArray(x.md)?x.md.slice(0,40).map(function(v){ return str(v,80); }):[]), tl:str(x.tl,40), kl:str(x.kl,40), schlaf:str(x.schlaf,60), einkauf:str(x.einkauf,60), ts:str(x.ts,120), items:(Array.isArray(x.items)?x.items:[]).slice(0,60).filter(function(it){ return it && /^[a-z0-9]{3,30}$/i.test(it.id||""); }).map(function(it){ return {id:it.id, t:/^\d{2}:\d{2}$/.test(it.t||"")?it.t:"", k:it.k==="meal"?"meal":"task", text:str(it.text,80), rid:(ids.indexOf(it.rid)>=0?it.rid:""), who:str(it.who,30), done:!!it.done}; })}; });
@@ -1740,7 +1744,8 @@ function openRecipe(id, pi, tmpP){
   var res = FK.compute(r, P, groupFor(planItem));
   var h = '<div class="sh-head"><span class="em big">'+esc(r.e)+'</span><div><h2>'+esc(r.name)+'</h2><div class="muted small">'+(r.own?'Eigenes Rezept · Original für '+esc(r.base)+' Pers.':'Grundrezept für 10 Pers. · '+esc(r.meal))+'</div></div><button class="x" data-act="close" aria-label="Schließen">✕</button></div>';
   h += '<div id="peerHint" class="peerhint hidden"></div>';
-  h += '<div class="pp"><span>Für</span><button class="round s" data-act="sp" data-d="-1" aria-label="Eine Person weniger für dieses Gericht">−</button><b id="spN" aria-live="polite">'+P+'</b><button class="round s" data-act="sp" data-d="1" aria-label="Eine Person mehr für dieses Gericht">+</button><span>Personen</span>'+(planItem?'<label class="fl small plab">Notiz (wann / für wen) <input id="plLabel" placeholder="z. B. Sa Mittag · für Veggies" value="'+esc(planItem.label||"")+'"></label>':'')+'</div>';
+  h += '<div class="pp"><span>Für</span><button class="round s" data-act="sp" data-d="-1" aria-label="Eine Person weniger für dieses Gericht">−</button><b id="spN" aria-live="polite">'+P+'</b><button class="round s" data-act="sp" data-d="1" aria-label="Eine Person mehr für dieses Gericht">+</button><span>Personen</span>'+(planItem?'<label class="fl small plab">Notiz <input id="plLabel" placeholder="z. B. für Veggies, im Dutch Oven" value="'+esc(planItem.label||"")+'"></label>':'')+'</div>';
+  if(planItem) h += '<div class="whobox"><label class="fl" for="plWho">👤 Wer kümmert sich?</label><div class="whorow"><input id="plWho" list="whoList" maxlength="30" placeholder="Name" value="'+esc(planItem.who||"")+'" autocomplete="off">'+(myName()&&planItem.who!==myName()?'<button class="btn sm" data-act="whoMe">Ich</button>':'')+'</div><datalist id="whoList">'+whoNames().map(function(n){ return '<option value="'+esc(n)+'">'; }).join('')+'</datalist></div>';
   if(planItem) h += pairBox(planItem, openState.pi);
   if(res.warns.length){
     h += '<div class="warnbox"><b>🔁 Anpassungen für deine Gruppe</b>';
@@ -2128,6 +2133,7 @@ function dishChip(p, i){
   var w = dishWarnCount(r, null, groupFor(p));
   var mates = FK.mealOf(p, S.plan, RECIPES).slice(1).map(function(x){ return RECIPES[x.rid].name; });
   var sub = [(p.persons||S.persons)+' Pers.'];
+  if(p.who) sub.unshift('👤 '+p.who);
   if(mates.length) sub.push('🤝 Alternative zu '+mates.join(", "));
   if(w) sub.push(w+' Anpassung'+(w>1?'en':''));
   return '<div class="epdish" data-pk="plan:'+i+'"><button class="epd-main" data-act="open" data-id="'+esc(r.id)+'" data-pi="'+i+'"><span class="em">'+esc(r.e)+'</span><span><b>'+esc(r.name)+'</b><small>'+esc(sub.join(" · "))+'</small></span></button><button class="x" data-act="unplan" data-i="'+i+'" aria-label="'+esc(r.name)+' entfernen">✕</button></div>';
@@ -2151,7 +2157,7 @@ function renderPicker(){
 function pickDish(rid){
   var d = pick.day, k = pick.slot;
   var existing = S.plan.filter(function(p){ return p.day===d && p.slot===k && RECIPES[p.rid]; });
-  S.plan.push({rid:rid, day:d, slot:k});
+  S.plan.push(withWho({rid:rid, day:d, slot:k}));
   var ni = S.plan.length-1;
   save();
   if(existing.length){
@@ -2237,7 +2243,7 @@ function zutatenData(){
     var dishes = items.map(function(x){
       var r = RECIPES[x.p.rid], P = x.p.persons||S.persons;
       var res = FK.compute(r, P, groupFor(x.p));
-      return {r:r, P:P, rows:res.rows};
+      return {r:r, P:P, rows:res.rows, who:x.p.who||""};
     });
     if(dishes.length) out.push({title:title, dishes:dishes});
   }
@@ -2255,7 +2261,7 @@ function viewZutaten(){
   data.forEach(function(b){
     h += '<section class="card zut"><h3>'+esc(b.title)+'</h3>';
     b.dishes.forEach(function(x){
-      h += '<div class="zutd"><b>'+esc(x.r.e+' '+x.r.name)+'</b> <span class="muted">für '+x.P+' Pers.</span><table class="ing">';
+      h += '<div class="zutd"><b>'+esc(x.r.e+' '+x.r.name)+'</b> <span class="muted">für '+x.P+' Pers.'+(x.who?' · 👤 '+esc(x.who):'')+'</span><table class="ing">';
       x.rows.forEach(function(row){
         h += '<tr><td class="q">'+FK.fmt(row.cf.length?row.qMain:row.q, row.ing.u)+'</td><td>'+esc(row.ing.n)+(row.ing.opt?' <span class="tag">optional</span>':'')+avoidTag(row.ing.n)+'</td></tr>';
         row.alts.forEach(function(a){ h += '<tr class="zalt"><td class="q">'+(a.alt&&a.q!=null?FK.fmt(a.q, a.u):'')+'</td><td>↳ '+a.c.e+' '+a.c.count+'× '+esc(a.c.l)+': '+(a.alt?esc(a.alt.n):'weglassen')+'</td></tr>'; });
@@ -2271,7 +2277,7 @@ function zutatenText(){
   zutatenData().forEach(function(b){
     lines.push(""); lines.push("▶ "+b.title);
     b.dishes.forEach(function(x){
-      lines.push("  "+x.r.name+" (für "+x.P+" Pers.)");
+      lines.push("  "+x.r.name+" (für "+x.P+" Pers."+(x.who?", kümmert sich: "+x.who:"")+")");
       x.rows.forEach(function(row){
         lines.push("   - "+FK.fmt(row.cf.length?row.qMain:row.q, row.ing.u)+" "+row.ing.n+(row.ing.opt?" (optional)":""));
         row.alts.forEach(function(a){ lines.push("       ↳ "+a.c.count+"× "+a.c.l+": "+(a.alt?(a.q!=null?FK.fmt(a.q,a.u)+" ":"")+a.alt.n:"weglassen")); });
@@ -2287,7 +2293,7 @@ function zutatenPrint(){
   zutatenData().forEach(function(b){
     h += '<h2>'+esc(b.title)+'</h2>';
     b.dishes.forEach(function(x){
-      h += '<h3>'+esc(x.r.name)+' – für '+x.P+' Pers.</h3><table class="pzt">';
+      h += '<h3>'+esc(x.r.name)+' – für '+x.P+' Pers.'+(x.who?' · '+esc(x.who):'')+'</h3><table class="pzt">';
       x.rows.forEach(function(row){
         h += '<tr><td class="pchk">☐</td><td class="pq">'+FK.fmt(row.cf.length?row.qMain:row.q, row.ing.u)+'</td><td>'+esc(row.ing.n)+'</td></tr>';
         row.alts.forEach(function(a){ h += '<tr><td></td><td class="pq">'+(a.alt&&a.q!=null?FK.fmt(a.q,a.u):'')+'</td><td>↳ '+a.c.count+'× '+esc(a.c.l)+': '+(a.alt?esc(a.alt.n):'weglassen')+'</td></tr>'; });
@@ -2668,7 +2674,7 @@ function viewZeitplan(){
       var cls = 'zi'+(it.done?' done':'')+(it.k==="meal"?' meal':'')+(firstOpen===it?' next':'');
       h += '<div class="'+cls+'"><button class="zck" data-act="zDone" data-di="'+di+'" data-id="'+esc(it.id)+'" role="checkbox" aria-checked="'+(it.done?'true':'false')+'" aria-label="Erledigt">'+(it.done?'✓':'')+'</button><button class="zt" data-act="zEdit" data-di="'+di+'" data-id="'+esc(it.id)+'" aria-label="Uhrzeit ändern">'+esc(it.t||"––:––")+'</button><div class="zx">';
       if(it.k==="meal"){
-        h += mi ? '<button class="link zl" data-act="open" data-id="'+esc(mi.r.id)+'"'+(it.pi?' data-pi="'+S.plan.indexOf(it.pi)+'"':'')+'>'+esc(mi.r.e)+' '+esc(mi.r.name)+'</button>' : (it.empty?'<button class="link zl muted" data-act="slotAdd" data-day="'+esc(d.id)+'" data-slot="'+esc(it.id.slice(3))+'">🍽️ '+esc(it.text)+' – wählen</button>':'<span>🍽️ '+esc(it.text||"Essen")+'</span>');
+        h += mi ? '<button class="link zl" data-act="open" data-id="'+esc(mi.r.id)+'"'+(it.pi?' data-pi="'+S.plan.indexOf(it.pi)+'"':'')+'>'+esc(mi.r.e)+' '+esc(mi.r.name)+'</button>'+(it.pi&&it.pi.who?' <small class="muted zwho">👤 '+esc(it.pi.who)+'</small>':'') : (it.empty?'<button class="link zl muted" data-act="slotAdd" data-day="'+esc(d.id)+'" data-slot="'+esc(it.id.slice(3))+'">🍽️ '+esc(it.text)+' – wählen</button>':'<span>🍽️ '+esc(it.text||"Essen")+'</span>');
         if(mi) h += '<small>'+esc(mi.P)+' Pers.'+(mi.main.length?' · '+esc(mi.main.join(" · ")):'')+'</small>';
         if(mi && mi.diets.length) h += '<small class="zal">⚠️ Extra beachten: '+esc(mi.diets.join(", "))+'</small>';
         if(mi) prepLines(it.rid, it.t).forEach(function(p){ h += '<small class="zprep">⏱ <b>'+esc(p.t)+'</b> '+esc(p.x)+'</small>'; });
@@ -3652,7 +3658,7 @@ document.addEventListener("click", function(e){
     case "cust": var ci = Number(t.getAttribute("data-i")); S.custom[ci].count += Number(t.getAttribute("data-d")); if(S.custom[ci].count<=0) S.custom.splice(ci,1); save(); render(); break;
     case "addCust": var cn = $("custName").value.trim(); if(cn){ S.custom.push({name:cn, count:1}); save(); render(); } break;
     case "resetAll": ask("Gruppe, Gerichte, Zeitplan und Einkaufsliste dieser Freizeit leeren? Name, Datum und Lager bleiben.", "Leeren", function(){ ["persons","appetite","diets","custom","plan","checked","extra","days","inUse"].forEach(function(k){ S[k] = JSON.parse(JSON.stringify(PDEF[k])); }); save(); render(); }); break;
-    case "plan": var pid = t.getAttribute("data-id"); if(S.days.length){ whenPicker(null, pid); break; } if(S.plan.some(function(p){return p.rid===pid;})){ S.plan = S.plan.filter(function(p){return p.rid!==pid;}); toast("Aus dem Plan entfernt"); } else { S.plan.push({rid:pid}); toast("In den Plan übernommen"); } save(); render(); break;
+    case "plan": var pid = t.getAttribute("data-id"); if(S.days.length){ whenPicker(null, pid); break; } if(S.plan.some(function(p){return p.rid===pid;})){ S.plan = S.plan.filter(function(p){return p.rid!==pid;}); toast("Aus dem Plan entfernt"); } else { S.plan.push(withWho({rid:pid})); toast("In den Plan übernommen"); } save(); render(); break;
     case "unplan": S.plan.splice(Number(t.getAttribute("data-i")),1); save(); render(); break;
     case "open": var opi = t.getAttribute("data-pi"); if((opi==null||opi==="") && S){ var oid = t.getAttribute("data-id"); var fi = S.plan.map(function(x){ return x.rid; }).indexOf(oid); if(fi>=0) opi = String(fi); } openRecipe(t.getAttribute("data-id"), opi); break;
     case "close": readLabel(); if(cook) { closeCook(); break; } closeSheet(); draft = null; render(); break;
@@ -3662,9 +3668,10 @@ document.addEventListener("click", function(e){
       if(openState.pi!=null){ var pi = S.plan[openState.pi]; pi.persons = Math.max(1, (pi.persons||S.persons)+d); if(pi.persons===S.persons) delete pi.persons; save(); }
       else { openState.P = Math.max(1, (openState.P||S.persons) + d); }
       readLabel(); openRecipe(openState.id, openState.pi, openState.P); break;
-    case "planFromSheet": if(S.days.length){ whenPicker(null, openState.id); break; } S.plan.push({rid:openState.id}); save(); toast("In den Plan übernommen"); var oi = openState.id; openRecipe(oi, S.plan.length-1); break;
+    case "planFromSheet": if(S.days.length){ whenPicker(null, openState.id); break; } S.plan.push(withWho({rid:openState.id})); save(); toast("In den Plan übernommen"); var oi = openState.id; openRecipe(oi, S.plan.length-1); break;
     case "newRecipe": newRecipe(); break;
     case "toggleNoAlt": readLabel(); toggleNoAlt(); break;
+    case "whoMe": var wm = $("plWho"); if(wm){ wm.value = myName(); } readLabel(); openRecipe(S.plan[openState.pi].rid, openState.pi); toast("Du kümmerst dich um "+RECIPES[S.plan[openState.pi].rid].name); break;
     case "pairSet": readLabel(); pairSet(Number(t.getAttribute("data-i")), Number(t.getAttribute("data-j"))); openRecipe(S.plan[openState.pi].rid, openState.pi); break;
     case "pairSplit": readLabel(); pairSplit(Number(t.getAttribute("data-i"))); openRecipe(S.plan[openState.pi].rid, openState.pi); break;
     case "pairYes": var pyi = Number(t.getAttribute("data-i")), pyj = Number(t.getAttribute("data-j")); pairSet(pyi, pyj); pairSplit(pyi); var pym = ($("toast")||{}).textContent||""; renderKeepScroll(); if(pym) toast(pym); break;
@@ -3739,7 +3746,7 @@ document.addEventListener("click", function(e){
       wp.day = wday; wp.slot = wsl; save();
       if(wex){ S.plan.splice(Number(wsi),1); pick = {day:wday, slot:wsl, q:""}; pickDish(wp.rid); break; }
       closeSheet(); renderKeepScroll(); toast("Eingeplant"); break;
-    case "whenLater": S.plan.push({rid:t.getAttribute("data-rid")}); save(); closeSheet(); renderKeepScroll(); toast("Ohne Termin eingeplant"); break;
+    case "whenLater": S.plan.push(withWho({rid:t.getAttribute("data-rid")})); save(); closeSheet(); renderKeepScroll(); toast("Ohne Termin eingeplant"); break;
     case "dayEdit": dayEditor(Number(t.getAttribute("data-di"))); break;
     case "daySave": daySave(Number(t.getAttribute("data-di"))); break;
     case "zutCopy": try{ navigator.clipboard.writeText(zutatenText()).then(function(){ toast("Zutatenliste kopiert"); }, function(){ toast("Kopieren nicht möglich"); }); }catch(err){ toast("Kopieren nicht möglich"); } break;
@@ -3809,7 +3816,17 @@ document.addEventListener("click", function(e){
     case "uncheck": ask("Alle Häkchen entfernen?", "Zurücksetzen", function(){ S.checked = []; (S.extra||[]).forEach(function(x){x.done=false;}); save(); render(); }); break;
   }
 });
-function readLabel(){ var l = $("plLabel"); if(l && openState && openState.pi!=null && S.plan[openState.pi]){ S.plan[openState.pi].label = l.value.trim(); save(); } }
+function readLabel(){ var l = $("plLabel"), w = $("plWho"); if(openState && openState.pi!=null && S.plan[openState.pi]){ var pi = S.plan[openState.pi], ch = false; if(l && pi.label!==l.value.trim()){ pi.label = l.value.trim(); ch = true; } if(w){ var wv = w.value.trim().slice(0,30); if((pi.who||"")!==wv){ if(wv) pi.who = wv; else delete pi.who; ch = true; } } if(ch) save(); } }
+function withWho(o){ if(S && S.share && myName()) o.who = myName(); return o; }
+function whoNames(){
+  var n = [];
+  function add(x){ x = String(x||"").trim(); if(x && n.indexOf(x)<0) n.push(x); }
+  add(myName());
+  try{ (live.people||[]).forEach(function(p){ add(p.name); }); }catch(e){}
+  S.plan.forEach(function(p){ add(p.who); });
+  S.days.forEach(function(d){ add(d.kl); add(d.tl); d.items.forEach(function(it){ add(it.who); }); });
+  return n.slice(0,30);
+}
 function toggleNoAlt(){ if(openState && openState.pi!=null && S.plan[openState.pi]){ var pi = S.plan[openState.pi]; if(pi.noAlt) delete pi.noAlt; else pi.noAlt = true; save(); openRecipe(pi.rid, openState.pi); } }
 function renderKeepScroll(){ var y = window.scrollY; render(); window.scrollTo(0,y); }
 document.addEventListener("change", function(e){
