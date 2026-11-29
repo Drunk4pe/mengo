@@ -292,7 +292,8 @@ export class Room {
         .map(x => ({ at: Math.round(x.at), title: txt(x.title, 90), body: txt(x.body, 140), tag: txt(x.tag, 80), url: txt(x.url, 200) }));
       const old = (await st.get(id)) || {};
       const sent = (old.items || []).filter(x => x.sent && x.at > now - 3600000);
-      await st.put(id, { ep, items: items.filter(x => !sent.some(s => s.tag === x.tag && s.at === x.at)).concat(sent), ts: now });
+      const rooms = (Array.isArray(b.rooms) ? b.rooms : []).map(String).filter(c => /^[A-Z0-9]{6,16}$/.test(c)).slice(0, 20);
+      await st.put(id, { ep, rooms, items: items.filter(x => !sent.some(s => s.tag === x.tag && s.at === x.at)).concat(sent), ts: now });
       await this.pushSchedule();
       return { ok: true, n: items.length };
     }
@@ -303,6 +304,21 @@ export class Room {
       due.forEach(x => { x.got = true; });
       await st.put(id, r);
       return { ok: true, items: due.map(x => ({ title: x.title, body: x.body, tag: x.tag, url: x.url })) };
+    }
+    if (b.op === "p_notify") {
+      const room = String(b.room || "");
+      if (!/^[A-Z0-9]{6,16}$/.test(room)) return { error: "bad_room" };
+      const day = new Date().toISOString().slice(0, 10), ck = "n:" + day + ":" + room;
+      const n = (await st.get(ck)) || 0; if (n >= 40) return { error: "limit" };
+      await st.put(ck, n + 1);
+      const all = await st.list({ prefix: "s:" }); const now = Date.now(); let cnt = 0;
+      for (const [key, r] of all) {
+        if (key === id || !(r.rooms || []).includes(room)) continue;
+        r.items = (r.items || []).concat([{ at: now, title: txt(b.title, 90), body: txt(b.body, 140), tag: "n-" + room + "-" + now, url: txt(b.url, 200) }]);
+        await st.put(key, r); cnt++;
+      }
+      if (cnt) await st.setAlarm(now + 200);
+      return { ok: true, n: cnt };
     }
     if (b.op === "p_off") { await st.delete(id); return { ok: true }; }
     return { error: "bad_op" };
@@ -583,9 +599,9 @@ export default {
     if (task.indexOf("push_") === 0) {
       if (origin && allow.indexOf(origin) < 0) return json({ error: "origin" }, 403, ch);
       if (!env.ROOMS) return json({ error: "no_rooms" }, 500, ch);
-      const map = { push_key: "p_key", push_sync: "p_sync", push_poll: "p_poll", push_off: "p_off" };
+      const map = { push_key: "p_key", push_sync: "p_sync", push_poll: "p_poll", push_off: "p_off", push_notify: "p_notify" };
       if (!map[task]) return json({ error: "bad_task" }, 400, ch);
-      try { return json(await pushOp(env, { op: map[task], sub: body.sub, endpoint: body.endpoint, items: body.items }), 200, ch); }
+      try { return json(await pushOp(env, { op: map[task], sub: body.sub, endpoint: body.endpoint || "https://none.invalid/x0000000000", items: body.items, rooms: body.rooms, room: body.room, title: body.title, body: body.body, url: body.url }), 200, ch); }
       catch (e) { return json({ error: "server", message: String(e).slice(0, 200) }, 500, ch); }
     }
     if (task === "feedback" || task === "feedback_mine" || task.indexOf("admin_") === 0) {

@@ -1401,7 +1401,7 @@ var SLOT_KEYS = ["fr","mi","ka","ab"];
 var SLOT_BY = {}; SLOTS.forEach(function(x){ SLOT_BY[x.k] = x; });
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "1.7";
+var APP_VERSION = "1.8";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -2315,14 +2315,21 @@ function pushSyncNow(){
       return aiCall({task:"push_key"}).then(function(r){ return reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64uBytes(r.key)}); });
     });
   }).then(function(sub){
-    return aiCall({task:"push_sync", sub:sub.toJSON(), items:list});
+    pushEp = sub.endpoint;
+    return aiCall({task:"push_sync", sub:sub.toJSON(), items:list, rooms:(G.projects||[]).filter(function(P){ return P.share && P.share.code; }).map(function(P){ return P.share.code; })});
   }).then(function(){ pushOk = true; }).catch(function(){ pushOk = false; });
 }
-var pushOk = false;
+var pushOk = false, pushEp = "";
+function notifyTeam(title, body){
+  if(!S || !S.share || !S.share.code || !aiOn()) return;
+  aiCall({task:"push_notify", room:S.share.code, endpoint:pushEp||undefined, title:title, body:body, url:"./?room="+S.share.code}).catch(function(){});
+}
 function b64uBytes(s){ s = s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s += "="; var b = atob(s), a = new Uint8Array(b.length); for(var i=0;i<b.length;i++) a[i] = b.charCodeAt(i); return a; }
-try{ navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", function(e){ if(e.data && e.data.t==="openUrl"){ var m = /[?&]open=([a-z0-9]+)/i.exec(e.data.url); if(m && G.projects.some(function(p){ return p.id===m[1]; })) openProj(m[1]); } }); }catch(e){}
+try{ navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", function(e){ if(e.data && e.data.t==="openUrl"){ var rm = /[?&]room=([A-Z0-9]+)/.exec(e.data.url); if(rm){ var rpp = G.projects.filter(function(p){ return p.share && p.share.code===rm[1]; })[0]; if(rpp) openProj(rpp.id); return; } var m = /[?&]open=([a-z0-9]+)/i.exec(e.data.url); if(m && G.projects.some(function(p){ return p.id===m[1]; })) openProj(m[1]); } }); }catch(e){}
 function handleOpenLink(){
-  try{ var q = new URLSearchParams(location.search), id = q.get("open"); if(!id) return; history.replaceState(null, "", location.pathname); if(G.projects.some(function(p){ return p.id===id; })) openProj(id); }catch(e){}
+  try{ var q = new URLSearchParams(location.search), rc = q.get("room");
+    if(rc){ history.replaceState(null, "", location.pathname); var rp = G.projects.filter(function(p){ return p.share && p.share.code===rc; })[0]; if(rp) openProj(rp.id); return; }
+    var id = q.get("open"); if(!id) return; history.replaceState(null, "", location.pathname); if(G.projects.some(function(p){ return p.id===id; })) openProj(id); }catch(e){}
 }
 function shiftSheet(di, k){
   var d = S.days[di], t = slotTime(d, k);
@@ -2342,7 +2349,8 @@ function shiftGo(di, k, min){
   if(later) d.items.forEach(function(it){ if(it.t && !it.done && it.t>from) it.t = m2hm(hm2m(it.t)+min); });
   d.shift = {k:k, from:from, to:to, by:myName(), ts:Date.now()};
   save(); closeSheet(); renderKeepScroll(); pushSync();
-  toast(SLOT_BY[k].l+" jetzt um "+to);
+  notifyTeam("⏩ "+SLOT_BY[k].l+" verschoben auf "+to, S.name+" · "+d.name+": statt "+from+" jetzt "+to+(myName()?" (von "+myName()+")":""));
+  toast(SLOT_BY[k].l+" jetzt um "+to+(S.share?" – alle werden benachrichtigt":""));
 }
 function shiftNotes(){
   var h = '';
