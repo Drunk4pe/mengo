@@ -1,0 +1,12 @@
+name: Server pruefen
+on: workflow_dispatch
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Status
+        run: |
+          U=https://mengo-ki.steve-claude-zimmerer.workers.dev
+          echo "GET:"; curl -s $U; echo
+          echo "Admin ohne Schluessel:"; curl -s -H 'Origin: https://drunk4pe.github.io' -H 'Content-Type: application/json' -d '{"task":"admin_check","key":""}' $U; echo
+          echo "Kochbuch:"; curl -s -H 'Origin: https://drunk4pe.github.io' -d '{"task":"book_get"}' $U | head -c 120; echo
