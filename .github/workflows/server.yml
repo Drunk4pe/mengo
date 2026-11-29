@@ -1,0 +1,25 @@
+name: Server deployen
+
+# Deployt den Mengo-Server (Ordner worker/) zu Cloudflare.
+# Braucht zwei Repository-Secrets (Settings -> Secrets and variables -> Actions):
+#   CLOUDFLARE_API_TOKEN   (Cloudflare -> My Profile -> API Tokens -> Vorlage "Edit Cloudflare Workers")
+#   CLOUDFLARE_ACCOUNT_ID  (Cloudflare -> Workers & Pages -> rechts "Account ID")
+
+on:
+  push:
+    branches: [main]
+    paths: ["worker/**", ".github/workflows/server.yml"]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy mit Wrangler
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: worker

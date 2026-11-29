@@ -1,12 +1,12 @@
 {
   "name": "Mengo",
   "short_name": "Mengo",
-  "description": "Dein Begleiter für die Freizeitküche: Mengen hochrechnen, Allergien, Produkt-Scanner, Hygiene und Profi-Tipps.",
+  "description": "Küchenplaner für Freizeiten: Mengen hochrechnen, Allergien beachten, gemeinsam live planen.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f7f3ec",
-  "theme_color": "#d9542b",
+  "background_color": "#f4f6f1",
+  "theme_color": "#1e6b47",
   "lang": "de",
   "icons": [
     {

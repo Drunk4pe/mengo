@@ -1,0 +1,25 @@
+# Mengo-Server (KI-Helfer + Live-Räume)
+# Wird automatisch über .github/workflows/server.yml deployt, sobald sich etwas im Ordner worker/ ändert.
+# Das Secret ANTHROPIC_API_KEY bleibt in Cloudflare gespeichert und wird hier NICHT eingetragen.
+
+name = "mengo-ki"
+main = "mengo-ki.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+[observability]
+enabled = true
+
+# Bestehender Speicher für Kochbuch + alte Freigaben
+[[kv_namespaces]]
+binding = "SHARE_KV"
+id = "602b01d932ac4a41854e44732ad88148"
+
+# Live-Räume: ein Durable Object pro geteilter Freizeit
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
