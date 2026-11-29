@@ -158,6 +158,8 @@ async function handleShareGet(env, body) {
 
 // ---- Team-Kochbuch (globale, freizeitübergreifende Rezeptsammlung) ----
 const BOOK_KEY = "book:v1";
+const BOOK_HIDE = "book:hidden";
+async function bookHidden(env) { try { return JSON.parse((await env.SHARE_KV.get(BOOK_HIDE)) || "[]") || []; } catch (e) { return []; } }
 async function handleBookPut(env, body) {
   if (!env.SHARE_KV) return json({ error: "no_store", hint: "KV-Namespace als SHARE_KV binden" }, 500);
   const incoming = Array.isArray(body.recipes) ? body.recipes : [];
@@ -166,8 +168,9 @@ async function handleBookPut(env, body) {
   const cur = await env.SHARE_KV.get(BOOK_KEY);
   if (cur) { try { book = JSON.parse(cur) || []; } catch (e) {} }
   const byId = {}; book.forEach(r => { if (r && r.id) byId[r.id] = r; });
+  const hid = await bookHidden(env);
   incoming.slice(0, 200).forEach(r => {
-    if (r && typeof r === "object" && r.id && Array.isArray(r.ing)) byId[r.id] = Object.assign({}, r, { by: String(body.by || "").slice(0, 30) });
+    if (r && typeof r === "object" && r.id && Array.isArray(r.ing) && hid.indexOf(r.id) < 0) byId[r.id] = Object.assign({}, r, { by: String(body.by || "").slice(0, 30) });
   });
   const merged = Object.keys(byId).map(k => byId[k]).slice(0, 1000);
   const raw = JSON.stringify(merged);
@@ -180,6 +183,8 @@ async function handleBookGet(env) {
   let book = [];
   const cur = await env.SHARE_KV.get(BOOK_KEY);
   if (cur) { try { book = JSON.parse(cur) || []; } catch (e) {} }
+  const hid = await bookHidden(env);
+  book = book.filter(r => r && hid.indexOf(r.id) < 0);
   return json({ recipes: book, count: book.length });
 }
 
@@ -298,6 +303,8 @@ export class Room {
       return json({ ok: true, rev });
     }
     if (body.op === "limit") return json(await this.limit(body));
+    if (body.op === "stats") return json({ day: await this.ctx.storage.get("day"), tot: (await this.ctx.storage.get("tot")) || 0 });
+    if (body.op && body.op.indexOf("t_") === 0) return json(await this.tickets(body));
     return json({ error: "bad_op" }, 400);
   }
   async webSocketMessage(ws, raw) {
@@ -331,6 +338,65 @@ export class Room {
     this.broadcast({ t: "people", people: this.people(ws) }, ws);
   }
   async webSocketError(ws) { this.broadcast({ t: "people", people: this.people(ws) }, ws); }
+  // ---- Feedback-Tickets (nur im Raum "__tickets__") ----
+  async counter(key, max) {
+    const day = new Date().toISOString().slice(0, 10);
+    const k = "c:" + day + ":" + key;
+    const n = (await this.ctx.storage.get(k)) || 0;
+    if (n >= max) return false;
+    await this.ctx.storage.put(k, n + 1);
+    return true;
+  }
+  async allTickets() {
+    const m = await this.ctx.storage.list({ prefix: "t:" });
+    const out = []; m.forEach(v => out.push(v));
+    out.sort((a, b) => b.ts - a.ts);
+    return out;
+  }
+  async tickets(b) {
+    const st = this.ctx.storage;
+    if (b.op === "t_new") {
+      if (!(await this.counter("new:" + txt(b.ip, 64), 15))) return { error: "limit" };
+      const t = b.t || {};
+      const text = String(t.text || "").replace(/[<>]/g, "").slice(0, 3000).trim();
+      if (text.length < 3) return { error: "empty" };
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const tok = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+      const cats = ["fehler", "idee", "frage", "lob"];
+      const rec = { id, tok, ts: Date.now(), cat: cats.indexOf(t.cat) >= 0 ? t.cat : "frage", text,
+        name: txt(t.name, 40), contact: txt(t.contact, 80), ver: txt(t.ver, 20), dev: txt(t.dev, 120),
+        status: "neu", reply: "", rts: 0, seen: false };
+      await st.put("t:" + id, rec);
+      return { ok: true, id, tok };
+    }
+    if (b.op === "t_mine") {
+      const list = Array.isArray(b.mine) ? b.mine.slice(0, 50) : [];
+      const out = [];
+      for (const m of list) {
+        const r = m && (await st.get("t:" + txt(m.id, 20)));
+        if (r && r.tok === m.tok) out.push({ id: r.id, ts: r.ts, cat: r.cat, text: r.text, status: r.status, reply: r.reply, rts: r.rts });
+      }
+      return { ok: true, tickets: out };
+    }
+    // Ab hier nur Admin (Schlüssel wurde im Worker schon geprüft)
+    if (b.op === "t_fail") { const ok = await this.counter("fail:" + txt(b.ip, 64), 10); return { ok }; }
+    if (b.op === "t_failcheck") {
+      const day = new Date().toISOString().slice(0, 10);
+      return { ok: ((await st.get("c:" + day + ":fail:" + txt(b.ip, 64))) || 0) < 10 };
+    }
+    if (b.op === "t_list") { const all = await this.allTickets(); return { ok: true, tickets: all.map(r => Object.assign({}, r, { tok: undefined })) }; }
+    if (b.op === "t_update") {
+      const r = await st.get("t:" + txt(b.id, 20));
+      if (!r) return { error: "not_found" };
+      if (["neu", "arbeit", "erledigt"].indexOf(b.status) >= 0) r.status = b.status;
+      if (typeof b.reply === "string") { r.reply = b.reply.replace(/[<>]/g, "").slice(0, 2000); r.rts = Date.now(); }
+      if (b.seen) r.seen = true;
+      await st.put("t:" + r.id, r);
+      return { ok: true };
+    }
+    if (b.op === "t_delete") { await st.delete("t:" + txt(b.id, 20)); return { ok: true }; }
+    return { error: "bad_op" };
+  }
   // Tageszähler für KI-Aufrufe (Schutz vor Missbrauch des API-Schlüssels)
   async limit(body) {
     const day = new Date().toISOString().slice(0, 10);
@@ -360,6 +426,45 @@ async function aiAllowed(env, request) {
   return !!o.ok;
 }
 
+// ---- Feedback & Admin ----
+async function ticketOp(env, body) {
+  const r = await env.ROOMS.get(env.ROOMS.idFromName("__tickets__")).fetch(new Request("https://room/", { method: "POST", body: JSON.stringify(body) }));
+  return r.json();
+}
+function sameKey(a, b) {
+  a = String(a || ""); b = String(b || "");
+  if (!a || !b || a.length !== b.length) return false;
+  let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+async function handleAdmin(env, body, ip) {
+  if (!env.ADMIN_KEY || String(env.ADMIN_KEY).length < 8) return json({ error: "no_admin_key", hint: "ADMIN_KEY als Secret setzen (mind. 8 Zeichen)" }, 500);
+  if (!(await ticketOp(env, { op: "t_failcheck", ip })).ok) return json({ error: "locked", hint: "Zu viele Fehlversuche – morgen wieder" }, 429);
+  if (!sameKey(body.key, env.ADMIN_KEY)) { await ticketOp(env, { op: "t_fail", ip }); return json({ error: "wrong_key" }, 403); }
+  const a = body.task;
+  if (a === "admin_check") return json({ ok: true });
+  if (a === "admin_tickets") return json(await ticketOp(env, { op: "t_list" }));
+  if (a === "admin_ticket") return json(await ticketOp(env, { op: "t_update", id: body.id, status: body.status, reply: body.reply, seen: body.seen }));
+  if (a === "admin_ticket_del") return json(await ticketOp(env, { op: "t_delete", id: body.id }));
+  if (a === "admin_stats") {
+    const lim = await (await env.ROOMS.get(env.ROOMS.idFromName("__limits__")).fetch(new Request("https://room/", { method: "POST", body: JSON.stringify({ op: "stats" }) }))).json();
+    let book = 0, hidden = 0;
+    if (env.SHARE_KV) {
+      try { book = (JSON.parse((await env.SHARE_KV.get(BOOK_KEY)) || "[]") || []).length; } catch (e) {}
+      try { hidden = (JSON.parse((await env.SHARE_KV.get(BOOK_HIDE)) || "[]") || []).length; } catch (e) {}
+    }
+    return json({ ok: true, aiToday: lim.day === new Date().toISOString().slice(0, 10) ? lim.tot : 0, aiLimit: parseInt(env.AI_DAY_LIMIT || "400", 10), book, hidden, hasAi: !!env.ANTHROPIC_API_KEY });
+  }
+  if (a === "admin_book_hide") {
+    if (!env.SHARE_KV) return json({ error: "no_store" }, 500);
+    let h = []; try { h = JSON.parse((await env.SHARE_KV.get(BOOK_HIDE)) || "[]") || []; } catch (e) {}
+    const id = txt(body.id, 60); if (id && h.indexOf(id) < 0) h.push(id);
+    await env.SHARE_KV.put(BOOK_HIDE, JSON.stringify(h.slice(-2000)));
+    return json({ ok: true });
+  }
+  return json({ error: "bad_task" }, 400);
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -379,11 +484,26 @@ export default {
       return roomStub(env, code).fetch(request);
     }
 
-    if (request.method === "GET") return json({ ok: true, service: "mengo-ki", v: 2, live: !!env.ROOMS }, 200, ch);
+    if (request.method === "GET") return json({ ok: true, service: "mengo-ki", v: 3, live: !!env.ROOMS, feedback: !!env.ROOMS, admin: !!env.ADMIN_KEY }, 200, ch);
     if (request.method !== "POST") return json({ error: "method" }, 405, ch);
 
     let body;
     try { body = await request.json(); } catch (e) { return json({ error: "bad_json" }, 400, ch); }
+
+    const ip = request.headers.get("CF-Connecting-IP") || "?";
+    const task = String(body.task || "");
+    if (task === "feedback" || task === "feedback_mine" || task.indexOf("admin_") === 0) {
+      if (origin && allow.indexOf(origin) < 0) return json({ error: "origin" }, 403, ch);
+      if (!env.ROOMS) return json({ error: "no_rooms" }, 500, ch);
+      let res;
+      try {
+        if (task === "feedback") { const o = await ticketOp(env, { op: "t_new", ip, t: body.ticket }); res = json(o, o.ok ? 200 : (o.error === "limit" ? 429 : 400)); }
+        else if (task === "feedback_mine") res = json(await ticketOp(env, { op: "t_mine", mine: body.mine }));
+        else res = await handleAdmin(env, body, ip);
+      } catch (e) { res = json({ error: "server", message: String(e).slice(0, 300) }, 500); }
+      const h = new Headers(res.headers); Object.keys(ch).forEach(k => h.set(k, ch[k]));
+      return new Response(res.body, { status: res.status, headers: h });
+    }
 
     const storeTasks = ["share_put", "share_get", "book_put", "book_get"];
     const isStore = storeTasks.indexOf(body.task) >= 0;

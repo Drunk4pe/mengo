@@ -527,7 +527,42 @@ details.past summary{cursor:pointer;color:var(--muted);font-weight:600;padding:8
 .avs .av{margin-left:-6px}
 html{scroll-padding-top:84px;scroll-padding-bottom:24px}
 body.has-nav{scroll-padding-bottom:96px}
-html:has(body.has-nav){scroll-padding-bottom:96px}</style>
+html:has(body.has-nav){scroll-padding-bottom:96px}
+.iconbtn{position:relative}
+.iconbtn .dot{position:absolute;top:6px;right:6px;width:10px;height:10px;border-radius:50%;background:var(--red);border:2px solid #fff}
+.seg.wrap{flex-wrap:wrap}
+.seg.wrap button{flex:1 1 40%}
+.fbitem{border-top:1px solid var(--line);padding:10px 0}
+.fbitem.new .fbreply{border-color:var(--mango);background:var(--mango2)}
+.fbtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.fbtext{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.fbreply{border-left:3px solid var(--acc);background:var(--acc2);border-radius:0 8px 8px 0;padding:8px 10px;margin-top:6px}
+.fbreply p{margin:3px 0 0;white-space:pre-wrap}
+.fbmail{margin-top:12px}
+.st{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.st-neu{background:#fde7e9;color:var(--red)}
+.st-arbeit{background:var(--mango2);color:#6a4800}
+.st-erledigt{background:var(--acc2);color:var(--acc)}
+.admstats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.admstats div{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}
+.admstats b{display:block;font-family:var(--fd);font-size:22px}
+.admstats b .muted{font-size:14px}
+.admstats small{color:var(--muted)}
+.admf{align-items:center;margin-bottom:10px}
+.admf button small{opacity:.7}
+.admf .iconbtn{flex:0 0 auto}
+.tk-new{border-left:4px solid var(--red)}
+.tkhead{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
+.tkcat{font-weight:650;flex:1}
+.warnline{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:8px 10px;font-size:14px}
+.tool-admin{border-color:var(--acc);background:var(--acc2)}
+.admf .iconbtn{width:44px;height:40px;background:#fff;border:1px solid var(--line);border-radius:10px;font-size:18px}
+.admstats{grid-template-columns:repeat(4,1fr)}
+.admstats div{padding:8px}
+.admstats b{font-size:19px}
+.admstats small{font-size:11.5px;line-height:1.2;display:block}
+.admf{flex-wrap:nowrap}.admf .iconbtn{flex:0 0 44px}
+.hbtn{flex:0 0 auto;width:40px;height:40px;margin-left:2px}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -1238,6 +1273,7 @@ if(typeof module!=="undefined") module.exports = FK_SCAN;</script>
 var $ = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
 function safeUrl(u){ try{ var x = new URL(String(u||"")); return /^https?:$/.test(x.protocol) ? x.href : ""; }catch(e){ return ""; } }
+var APP_VERSION = "1.1";
 var SERVER_DEFAULT = "";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -1419,10 +1455,13 @@ var IC = {
   lager:'<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5ZM3 7.5 12 12l9-4.5M12 12v9"/>',
   scan:'<path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 8v8M10.5 8v8M14 8v8M17 8v8"/>',
   wissen:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1.1 1.3 1.1 2.2h5c0-.9.5-1.7 1.1-2.2A6 6 0 0 0 12 3Z"/>',
+  help:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17.2h.01"/>',
+  shield:'<path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
+  admin:'<path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
   settings:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
 };
 function icon(k, sz){ return '<svg class="ic" viewBox="0 0 24 24" width="'+(sz||24)+'" height="'+(sz||24)+'" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+(IC[k]||"")+'</svg>'; }
-var TOOL_TITLES = {lager:"Lager & Vorräte", scan:"Produkt-Scanner", wissen:"Wissen & Hygiene", mehr:"Einstellungen & Hilfe"};
+var TOOL_TITLES = {lager:"Lager & Vorräte", scan:"Produkt-Scanner", wissen:"Wissen & Hygiene", mehr:"Einstellungen & Hilfe", admin:"Admin-Bereich"};
 function render(){
   try{ localStorage.setItem("fk-tab", tab); }catch(e){}
   var h = '';
@@ -1430,13 +1469,14 @@ function render(){
   if(S && tab==="home") tab = S.plan.length ? "zeitplan" : "gruppe";
   if(S){
     var sub = (S.start ? fRange(S.start, S.end)+' · ' : '')+S.persons+' Personen'+(S.closed?' · abgeschlossen':'');
-    h += '<header class="phead"><div class="hd"><button class="back" data-act="closeProj" aria-label="Zu allen Freizeiten">‹</button><button class="hdt" data-act="editProj" title="Freizeit bearbeiten"><h1>'+esc(S.name)+'</h1><span class="sub">'+esc(sub)+'</span></button><div id="liveBar">'+liveBarHtml()+'</div></div></header>';
+    h += '<header class="phead"><div class="hd"><button class="back" data-act="closeProj" aria-label="Zu allen Freizeiten">‹</button><button class="hdt" data-act="editProj" title="Freizeit bearbeiten"><h1>'+esc(S.name)+'</h1><span class="sub">'+esc(sub)+'</span></button><div id="liveBar">'+liveBarHtml()+'</div><button class="iconbtn hbtn" data-act="helpFromProj" aria-label="Hilfe & Rückmeldung">'+icon("help",21)+(fbUnread()?'<i class="dot"></i>':'')+'</button></div></header>';
   } else if(tab==="home"){
-    h += '<header class="hhead"><div class="hd"><img class="logo" src="icon-192.png" alt="" width="34" height="34"><span class="brand">Mengo</span><button class="iconbtn" data-tab="mehr" aria-label="Einstellungen & Hilfe">'+icon("settings",22)+'</button></div></header>';
+    h += '<header class="hhead"><div class="hd"><img class="logo" src="icon-192.png" alt="" width="34" height="34"><span class="brand">Mengo</span><button class="iconbtn" data-tab="mehr" aria-label="Einstellungen & Hilfe'+(fbUnread()?' – neue Antwort':'')+'">'+icon("settings",22)+(fbUnread()?'<i class="dot"></i>':'')+'</button></div></header>';
   } else {
-    h += '<header class="phead"><div class="hd"><button class="back" data-tab="home" aria-label="Zurück zur Startseite">‹</button><div class="hdt"><h1>'+esc(TOOL_TITLES[tab]||"Mengo")+'</h1></div></div></header>';
+    var pbk = projBack && tab==="mehr" && G.projects.some(function(x){ return x.id===projBack; });
+    h += '<header class="phead"><div class="hd">'+(pbk?'<button class="back" data-act="backToProj" aria-label="Zurück zur Freizeit">‹</button>':'<button class="back" data-tab="home" aria-label="Zurück zur Startseite">‹</button>')+'<div class="hdt"><h1>'+esc(TOOL_TITLES[tab]||"Mengo")+'</h1></div></div></header>';
   }
-  var view = tab==="home"?viewHome():tab==="gruppe"?viewGruppe():tab==="gerichte"?viewGerichte():tab==="einkauf"?viewEinkauf():tab==="reste"?viewReste():tab==="zeitplan"?viewZeitplan():tab==="lager"?viewLager():tab==="scan"?viewScan():tab==="wissen"?viewWissen():viewMehr();
+  var view = tab==="home"?viewHome():tab==="gruppe"?viewGruppe():tab==="gerichte"?viewGerichte():tab==="einkauf"?viewEinkauf():tab==="reste"?viewReste():tab==="zeitplan"?viewZeitplan():tab==="lager"?viewLager():tab==="scan"?viewScan():tab==="wissen"?viewWissen():tab==="admin"?viewAdmin():viewMehr();
   h += '<main id="main" class="v-'+esc(tab)+'">'+view+'</main>';
   if(S) h += '<nav class="bottom">'+navBtn("gruppe","Gruppe")+navBtn("gerichte","Essen", S.plan.length||"")+navBtn("einkauf","Einkauf", "", tab==="reste")+navBtn("zeitplan","Zeitplan")+'</nav>';
   h += '<footer><span id="saveNote"></span></footer>';
@@ -1874,12 +1914,10 @@ function viewWissen(){
   return h;
 }
 var openFaq = null;
-var adminTaps = 0, adminOpen = false;
+var adminTaps = 0, adminOpen = false, projBack = "";
 function viewMehr(){
-  var h = '';
+  var h = feedbackCard();
   h += '<div class="card"><h2>❓ Häufige Fragen</h2>'+FK_CONTENT.faq.map(function(f, i){ var o = String(i)===openFaq; return '<div class="faq'+(o?' open':'')+'"><button data-act="faq" data-i="'+i+'">'+esc(f[0])+'<span>'+(o?'−':'+')+'</span></button>'+(o?'<p>'+esc(f[1])+'</p>':'')+'</div>'; }).join('')+'</div>';
-  var subj = encodeURIComponent("Mengo – Feedback");
-  h += '<div class="card"><h2>✉️ Kontakt</h2><p>Fragen, Ideen, Fehler gefunden oder Profi-Tipps für andere? Schreib uns!</p><p class="mail">'+esc(FK_CONTENT.contact)+'</p><div class="tb"><a class="btn primary" href="mailto:'+esc(FK_CONTENT.contact)+'?subject='+subj+'">E-Mail schreiben</a><button class="btn" data-act="copyMail">Adresse kopieren</button></div></div>';
   h += '<div class="card"><h2>🚫 Marken meiden</h2><p class="muted small">Ihr entscheidet selbst, welche Marken ihr nicht kaufen wollt. Der Scanner warnt dann bei diesen Marken.</p>';
   (G.avoid||[]).forEach(function(a, i){
     h += '<div class="av"><div><b>'+esc(a.name)+'</b><div class="small">'+esc((a.brands||[]).join(", "))+'</div>'+(a.why?'<div class="muted small">'+esc(a.why)+'</div>':'')+(safeUrl(a.src)?'<a class="small" href="'+esc(safeUrl(a.src))+'" target="_blank" rel="noopener noreferrer">Quelle</a>':'')+'</div><button class="x" data-act="delAvoid" data-i="'+i+'">✕</button></div>';
@@ -1888,13 +1926,135 @@ function viewMehr(){
   if(presets) h += '<p class="small muted">Vorschläge:</p><div class="tb">'+presets+'</div>';
   h += '<details class="how"><summary>Eigene Marke hinzufügen</summary><label class="fl">Name<input id="avN" placeholder="z. B. Firma XY"></label><label class="fl">Marken (mit Komma getrennt)<input id="avB" placeholder="Marke A, Marke B"></label><label class="fl">Grund (optional)<input id="avW"></label><label class="fl">Quelle/Link (optional)<input id="avS" placeholder="https://…"></label><button class="btn primary" data-act="addAvoid">Hinzufügen</button></details></div>';
   h += '<div class="card"><h2>💾 Deine Daten</h2><p class="muted small">Deine Freizeiten liegen auf diesem Gerät. Geteilte Freizeiten liegen zusätzlich auf dem Team-Server.</p><div class="tb"><button class="btn" data-act="exportData">Sicherung kopieren</button><button class="btn" data-act="importData">Sicherung einfügen</button><button class="btn danger-o" data-act="wipe">Alles löschen</button></div></div>';
-  h += '<details class="card how"><summary><b>🔒 Datenschutz</b></summary><p>Mengo speichert deine Eingaben (Gruppengröße, Anzahl der Personen mit Allergien/Essgewohnheiten, Gerichte, Listen) auf deinem Gerät. Es gibt kein Konto, kein Tracking und keine Werbung. Namen von Teilnehmenden werden nicht abgefragt – bitte auch keine eintragen.</p><p><b>Gemeinsam planen:</b> Wenn du eine Freizeit teilst oder einer beitrittst, wird sie auf dem Team-Server von Mengo (Cloudflare) gespeichert, damit alle mit der Einladung denselben Stand sehen. Den anderen wird live dein selbst gewählter Name, eine Farbe und der Bereich angezeigt, in dem du gerade bist. 180 Tage nach der letzten Änderung wird die geteilte Freizeit vom Server gelöscht.</p><p><b>Rezept per Foto/Link und Lager-Foto:</b> Der Text, das Foto oder der Link wird an den Team-Server und von dort an Anthropic (Claude) geschickt, um Zutaten bzw. Produkte zu erkennen. Bilder werden nicht gespeichert. Ist der Server nicht erreichbar, läuft die Texterkennung auf deinem Gerät (dafür werden einmalig Programmdateien von jsDelivr geladen).</p><p><b>Scannen:</b> Nur die Barcode-Nummer geht an Open Food Facts (Frankreich). Die Kamera wird nur während des Scannens genutzt; es werden keine Bilder gespeichert.</p><p>Beim Laden der App und bei jeder Server-Verbindung werden technisch Verbindungsdaten (z. B. IP-Adresse) verarbeitet.</p><p>Du kannst alle Daten auf diesem Gerät unter „Alles löschen“ entfernen.</p></details>';
+  h += '<details class="card how"><summary><b>🔒 Datenschutz</b></summary><p>Mengo speichert deine Eingaben (Gruppengröße, Anzahl der Personen mit Allergien/Essgewohnheiten, Gerichte, Listen) auf deinem Gerät. Es gibt kein Konto, kein Tracking und keine Werbung. Namen von Teilnehmenden werden nicht abgefragt – bitte auch keine eintragen.</p><p><b>Gemeinsam planen:</b> Wenn du eine Freizeit teilst oder einer beitrittst, wird sie auf dem Team-Server von Mengo (Cloudflare) gespeichert, damit alle mit der Einladung denselben Stand sehen. Den anderen wird live dein selbst gewählter Name, eine Farbe und der Bereich angezeigt, in dem du gerade bist. 180 Tage nach der letzten Änderung wird die geteilte Freizeit vom Server gelöscht.</p><p><b>Rezept per Foto/Link und Lager-Foto:</b> Der Text, das Foto oder der Link wird an den Team-Server und von dort an Anthropic (Claude) geschickt, um Zutaten bzw. Produkte zu erkennen. Bilder werden nicht gespeichert. Ist der Server nicht erreichbar, läuft die Texterkennung auf deinem Gerät (dafür werden einmalig Programmdateien von jsDelivr geladen).</p><p><b>Rückmeldungen:</b> Was du unter „Rückmeldung schreiben“ eingibst (Text, freiwillig Name und Kontakt) wird zusammen mit App-Version und Gerätetyp auf dem Team-Server gespeichert. Nur das Mengo-Team (Admin) kann es lesen. Auf deinem Gerät wird eine Kennung gespeichert, damit du die Antwort sehen kannst. Erledigte Rückmeldungen löschen wir regelmäßig; auf Wunsch auch sofort.</p><p><b>Scannen:</b> Nur die Barcode-Nummer geht an Open Food Facts (Frankreich). Die Kamera wird nur während des Scannens genutzt; es werden keine Bilder gespeichert.</p><p>Beim Laden der App und bei jeder Server-Verbindung werden technisch Verbindungsdaten (z. B. IP-Adresse) verarbeitet.</p><p>Du kannst alle Daten auf diesem Gerät unter „Alles löschen“ entfernen.</p></details>';
   h += '<details class="card how"><summary><b>ℹ️ Impressum</b></summary><p>Ehrenamtliches, nicht-kommerzielles Projekt aus der Evangelischen Jugend / dem KJR Freising.</p><p>Verantwortlich: Steve Zimmerer<br>Kontakt: '+esc(FK_CONTENT.contact)+'</p><p class="muted small">Alle Angaben ohne Gewähr. Die App ersetzt keine Hygieneschulung und keine ärztliche Beratung.</p></details>';
-  if(adminOpen){
-    h += '<div class="card admin"><h2>Admin: Team-Server</h2><p class="muted small">Normalerweise kommt die Adresse automatisch aus <b>config.json</b> im Repo. Hier nur für Tests auf diesem Gerät überschreiben.</p><p class="small">Aktiv: <b>'+esc(serverUrl()||"keiner")+'</b>'+(G.adminServer?' <span class="tag">überschrieben</span>':'')+'</p><label class="fl">Andere Adresse<input id="aiUrl" placeholder="https://…workers.dev" value="'+esc(G.adminServer||"")+'" autocapitalize="off"></label><div class="tb"><button class="btn primary" data-act="aiTest">Prüfen & übernehmen</button>'+(G.adminServer?'<button class="btn" data-act="aiClear">Standard verwenden</button>':'')+'</div><div id="aiTestOut" class="muted small" role="status"></div></div>';
-  }
-  h += '<button class="version" data-act="verTap">Mengo · Version 1.0</button>';
+  if(adminOpen || adminKey()) h += '<button class="btn wide" data-tab="admin">'+icon("shield",20)+' Admin-Bereich öffnen</button>';
+  h += '<button class="version" data-act="verTap">Mengo · Version '+APP_VERSION+'</button>';
   return h;
+}
+var FB_CATS = [["fehler","Etwas geht nicht"],["idee","Idee / Wunsch"],["frage","Frage"],["lob","Lob"]];
+var FB_STAT = {neu:"Neu", arbeit:"In Arbeit", erledigt:"Erledigt"};
+function fbMine(){ try{ var a = JSON.parse(localStorage.getItem("fk-fb")||"[]"); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+function fbSaveMine(a){ try{ localStorage.setItem("fk-fb", JSON.stringify(a.slice(-50))); }catch(e){} }
+var fbCache = null, fbDraft = {cat:"", text:"", name:"", contact:""};
+function fbUnread(){ if(!fbCache) return 0; var m = {}; fbMine().forEach(function(x){ m[x.id] = x.seen||0; }); return fbCache.filter(function(t){ return t.reply && t.rts > (m[t.id]||0); }).length; }
+function fbRefresh(cb){
+  var mine = fbMine(); if(!mine.length || !aiOn()){ fbCache = []; if(cb) cb(); return; }
+  aiCall({task:"feedback_mine", mine:mine.map(function(x){ return {id:x.id, tok:x.tok}; })}).then(function(r){ fbCache = (r && r.tickets) || []; if(cb) cb(); }).catch(function(){ if(cb) cb(); });
+}
+function feedbackCard(){
+  var h = '<div class="card fbcard"><h2>💬 Rückmeldung an das Mengo-Team</h2><p>Etwas klappt nicht, du hast eine Idee oder eine Frage? Schreib es direkt hier – die Antwort siehst du dann auch hier.</p>';
+  h += '<button class="btn primary wide" data-act="fbNew">Rückmeldung schreiben</button>';
+  var mine = fbMine();
+  if(mine.length){
+    var list = fbCache || [];
+    var seen = {}; mine.forEach(function(x){ seen[x.id] = x.seen||0; });
+    h += '<h3 class="h-s">Deine Rückmeldungen</h3>';
+    if(fbCache===null) h += '<p class="muted small">Lade …</p>';
+    else if(!list.length) h += '<p class="muted small">Gerade nicht abrufbar.</p>';
+    list.forEach(function(t){
+      var isNew = t.reply && t.rts > (seen[t.id]||0);
+      h += '<div class="fbitem'+(isNew?' new':'')+'"><div class="fbtop"><span class="st st-'+esc(t.status)+'">'+esc(FB_STAT[t.status]||t.status)+'</span><span class="muted small">'+esc(fTs(t.ts))+'</span></div><p class="fbtext">'+esc(t.text.length>160?t.text.slice(0,160)+" …":t.text)+'</p>'+(t.reply?'<div class="fbreply"><b>Antwort vom Team'+(isNew?' · neu':'')+'</b><p>'+esc(t.reply)+'</p></div>':'')+'</div>';
+    });
+  }
+  h += '<p class="muted small fbmail">Lieber per E-Mail? <a href="mailto:'+esc(FK_CONTENT.contact)+'?subject='+encodeURIComponent("Mengo – Feedback")+'">'+esc(FK_CONTENT.contact)+'</a></p></div>';
+  return h;
+}
+function fTs(ts){ try{ var d = new Date(ts); return d.toLocaleDateString("de-DE",{day:"numeric",month:"short"})+", "+d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}); }catch(e){ return ""; } }
+function fbMarkSeen(){
+  if(!fbCache) return; var mine = fbMine(), ch = false;
+  mine.forEach(function(x){ var t = fbCache.filter(function(y){ return y.id===x.id; })[0]; if(t && t.rts && t.rts > (x.seen||0)){ x.seen = t.rts; ch = true; } });
+  if(ch) fbSaveMine(mine);
+}
+function fbForm(){
+  var h = sheetHead("Rückmeldung schreiben");
+  h += '<p class="lab">Worum geht es? <span class="muted">(freiwillig)</span></p><div class="seg wrap">'+FB_CATS.map(function(c){ return '<button class="'+(fbDraft.cat===c[0]?'on':'')+'" data-act="fbCat" data-k="'+c[0]+'">'+c[1]+'</button>'; }).join('')+'</div>';
+  h += '<label class="fl">Was möchtest du uns sagen?<textarea id="fbText" rows="5" maxlength="3000" placeholder="z. B. Beim Einkauf fehlt der Reis, obwohl Risotto eingeplant ist.">'+esc(fbDraft.text)+'</textarea></label>';
+  h += '<label class="fl">Dein Name <span class="muted">(freiwillig)</span><input id="fbName" maxlength="40" value="'+esc(fbDraft.name||myName()||"")+'"></label>';
+  h += '<label class="fl">Wie erreichen wir dich? <span class="muted">(freiwillig, z. B. E-Mail)</span><input id="fbContact" maxlength="80" value="'+esc(fbDraft.contact)+'" autocapitalize="off"></label>';
+  h += '<p class="muted small">Mitgeschickt werden nur die App-Version und der Gerätetyp, damit wir Fehler finden. Bitte keine Namen von Teilnehmenden oder Gesundheitsdaten eintragen.</p>';
+  h += '<button class="btn primary wide" data-act="fbSend">Absenden</button><div id="fbOut" class="muted small" role="status"></div>';
+  showSheet(h);
+}
+function fbRead(){ fbDraft.text = ($("fbText")||{}).value||fbDraft.text; fbDraft.name = ($("fbName")||{}).value||""; fbDraft.contact = ($("fbContact")||{}).value||""; }
+function fbSend(){
+  fbRead();
+  var text = fbDraft.text.trim();
+  var cat = fbDraft.cat || "frage";
+  if(text.length < 3){ toast("Bitte kurz beschreiben, worum es geht"); var tf=$("fbText"); if(tf) tf.focus(); return; }
+  if(!aiOn()){ toast("Keine Verbindung zum Team-Server – bitte per E-Mail schreiben"); return; }
+  var out = $("fbOut"); if(out) out.textContent = "Wird gesendet …";
+  var dev = (navigator.userAgent||"").replace(/\s+/g," ").slice(0,120);
+  fetch(serverUrl()).then(function(r){ return r.json(); }).then(function(info){
+    if(!info || !info.feedback) throw new Error("old_server");
+    return aiCall({task:"feedback", ticket:{cat:cat, text:text, name:fbDraft.name.trim(), contact:fbDraft.contact.trim(), ver:APP_VERSION, dev:dev}});
+  }).then(function(r){
+    if(!r || !r.id || !r.tok) throw new Error("bad");
+    var mine = fbMine(); mine.push({id:r.id, tok:r.tok, seen:0}); fbSaveMine(mine);
+    fbDraft = {cat:"", text:"", name:"", contact:""};
+    closeSheet(); fbCache = null; render(); toast("Danke! Deine Rückmeldung ist angekommen.");
+    fbRefresh(function(){ if(tab==="mehr"){ renderKeepScroll(); toast("Danke! Deine Rückmeldung ist angekommen."); } });
+  }).catch(function(e){ var o=$("fbOut"); if(o) o.textContent = String(e&&e.message)==="limit" ? "Heute schon viele Rückmeldungen von hier – bitte morgen nochmal oder per E-Mail." : String(e&&e.message)==="old_server" ? "Rückmeldungen sind auf dem Server noch nicht eingerichtet – bitte vorerst per E-Mail (unten)." : "Senden hat nicht geklappt. Bitte gleich nochmal versuchen."; });
+}
+function adminKey(){ try{ return localStorage.getItem("fk-admin")||""; }catch(e){ return ""; } }
+function adminSetKey(k){ try{ if(k) localStorage.setItem("fk-admin", k); else localStorage.removeItem("fk-admin"); }catch(e){} }
+var adm = {tickets:null, stats:null, filter:"offen", err:"", open:""};
+function adminCall(p){ p.key = adminKey(); return aiCall(p); }
+function adminLoad(){
+  if(!adminKey()) return;
+  adm.err = "";
+  adminCall({task:"admin_tickets"}).then(function(r){ adm.tickets = r.tickets||[]; if(tab==="admin") renderKeepScroll(); else render(); }).catch(function(e){
+    var m = String(e&&e.message);
+    if(m==="wrong_key"){ adminSetKey(""); adm.err = "Der Admin-Schlüssel stimmt nicht (mehr). Bitte neu anmelden."; }
+    else if(m==="locked") adm.err = "Zu viele Fehlversuche – Anmeldung ist bis morgen gesperrt.";
+    else if(m==="no_admin_key") adm.err = "Auf dem Server ist noch kein ADMIN_KEY hinterlegt.";
+    else adm.err = "Server gerade nicht erreichbar.";
+    if(tab==="admin") renderKeepScroll();
+  });
+  adminCall({task:"admin_stats"}).then(function(r){ adm.stats = r; if(tab==="admin") renderKeepScroll(); }).catch(function(){});
+}
+function adminNewCount(){ return (adm.tickets||[]).filter(function(t){ return t.status==="neu"; }).length; }
+function viewAdmin(){
+  var h = '';
+  if(!adminKey()){
+    h += '<div class="card"><h2>Als Admin anmelden</h2><p class="muted small">Gib den Admin-Schlüssel ein, den du in Cloudflare als <b>ADMIN_KEY</b> hinterlegt hast. Er bleibt nur auf diesem Gerät gespeichert.</p>';
+    if(adm.err) h += '<p class="warnline">'+esc(adm.err)+'</p>';
+    h += '<label class="fl">Admin-Schlüssel<input id="admKey" type="password" autocomplete="current-password" autocapitalize="off"></label><button class="btn primary wide" data-act="admLogin">Anmelden</button><div id="admOut" class="muted small" role="status"></div></div>';
+    h += adminServerCard();
+    return h;
+  }
+  var all = adm.tickets||[];
+  var cnt = {neu:0, arbeit:0, erledigt:0}; all.forEach(function(t){ cnt[t.status] = (cnt[t.status]||0)+1; });
+  var st = adm.stats;
+  h += '<div class="admstats"><div><b>'+cnt.neu+'</b><small>neue Tickets</small></div><div><b>'+(cnt.arbeit||0)+'</b><small>in Arbeit</small></div><div><b>'+(st?esc(st.aiToday)+'<span class="muted">/'+esc(st.aiLimit)+'</span>':'–')+'</b><small>KI-Aufrufe heute</small></div><div><b>'+(st?esc(st.book):'–')+'</b><small>Rezepte im Kochbuch</small></div></div>';
+  if(adm.err) h += '<p class="warnline">'+esc(adm.err)+'</p>';
+  if(st && !st.hasAi) h += '<p class="warnline">Auf dem Server fehlt der KI-Schlüssel (ANTHROPIC_API_KEY).</p>';
+  var F = [["offen","Offen",cnt.neu+(cnt.arbeit||0)],["erledigt","Erledigt",cnt.erledigt||0],["alle","Alle",all.length]];
+  h += '<div class="seg admf">'+F.map(function(f){ return '<button class="'+(adm.filter===f[0]?'on':'')+'" data-act="admFilter" data-k="'+f[0]+'">'+f[1]+' <small>'+f[2]+'</small></button>'; }).join('')+'<button class="iconbtn" data-act="admReload" aria-label="Neu laden">↻</button></div>';
+  var list = all.filter(function(t){ return adm.filter==="alle" || (adm.filter==="offen" ? t.status!=="erledigt" : t.status===adm.filter); });
+  if(adm.tickets===null) h += '<p class="muted">Lade Tickets …</p>';
+  else if(!list.length) h += '<div class="empty"><p>'+(all.length?'Hier ist gerade nichts.':'Noch keine Rückmeldungen. Sobald jemand in der App unter „Einstellungen & Hilfe“ schreibt, erscheint es hier.')+'</p></div>';
+  var catL = {}; FB_CATS.forEach(function(c){ catL[c[0]] = c[1]; });
+  list.forEach(function(t){
+    var o = adm.open===t.id;
+    h += '<div class="card tk'+(t.status==="neu"?' tk-new':'')+'"><button class="tkhead" data-act="admOpen" data-id="'+esc(t.id)+'" aria-expanded="'+o+'"><span class="st st-'+esc(t.status)+'">'+esc(FB_STAT[t.status])+'</span><span class="tkcat">'+esc(catL[t.cat]||t.cat)+'</span><span class="muted small">'+esc(fTs(t.ts))+'</span></button>';
+    h += '<p class="fbtext">'+esc(o||t.text.length<=200 ? t.text : t.text.slice(0,200)+" …")+'</p>';
+    h += '<p class="muted small">'+(t.name?esc(t.name):'ohne Namen')+(t.contact?' · <a href="'+(/@/.test(t.contact)?'mailto:'+esc(t.contact):'#')+'">'+esc(t.contact)+'</a>':'')+'</p>';
+    if(o){
+      h += '<p class="muted small">Version '+esc(t.ver||"?")+' · '+esc(t.dev||"")+'</p>';
+      h += '<div class="seg">'+["neu","arbeit","erledigt"].map(function(k){ return '<button class="'+(t.status===k?'on':'')+'" data-act="admStatus" data-id="'+esc(t.id)+'" data-k="'+k+'">'+FB_STAT[k]+'</button>'; }).join('')+'</div>';
+      h += '<label class="fl">Antwort an die Person <span class="muted">(sieht sie in der App)</span><textarea id="admReply" rows="3" maxlength="2000">'+esc(t.reply||"")+'</textarea></label>';
+      h += '<div class="tb"><button class="btn primary" data-act="admReply" data-id="'+esc(t.id)+'">Antwort senden</button><button class="btn danger-o" data-act="admDel" data-id="'+esc(t.id)+'">Löschen</button></div>';
+    } else if(t.reply) h += '<p class="small"><b>Deine Antwort:</b> '+esc(t.reply.slice(0,120))+'</p>';
+    h += '</div>';
+  });
+  h += '<div class="card"><h2>Kochbuch aufräumen</h2><p class="muted small">Öffne das Kochbuch – als Admin hast du bei jedem Rezept „Ausblenden“.</p><button class="btn" data-act="openBook">Kochbuch öffnen</button></div>';
+  h += adminServerCard();
+  h += '<button class="btn wide" data-act="admLogout">Admin auf diesem Gerät abmelden</button>';
+  return h;
+}
+function adminServerCard(){
+  return '<details class="card how admin"><summary><b>Team-Server-Adresse</b></summary><p class="muted small">Normalerweise kommt die Adresse automatisch aus <b>config.json</b> im Repo. Hier nur für Tests auf diesem Gerät überschreiben.</p><p class="small">Aktiv: <b>'+esc(serverUrl()||"keiner")+'</b>'+(G.adminServer?' <span class="tag">überschrieben</span>':'')+'</p><label class="fl">Andere Adresse<input id="aiUrl" placeholder="https://…workers.dev" value="'+esc(G.adminServer||"")+'" autocapitalize="off"></label><div class="tb"><button class="btn primary" data-act="aiTest">Prüfen & übernehmen</button>'+(G.adminServer?'<button class="btn" data-act="aiClear">Standard verwenden</button>':'')+'</div><div id="aiTestOut" class="muted small" role="status"></div></details>';
 }
 function showBackup(){
   var txt = JSON.stringify(G);
@@ -2371,10 +2531,11 @@ function viewHome(){
   if(past.length) h += '<details class="past"><summary>Vergangene Freizeiten ('+past.length+')</summary><div class="projs">'+past.map(projCard).join('')+'</div></details>';
   h += '<h3 class="h-s">Werkzeuge</h3><div class="tools">';
   h += tool("book","openBook","Kochbuch","Rezepte vom Team")+tool("lager","","Lager","Was ihr schon habt",G.lager.length?G.lager.length:"")+tool("scan","","Scanner","Allergene prüfen")+tool("wissen","","Wissen","Hygiene & Tipps");
+  if(adminKey()) h += tool("admin","","Admin",adm.tickets?(adminNewCount()?adminNewCount()+" neue Tickets":"Keine neuen Tickets"):"Tickets & Server", adminNewCount()||"");
   h += '</div>';
   return h;
 }
-function tool(ic, act, title, sub, badge){ return '<button class="tool" '+(act?'data-act="'+act+'"':'data-tab="'+ic+'"')+'>'+icon(ic,26)+'<b>'+esc(title)+(badge?' <span class="tcount">'+esc(badge)+'</span>':'')+'</b><small>'+esc(sub)+'</small></button>'; }
+function tool(ic, act, title, sub, badge){ return '<button class="tool'+(ic==="admin"?' tool-admin':'')+'" '+(act?'data-act="'+act+'"':'data-tab="'+ic+'"')+'>'+icon(ic,26)+'<b>'+esc(title)+(badge?' <span class="tcount">'+esc(badge)+'</span>':'')+'</b><small>'+esc(sub)+'</small></button>'; }
 function lagerOptions(sel){
   return '<option value="">Kein Lager</option>'+G.lager.map(function(l){ return '<option value="'+esc(l.id)+'"'+(l.id===sel?' selected':'')+'>'+esc(l.name)+'</option>'; }).join('')+'<option value="__new">＋ Neues Lager anlegen…</option>';
 }
@@ -2708,7 +2869,7 @@ function renderBook(){
   bookList.forEach(function(r){
     var zut = r.ing.slice(0,6).map(function(x){ return esc(x.n); }).join(", ")+(r.ing.length>6?" …":"");
     var mine = haveIds[r.id];
-    h += '<div class="bookrow"><div class="bookmain"><b>'+esc(r.name)+'</b>'+(r.by?' <span class="muted small">von '+esc(r.by)+'</span>':'')+'<small class="muted">für '+esc(r.base)+' Pers.'+(r.role==="beilage"?" · Beilage":"")+' · '+zut+'</small></div>'+(mine?'<span class="tag eco">✓ dabei</span>':'<button class="btn" data-act="bookAdd" data-id="'+esc(r.id)+'">Übernehmen</button>')+'</div>';
+    h += '<div class="bookrow"><div class="bookmain"><b>'+esc(r.name)+'</b>'+(r.by?' <span class="muted small">von '+esc(r.by)+'</span>':'')+'<small class="muted">für '+esc(r.base)+' Pers.'+(r.role==="beilage"?" · Beilage":"")+' · '+zut+'</small></div>'+(mine?'<span class="tag eco">✓ dabei</span>':'<button class="btn" data-act="bookAdd" data-id="'+esc(r.id)+'">Übernehmen</button>')+(adminKey()?'<button class="btn danger-o" data-act="bookHide" data-id="'+esc(r.id)+'">Ausblenden</button>':'')+'</div>';
   });
   showSheet(h);
 }
@@ -3020,7 +3181,7 @@ document.addEventListener("click", function(e){
     return;
   }
   var tb = t.getAttribute("data-tab");
-  if(tb){ if(tb!=="scan") stopScan(); if(!S && PROJECT_TABS.indexOf(tb)>=0) tb = "home"; tab = tb; closeSheet(); render(); window.scrollTo(0,0); return; }
+  if(tb){ projBack = ""; if(tb!=="scan") stopScan(); if(!S && PROJECT_TABS.indexOf(tb)>=0) tb = "home"; tab = tb; closeSheet(); render(); window.scrollTo(0,0); if(tb==="admin") adminLoad(); if(tb==="mehr") fbRefresh(function(){ if(tab==="mehr"){ renderKeepScroll(); fbMarkSeen(); } }); return; }
   var a = t.getAttribute("data-act");
   switch(a){
     case "hideIntro": G.seenIntro = true; save(); render(); break;
@@ -3092,9 +3253,23 @@ document.addEventListener("click", function(e){
     case "nlSave": var nln=($("nlN").value||"").trim().slice(0,40); if(!nln){ toast("Bitte einen Namen eingeben"); break; } var nlg={id:dayId(),name:nln,where:"",upd:0,areas:[]}; G.lager.push(nlg); G.inv[nlg.id]=[]; S.lager=nlg.id; S.area=""; curLager=nlg.id; save(); closeSheet(); render(); toast("Lager „"+nln+"“ angelegt und verknüpft"); break;
     case "aiTest": var au=safeUrl(($("aiUrl")||{}).value); var aout=$("aiTestOut"); if(!au){ if(aout) aout.textContent="Bitte eine Adresse (https://…workers.dev) einfügen."; break; } if(aout) aout.textContent="Teste …"; fetch(au).then(function(r){ return r.json(); }).then(function(d){ if(d&&d.service==="mengo-ki"){ G.adminServer=au.replace(/\/+$/,""); save(); if(S&&S.share) liveConnect(); toast("Server-Adresse übernommen"+(d.live?" · Live aktiv":"")); render(); } else { var o2=$("aiTestOut"); if(o2) o2.textContent="Antwort unerwartet – ist das der Mengo-Server?"; } }).catch(function(){ var o3=$("aiTestOut"); if(o3) o3.textContent="Nicht erreichbar – Adresse prüfen."; }); break;
     case "shopMore": showSheet(sheetHead("Einkaufsliste")+'<div class="menu"><button class="btn wide" data-act="copy">Liste kopieren (z. B. für WhatsApp)</button><button class="btn wide" data-act="uncheck">Alle Häkchen zurücksetzen</button><button class="btn wide" data-tab="reste">Nach der Freizeit: Reste ins Lager</button></div>'); break;
-    case "verTap": adminTaps++; if(adminTaps>=5 && !adminOpen){ adminOpen = true; render(); toast("Admin-Bereich geöffnet"); } break;
+    case "verTap": adminTaps++; if(adminTaps>=5 && !adminOpen){ adminOpen = true; tab = "admin"; render(); window.scrollTo(0,0); adminLoad(); } break;
     case "aiClear": G.adminServer=""; save(); if(S&&S.share) liveConnect(); render(); toast("Standard-Server wird verwendet"); break;
     case "pantrySave": pantrySave(); break;
+    case "fbNew": fbForm(); break;
+    case "backToProj": var pb = projBack; projBack = ""; openProj(pb); break;
+    case "helpFromProj": projBack = S ? S.id : ""; closeProj(); tab = "mehr"; render(); window.scrollTo(0,0); fbRefresh(function(){ if(tab==="mehr"){ renderKeepScroll(); fbMarkSeen(); } }); break;
+    case "fbCat": fbRead(); fbDraft.cat = t.getAttribute("data-k"); fbForm(); break;
+    case "fbSend": fbSend(); break;
+    case "admLogin": var ak = (($("admKey")||{}).value||"").trim(); var aot=$("admOut"); if(ak.length<8){ if(aot) aot.textContent="Der Schlüssel hat mindestens 8 Zeichen."; break; } if(aot) aot.textContent="Prüfe …"; aiCall({task:"admin_check", key:ak}).then(function(){ adminSetKey(ak); adm.err=""; adm.tickets=null; toast("Als Admin angemeldet"); render(); adminLoad(); }).catch(function(er){ var m=String(er&&er.message); var o=$("admOut"); if(o) o.textContent = m==="wrong_key"?"Schlüssel falsch.":m==="locked"?"Zu viele Fehlversuche – bis morgen gesperrt.":m==="no_admin_key"?"Auf dem Server ist noch kein ADMIN_KEY hinterlegt.":"Server nicht erreichbar."; }); break;
+    case "admLogout": ask("Admin auf diesem Gerät abmelden?", "Abmelden", function(){ adminSetKey(""); adm = {tickets:null, stats:null, filter:"offen", err:"", open:""}; adminOpen=false; tab="mehr"; render(); }); break;
+    case "admFilter": adm.filter = t.getAttribute("data-k"); renderKeepScroll(); break;
+    case "admReload": adm.tickets = null; renderKeepScroll(); adminLoad(); break;
+    case "admOpen": var aoid = t.getAttribute("data-id"); adm.open = adm.open===aoid ? "" : aoid; renderKeepScroll(); var atk=(adm.tickets||[]).filter(function(x){return x.id===aoid;})[0]; if(adm.open && atk && !atk.seen){ atk.seen=true; adminCall({task:"admin_ticket", id:aoid, seen:true}).catch(function(){}); } break;
+    case "admStatus": var asid=t.getAttribute("data-id"), ask2=t.getAttribute("data-k"); var at=(adm.tickets||[]).filter(function(x){return x.id===asid;})[0]; if(at){ at.status=ask2; renderKeepScroll(); } adminCall({task:"admin_ticket", id:asid, status:ask2}).then(function(){ toast("Status: "+FB_STAT[ask2]); }).catch(function(){ toast("Speichern fehlgeschlagen"); adminLoad(); }); break;
+    case "admReply": var arid=t.getAttribute("data-id"), atx=(($("admReply")||{}).value||"").trim(); var ar=(adm.tickets||[]).filter(function(x){return x.id===arid;})[0]; var upd={task:"admin_ticket", id:arid, reply:atx}; if(ar && ar.status==="neu"){ upd.status="arbeit"; } adminCall(upd).then(function(){ if(ar){ ar.reply=atx; if(upd.status) ar.status=upd.status; } renderKeepScroll(); toast(atx?"Antwort gesendet – die Person sieht sie in der App":"Antwort entfernt"); }).catch(function(){ toast("Senden fehlgeschlagen"); }); break;
+    case "admDel": var adid=t.getAttribute("data-id"); ask("Dieses Ticket endgültig löschen?", "Löschen", function(){ adminCall({task:"admin_ticket_del", id:adid}).then(function(){ adm.tickets=(adm.tickets||[]).filter(function(x){return x.id!==adid;}); adm.open=""; renderKeepScroll(); setTimeout(function(){ toast("Ticket gelöscht"); },0); }).catch(function(){ toast("Löschen fehlgeschlagen"); }); }); break;
+    case "bookHide": var bhid=t.getAttribute("data-id"); var bhr=bookList.filter(function(x){return x.id===bhid;})[0]; ask("„"+(bhr?bhr.name:"Rezept")+"“ für alle aus dem Kochbuch ausblenden?", "Ausblenden", function(){ adminCall({task:"admin_book_hide", id:bhid}).then(function(){ bookList=bookList.filter(function(x){return x.id!==bhid;}); renderBook(); toast("Ausgeblendet"); }).catch(function(){ toast("Ging nicht – bist du als Admin angemeldet?"); }); }); break;
     case "joinPrompt": joinPrompt(); break;
     case "shareOpen": shareOpen(); break;
     case "shareNative": shareNative(); break;
@@ -3181,6 +3356,7 @@ initStore();
 initSample();
 handleShare();
 handleJoinLink();
+setTimeout(function(){ fbRefresh(function(){ if(fbUnread() && tab==='home' && !S) render(); }); if(adminKey()) adminLoad(); }, 1500);
 })();</script>
 <script>(function(){if(!("serviceWorker" in navigator))return;var reloaded=false,reg=null;navigator.serviceWorker.register("sw.js").then(function(r){reg=r;r.addEventListener("updatefound",function(){var had=!!navigator.serviceWorker.controller;var nw=r.installing;if(!nw)return;nw.addEventListener("statechange",function(){if(nw.state==="activated"&&had&&!reloaded){reloaded=true;location.reload();}});});}).catch(function(){});function chk(){if(reg)reg.update().catch(function(){});}document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk();});window.addEventListener("focus",chk);})();</script>
 </body>
