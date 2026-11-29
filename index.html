@@ -613,7 +613,16 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
 .zutd{margin:6px 0 12px}
 .zutd .ing{margin-top:4px}
 .zalt td{color:var(--warn);font-size:13.5px}
-@media print{.zprint h1{font-size:18pt}.zprint h2{font-size:14pt;margin:14pt 0 4pt;border-bottom:1px solid #999}.zprint h3{font-size:11.5pt;margin:8pt 0 2pt}.pzt{border-collapse:collapse;width:100%;font-size:10.5pt}.pzt td{padding:1pt 4pt;vertical-align:top}.pzt .pq{white-space:nowrap;text-align:right;width:70pt}.zprint h3,.pzt{break-inside:avoid}}</style>
+@media print{.zprint h1{font-size:18pt}.zprint h2{font-size:14pt;margin:14pt 0 4pt;border-bottom:1px solid #999}.zprint h3{font-size:11.5pt;margin:8pt 0 2pt}.pzt{border-collapse:collapse;width:100%;font-size:10.5pt}.pzt td{padding:1pt 4pt;vertical-align:top}.pzt .pq{white-space:nowrap;text-align:right;width:70pt}.zprint h3,.pzt{break-inside:avoid}}
+.zck{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid #b3c1b0;background:#fff;color:#fff;font-weight:800;font-size:14px;line-height:1;cursor:pointer;margin-top:2px}
+.zi.done .zck{background:var(--acc);border-color:var(--acc)}
+.zt{cursor:pointer;color:var(--ink)}
+.zi.done .zt{opacity:.55}
+.ztask{text-align:left;color:var(--ink);text-decoration:none;font-weight:500;padding:0}
+.tplpick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.tplbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:#fff;border:1.5px solid var(--acc);border-radius:var(--r);padding:12px;font:inherit;color:var(--ink);cursor:pointer}
+.tplbtn b{color:var(--acc);font-size:16px}.tplbtn small{color:var(--muted);font-size:12.5px}
+.zi.done .zt{background:var(--bg);color:var(--ink);border-color:var(--line)}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -1371,7 +1380,7 @@ var SLOTS = [{k:"fr",l:"Frühstück",e:"🌅",t:"08:00"},{k:"mi",l:"Mittagessen"
 var SLOT_KEYS = ["fr","mi","ka","ab"];
 var SLOT_BY = {}; SLOTS.forEach(function(x){ SLOT_BY[x.k] = x; });
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "1.3";
+var APP_VERSION = "1.4";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -1446,6 +1455,7 @@ function sanitize(d){
   var o = JSON.parse(JSON.stringify(RDEF));
   if(!d || typeof d!=="object") return o;
   o.seenIntro = !!d.seenIntro;
+  o.hints = {}; if(d.hints && typeof d.hints==="object") Object.keys(TAB_HINTS).forEach(function(k){ if(d.hints[k]) o.hints[k] = true; });
   o.aiProxy = safeUrl(d.aiProxy);
   o.adminServer = safeUrl(d.adminServer);
   o.own = sanitizeOwnList(d.own);
@@ -1465,7 +1475,7 @@ function sanitize(d){
 }
 function uid(){ return "r"+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
 var PDEF = {id:"", name:"", start:"", end:"", lager:"", area:"", utensilien:"", share:null, created:0, closed:false, persons:20, appetite:"normal", diets:{}, custom:[], plan:[], checked:[], extra:[], days:[], inUse:[], pairNo:[], mv:2};
-var RDEF = {v:2, cur:"", projects:[], own:[], avoid:[], hyg:{}, seenIntro:false, lager:[], inv:{}, aiProxy:"", adminServer:""};
+var RDEF = {v:2, cur:"", projects:[], own:[], avoid:[], hyg:{}, seenIntro:false, hints:{}, lager:[], inv:{}, aiProxy:"", adminServer:""};
 var G = JSON.parse(JSON.stringify(RDEF));  // alles (Freizeiten, Lager, eigene Rezepte)
 var S = null;                              // die gerade geöffnete Freizeit
 var tab = "home";
@@ -1627,7 +1637,7 @@ function dishWarnCount(r, P, g){
   return n;
 }
 function viewGerichte(){
-  var h = '';
+  var h = tabHint("gerichte");
   h += essensplanHtml();
   h += '<div class="rowhead"><h2>Gerichte aussuchen</h2></div>';
   h += '<div class="booktile-row"><button class="booktile" data-act="openBook">'+icon("book",26)+'<span><b>Team-Kochbuch</b><small>Rezepte vom ganzen Team stöbern</small></span></button><button class="btn" data-act="newRecipe">＋ Eigenes Rezept</button></div>';
@@ -1646,7 +1656,7 @@ function viewGerichte(){
 }
 var hideDone = false;
 function viewEinkauf(){
-  var h = steps("einkauf");
+  var h = steps("einkauf")+tabHint("einkauf");
   if(!S.plan.length){
     return h+'<div class="empty"><p>Noch keine Gerichte im Plan – dann gibt es auch nichts einzukaufen.</p><button class="btn primary wide" data-tab="gerichte">Gerichte aussuchen</button></div>';
   }
@@ -1761,7 +1771,7 @@ function openRecipe(id, pi, tmpP){
   if(r.steps && r.steps.length) h += '<button class="btn" data-act="cookStart" data-p="'+P+'">👨‍🍳 Kochmodus</button>';
   var inPlan = S && S.plan.some(function(p){ return p.rid===id; });
   if(!S){}
-  else if(openState.pi==null) h += '<button class="btn primary" data-act="planFromSheet">'+(inPlan?'＋ Nochmal einplanen':'＋ In den Plan')+'</button>';
+  else if(openState.pi==null) h += '<button class="btn primary" data-act="planFromSheet">'+(S.days.length?(inPlan?'＋ Nochmal einplanen – wann?':'＋ Einplanen – wann?'):(inPlan?'＋ Nochmal einplanen':'＋ In den Plan'))+'</button>';
   else h += '<button class="btn primary" data-act="close">Fertig</button>';
   if(r.own) h += '<button class="btn" data-act="editOwn" data-id="'+esc(id)+'">Bearbeiten</button><button class="btn danger-o" data-act="delOwn" data-id="'+esc(id)+'">Löschen</button>';
   h += '</div>';
@@ -2035,7 +2045,8 @@ function makeDays(n){
     var d0 = new Date(S.start+"T12:00:00"), d1 = new Date(S.end+"T12:00:00");
     for(var x = new Date(d0); x<=d1 && list.length<14; x.setDate(x.getDate()+1)){ var iso = x.toISOString().slice(0,10); list.push({id:dayId(), name:dayLabel(iso), date:iso, items:[]}); }
   } else {
-    for(var i=0;i<(n||3);i++) list.push({id:dayId(), name:"Tag "+(i+1), items:[]});
+    var nm = Array.isArray(n) ? n : null; var cnt = nm ? nm.length : (n||3);
+    for(var i=0;i<cnt;i++) list.push({id:dayId(), name:nm ? nm[i] : "Tag "+(i+1), items:[]});
   }
   list.forEach(function(d, i){
     if(list.length>1 && i===0) d.slots = ["ab"];
@@ -2074,7 +2085,7 @@ function essensplanHtml(){
     if(S.start && S.end){
       h += '<button class="btn primary wide" data-act="mkDays">Tage anlegen: '+esc(dayLabel(S.start))+' bis '+esc(dayLabel(S.end))+'</button>';
     } else {
-      h += '<div class="pp"><span>Wie viele Tage?</span><button class="round s" data-act="mkN" data-d="-1" aria-label="Ein Tag weniger">−</button><b id="mkN">'+mkN+'</b><button class="round s" data-act="mkN" data-d="1" aria-label="Ein Tag mehr">+</button></div><button class="btn primary wide" data-act="mkDays">'+mkN+' Tage anlegen</button><p class="muted small">Tipp: Mit Datum (oben auf den Namen der Freizeit tippen) heißen die Tage gleich „Fr 12.6.“.</p>';
+      h += daysChooser();
     }
     h += '<p class="muted small">Anreisetag startet mit dem Abendessen, Abreisetag endet mit dem Mittagessen – kannst du danach ändern.</p></section>';
   } else {
@@ -2107,6 +2118,11 @@ function essensplanHtml(){
   return h;
 }
 var mkN = 3;
+function daysChooser(){
+  return '<div class="tplpick"><button class="tplbtn" data-act="mkTpl" data-k="we"><b>Wochenende</b><small>Freitag bis Sonntag</small></button><button class="tplbtn" data-act="mkTpl" data-k="wo"><b>Eine Woche</b><small>7 Tage, z. B. Samstag bis Freitag</small></button></div>'+
+    '<details class="how"><summary>Andere Anzahl Tage</summary><div class="pp"><span>Wie viele Tage?</span><button class="round s" data-act="mkN" data-d="-1" aria-label="Ein Tag weniger">−</button><b id="mkN">'+mkN+'</b><button class="round s" data-act="mkN" data-d="1" aria-label="Ein Tag mehr">+</button></div><button class="btn primary wide" data-act="mkDays">'+mkN+' Tage anlegen</button></details>'+
+    '<p class="muted small">Tipp: Trägst du oben beim Namen der Freizeit das Datum ein, heißen die Tage gleich „Fr 12.6.“.</p>';
+}
 function dishChip(p, i){
   var r = RECIPES[p.rid];
   var w = dishWarnCount(r, null, groupFor(p));
@@ -2176,6 +2192,44 @@ function daySave(di){
   d.mt = {}; document.querySelectorAll(".deT").forEach(function(c){ var k = c.getAttribute("data-k"); if(c.value && c.value!==SLOT_BY[k].t) d.mt[k] = c.value; });
   S.plan.forEach(function(p){ if(p.day===d.id && d.slots.indexOf(p.slot)<0){ delete p.day; delete p.slot; } });
   save(); closeSheet(); renderKeepScroll(); toast("Gespeichert");
+}
+function zEdit(di, id){
+  var d = S.days[di]; if(!d) return;
+  var h;
+  if(id.indexOf("pm:")===0){
+    var k = id.split(":")[1], sl = SLOT_BY[k];
+    h = sheetHead(d.name+' · '+sl.l);
+    h += '<label class="fl">Uhrzeit<input id="zeT" type="time" value="'+esc(slotTime(d,k))+'"></label><p class="muted small">Die Vorbereitungs-Erinnerungen verschieben sich mit.</p>';
+    h += '<div class="sh-foot"><button class="btn primary" data-act="zeSave" data-di="'+di+'" data-id="'+esc(id)+'">Speichern</button></div>';
+  } else {
+    var it = d.items.filter(function(x){ return x.id===id; })[0]; if(!it) return;
+    h = sheetHead("Aufgabe ändern");
+    h += '<label class="fl">Uhrzeit<input id="zeT" type="time" value="'+esc(it.t||"")+'"></label><label class="fl">Was?<input id="zeX" maxlength="80" value="'+esc(it.text)+'"></label><label class="fl">Wer? <span class="muted">(freiwillig)</span><input id="zeW" maxlength="30" value="'+esc(it.who||"")+'"></label>';
+    h += '<div class="sh-foot"><button class="btn danger-o" data-act="zDel" data-di="'+di+'" data-id="'+esc(id)+'">Löschen</button><button class="btn primary" data-act="zeSave" data-di="'+di+'" data-id="'+esc(id)+'">Speichern</button></div>';
+  }
+  showSheet(h);
+}
+function zeSave(di, id){
+  var d = S.days[di]; if(!d) return;
+  var t = ($("zeT")||{}).value||"";
+  if(id.indexOf("pm:")===0){
+    var k = id.split(":")[1]; d.mt = d.mt||{};
+    if(t && t!==SLOT_BY[k].t) d.mt[k] = t; else delete d.mt[k];
+  } else {
+    var it = d.items.filter(function(x){ return x.id===id; })[0]; if(!it) return;
+    var x = (($("zeX")||{}).value||"").trim(); if(!x){ toast("Bitte eintragen, was zu tun ist"); return; }
+    it.t = /^\d{2}:\d{2}$/.test(t) ? t : ""; it.text = x.slice(0,80); it.who = (($("zeW")||{}).value||"").trim().slice(0,30);
+  }
+  save(); closeSheet(); renderKeepScroll(); toast("Geändert");
+}
+var TAB_HINTS = {
+  gerichte:"Hier legst du fest, was es wann gibt: erst die Tage anlegen, dann bei jeder Mahlzeit auf „＋ Gericht wählen“. Die Mengen rechnet Mengo selbst.",
+  einkauf:"Alles, was ihr kaufen müsst – schon zusammengerechnet. Beim Einkaufen einfach abhaken. Unter „Zutaten pro Gericht“ siehst du, was wo hineinkommt.",
+  zeitplan:"Euer Tagesablauf in der Küche. Essen kommt automatisch aus dem Essensplan. Uhrzeit antippen = ändern, Kreis antippen = erledigt."
+};
+function tabHint(k){
+  if(!TAB_HINTS[k] || (G.hints||{})[k]) return "";
+  return '<p class="hint">'+esc(TAB_HINTS[k])+' <button class="link" data-act="hintOk" data-k="'+k+'">Verstanden</button></p>';
 }
 function zutatenData(){
   var out = [];
@@ -2593,10 +2647,10 @@ function roleInput(di, f, label, val, max, wide){
   return '<label class="fl small drolebox'+(wide?' wide':'')+'">'+label+'<input class="drole" data-di="'+di+'" data-f="'+f+'" value="'+esc(val||"")+'" maxlength="'+max+'" placeholder="Name(n)"></label>';
 }
 function viewZeitplan(){
-  var h = '';
+  var h = tabHint("zeitplan");
   h += '<div class="card"><div class="zhead"><h2>🗓️ Zeitplan</h2></div>';
-  h += '<div class="tb"><button class="btn" data-act="dayAdd">＋ Tag</button>'+(S.days.length?'':'<button class="btn primary" data-act="mkDays">Tage anlegen</button>')+(S.days.length?'<button class="btn" data-act="dayCopy">📋 Kopieren</button><button class="btn primary" data-act="printAll">🖨️ Drucken</button>':'')+'</div>'+(S.days.length?'<label class="fl small ztxt">🧰 Utensilien / Mitbringen<textarea id="zUtensil" rows="2" maxlength="400" placeholder="z. B. Pizzaofen (Steve), Mixer, Warmhaltebehälter …">'+esc(S.utensilien||"")+'</textarea></label>':'')+'</div>';
-  if(!S.days.length) return h+'<p class="muted center">Noch keine Tage. Leg sie an – Frühstück, Mittag- und Abendessen kommen dann aus dem Essensplan.</p>';
+  h += '<div class="tb"><button class="btn" data-act="dayAdd">＋ Tag</button>'+""+(S.days.length?'<button class="btn" data-act="dayCopy">📋 Kopieren</button><button class="btn" data-act="printAll">🖨️ Drucken</button>':'')+'</div>'+(S.days.length?'<details class="how"><summary>🧰 Utensilien / Mitbringen'+(S.utensilien?': '+esc(S.utensilien.slice(0,40))+(S.utensilien.length>40?' …':''):'')+'</summary><textarea id="zUtensil" rows="2" maxlength="400" placeholder="z. B. Pizzaofen (Steve), Mixer, Warmhaltebehälter …" aria-label="Utensilien">'+esc(S.utensilien||"")+'</textarea></details>':'')+'</div>';
+  if(!S.days.length) return h+'<section class="card setup"><h2>Tage anlegen</h2>'+(S.start&&S.end?'<button class="btn primary wide" data-act="mkDays">Tage anlegen: '+esc(dayLabel(S.start))+' bis '+esc(dayLabel(S.end))+'</button>':daysChooser())+'</section>';
   if(zDay<0){ var wd = ["sonntag","montag","dienstag","mittwoch","donnerstag","freitag","samstag"][new Date().getDay()]; zDay = 0; S.days.forEach(function(d, i){ if(d.name.toLowerCase().indexOf(wd)===0 || d.name.toLowerCase()===wd.slice(0,2)) zDay = i; }); }
   if(zDay>=S.days.length) zDay = 0;
   h += '<div class="ztabs">'+S.days.map(function(d, i){ return '<button class="'+(i===zDay?'on':'')+'" data-act="zDay" data-di="'+i+'">'+esc(d.name)+'</button>'; }).join('')+'</div>';
@@ -2612,13 +2666,13 @@ function viewZeitplan(){
       if(b!==lastB){ h += '<div class="zblock">'+BLOCKS[b]+'</div>'; lastB = b; }
       var mi = it.k==="meal" && it.rid ? mealInfo(it.rid, it.pi) : null;
       var cls = 'zi'+(it.done?' done':'')+(it.k==="meal"?' meal':'')+(firstOpen===it?' next':'');
-      h += '<div class="'+cls+'"><button class="zt" data-act="zDone" data-di="'+di+'" data-id="'+esc(it.id)+'" title="Erledigt">'+(it.done?'✓':esc(it.t||"–"))+'</button><div class="zx">';
+      h += '<div class="'+cls+'"><button class="zck" data-act="zDone" data-di="'+di+'" data-id="'+esc(it.id)+'" role="checkbox" aria-checked="'+(it.done?'true':'false')+'" aria-label="Erledigt">'+(it.done?'✓':'')+'</button><button class="zt" data-act="zEdit" data-di="'+di+'" data-id="'+esc(it.id)+'" aria-label="Uhrzeit ändern">'+esc(it.t||"––:––")+'</button><div class="zx">';
       if(it.k==="meal"){
         h += mi ? '<button class="link zl" data-act="open" data-id="'+esc(mi.r.id)+'"'+(it.pi?' data-pi="'+S.plan.indexOf(it.pi)+'"':'')+'>'+esc(mi.r.e)+' '+esc(mi.r.name)+'</button>' : (it.empty?'<button class="link zl muted" data-act="slotAdd" data-day="'+esc(d.id)+'" data-slot="'+esc(it.id.slice(3))+'">🍽️ '+esc(it.text)+' – wählen</button>':'<span>🍽️ '+esc(it.text||"Essen")+'</span>');
         if(mi) h += '<small>'+esc(mi.P)+' Pers.'+(mi.main.length?' · '+esc(mi.main.join(" · ")):'')+'</small>';
         if(mi && mi.diets.length) h += '<small class="zal">⚠️ Extra beachten: '+esc(mi.diets.join(", "))+'</small>';
         if(mi) prepLines(it.rid, it.t).forEach(function(p){ h += '<small class="zprep">⏱ <b>'+esc(p.t)+'</b> '+esc(p.x)+'</small>'; });
-      } else h += '<span>'+esc(it.text)+'</span>';
+      } else h += '<button class="link ztask" data-act="zEdit" data-di="'+di+'" data-id="'+esc(it.id)+'">'+esc(it.text)+'</button>';
       if(it.who) h += '<small>👤 '+esc(it.who)+'</small>';
       h += '</div>'+(mi&&mi.r.steps.length?'<button class="x" data-act="cookFrom" data-id="'+esc(mi.r.id)+'" title="Kochmodus">👨‍🍳</button>':'')+(it.virtual?'':'<button class="x zdel" data-act="zDel" data-di="'+di+'" data-id="'+esc(it.id)+'" aria-label="Eintrag löschen">✕</button>')+'</div>';
     });
@@ -2627,7 +2681,7 @@ function viewZeitplan(){
     h += '</section>';
   });
   h += '</div>';
-  h += '<p class="muted small center">Tipp: Auf die Uhrzeit tippen = erledigt. Der nächste offene Eintrag ist hervorgehoben.</p>';
+  h += '<p class="muted small center">Tipp: Uhrzeit oder Aufgabe antippen = ändern. Kreis antippen = erledigt.</p>';
   h += '<button class="btn wide ghost" data-tab="reste">✅ Freizeit vorbei? Reste ins Lager →</button>';
   return h;
 }
@@ -3608,7 +3662,7 @@ document.addEventListener("click", function(e){
       if(openState.pi!=null){ var pi = S.plan[openState.pi]; pi.persons = Math.max(1, (pi.persons||S.persons)+d); if(pi.persons===S.persons) delete pi.persons; save(); }
       else { openState.P = Math.max(1, (openState.P||S.persons) + d); }
       readLabel(); openRecipe(openState.id, openState.pi, openState.P); break;
-    case "planFromSheet": S.plan.push({rid:openState.id}); save(); toast("In den Plan übernommen"); var oi = openState.id; openRecipe(oi, S.plan.length-1); break;
+    case "planFromSheet": if(S.days.length){ whenPicker(null, openState.id); break; } S.plan.push({rid:openState.id}); save(); toast("In den Plan übernommen"); var oi = openState.id; openRecipe(oi, S.plan.length-1); break;
     case "newRecipe": newRecipe(); break;
     case "toggleNoAlt": readLabel(); toggleNoAlt(); break;
     case "pairSet": readLabel(); pairSet(Number(t.getAttribute("data-i")), Number(t.getAttribute("data-j"))); openRecipe(S.plan[openState.pi].rid, openState.pi); break;
@@ -3668,6 +3722,10 @@ document.addEventListener("click", function(e){
     case "aiClear": G.adminServer=""; save(); if(S&&S.share) liveConnect(); render(); toast("Standard-Server wird verwendet"); break;
     case "pantrySave": pantrySave(); break;
     case "fbNew": fbForm(); break;
+    case "mkTpl": makeDays(t.getAttribute("data-k")==="we" ? ["Freitag","Samstag","Sonntag"] : ["Samstag","Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag"]); save(); renderKeepScroll(); toast(S.days.length+" Tage angelegt – Namen und Mahlzeiten kannst du ändern"); break;
+    case "zEdit": zEdit(Number(t.getAttribute("data-di")), t.getAttribute("data-id")); break;
+    case "zeSave": zeSave(Number(t.getAttribute("data-di")), t.getAttribute("data-id")); break;
+    case "hintOk": G.hints = G.hints||{}; G.hints[t.getAttribute("data-k")] = true; save(); renderKeepScroll(); break;
     case "mkN": mkN = Math.max(1, Math.min(14, mkN+Number(t.getAttribute("data-d")))); renderKeepScroll(); break;
     case "mkDays": makeDays(mkN); save(); renderKeepScroll(); toast(S.days.length+" Tage angelegt – jetzt Gerichte zuordnen"); break;
     case "slotAdd": slotPicker(t.getAttribute("data-day"), t.getAttribute("data-slot")); break;
@@ -3743,7 +3801,7 @@ document.addEventListener("click", function(e){
       if(zk==="meal" && !zr && !zx){ toast("Bitte ein Gericht wählen"); break; }
       S.days[zdi].items.push(zItem($("zt"+zdi).value||"", zk, zx.slice(0,80), zk==="meal"?zr:"", $("zw"+zdi).value.trim().slice(0,30)));
       save(); renderKeepScroll(); toast("Eingetragen"); break;
-    case "zDel": var zd = S.days[Number(t.getAttribute("data-di"))], zid = t.getAttribute("data-id"); zd.items = zd.items.filter(function(x){ return x.id!==zid; }); save(); renderKeepScroll(); break;
+    case "zDel": var zd = S.days[Number(t.getAttribute("data-di"))], zid = t.getAttribute("data-id"); zd.items = zd.items.filter(function(x){ return x.id!==zid; }); save(); closeSheet(); renderKeepScroll(); toast("Gelöscht"); break;
     case "zDone": var zd2 = S.days[Number(t.getAttribute("data-di"))], zid2 = t.getAttribute("data-id");
       if(zid2.indexOf("pm:")===0){ zd2.md = zd2.md||[]; var mdi = zd2.md.indexOf(zid2); if(mdi>=0) zd2.md.splice(mdi,1); else zd2.md.push(zid2); save(); renderKeepScroll(); break; }
       zd2.items.forEach(function(x){ if(x.id===zid2) x.done = !x.done; }); save(); renderKeepScroll(); break;
