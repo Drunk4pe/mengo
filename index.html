@@ -562,7 +562,24 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
 .admstats b{font-size:19px}
 .admstats small{font-size:11.5px;line-height:1.2;display:block}
 .admf{flex-wrap:nowrap}.admf .iconbtn{flex:0 0 44px}
-.hbtn{flex:0 0 auto;width:40px;height:40px;margin-left:2px}</style>
+.hbtn{flex:0 0 auto;width:40px;height:40px;margin-left:2px}
+.avoid-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#fff}
+.avoid-main{flex:1;min-width:0}
+.avoid-brands{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 2px}
+.avoid-row p{margin:4px 0 0}
+.avoid-why summary{font-size:13px;color:var(--acc);cursor:pointer;margin-top:4px}
+.avoid-why p{margin:4px 0}
+.tag.avoid{background:#fbecec;border-color:#f0c9c9;color:var(--red)}
+.pairbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;background:#fff}
+.pairbox small{display:block;color:var(--muted);font-size:13px;margin:2px 0 8px}
+.pairpick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.dchip.on{border-style:solid;border-color:var(--acc);background:var(--acc2);color:var(--acc);font-weight:650}
+.cover{list-style:none;padding:0;margin:8px 0;font-size:14px}
+.cover li{padding:3px 0}
+.cover li.bad{color:var(--warn)}
+.pairsug{background:var(--mango2);border:1px solid #f3d48a;border-radius:12px;padding:10px 12px;margin-top:10px}
+.pairsug p{margin:0 0 8px}
+.tag.avoid{white-space:nowrap}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -851,6 +868,47 @@ function conflicts(ing, group){
   });
   return out;
 }
+function dietSafe(recipe, k){ var g = {diets:{}, custom:[]}; g.diets[k] = 1; return !recipe.ing.some(function(i){ return !i.opt && conflicts(i, g).length; }); }
+function customSafe(recipe, name){ return !recipe.ing.some(function(i){ return !i.opt && customHit(i.n, name); }); }
+function mealOf(pi, plan, R){
+  var out = [pi], q = [pi];
+  while(q.length){
+    var x = q.shift();
+    plan.forEach(function(p){
+      if(out.indexOf(p)>=0 || !R[p.rid]) return;
+      if((x.with && x.with===p.rid) || (p.with && p.with===x.rid)){ out.push(p); q.push(p); }
+    });
+  }
+  return out;
+}
+function pairGroup(pi, plan, R, group){
+  if(!pi) return group;
+  if(pi.noAlt) return {persons:group.persons, appetite:group.appetite, diets:{}, custom:[]};
+  var meal = mealOf(pi, plan||[], R);
+  if(meal.length<2 || !R[pi.rid]) return group;
+  var me = R[pi.rid], others = meal.slice(1).map(function(p){ return R[p.rid]; });
+  var diets = {}, custom = [];
+  Object.keys(group.diets||{}).forEach(function(k){
+    var c = group.diets[k]; if(!c) return;
+    if(!dietSafe(me, k) && others.some(function(r){ return dietSafe(r, k); })) return; // ein anderes Gericht deckt es ab
+    diets[k] = c;
+  });
+  (group.custom||[]).forEach(function(cu){
+    if(!customSafe(me, cu.name) && others.some(function(r){ return customSafe(r, cu.name); })) { custom.push({name:cu.name, count:0}); return; }
+    custom.push(cu);
+  });
+  return {persons:group.persons, appetite:group.appetite, diets:diets, custom:custom};
+}
+function mealCover(pi, plan, R, group){
+  var meal = mealOf(pi, plan||[], R), res = [];
+  if(meal.length<2) return res;
+  DIETS.forEach(function(d){
+    var c = (group.diets||{})[d.k]||0; if(!c) return;
+    var safe = meal.filter(function(p){ return dietSafe(R[p.rid], d.k); }).map(function(p){ return R[p.rid].name; });
+    res.push({d:d, count:c, by:safe});
+  });
+  return res;
+}
 var BEILAGE_F = 0.65; // Beilage ≈ ⅔ einer Hauptgericht-Portion (Nudeln/Reis/Kartoffeln roh)
 function clampF(v){ v=+v; return isNaN(v)?1:Math.max(0.1, Math.min(5, v)); }
 function ingRoleF(ing){ return ing.s==="b" ? BEILAGE_F : (ing.s==="x" ? clampF(ing.rf) : 1); }
@@ -888,7 +946,7 @@ function shopping(plan, recipesById, group){
   plan.forEach(function(p){
     var r = recipesById[p.rid]; if(!r) return;
     var P = p.persons || group.persons;
-    var g = p.noAlt ? {persons:group.persons, appetite:group.appetite, diets:{}, custom:[]} : group;
+    var g = pairGroup(p, plan, recipesById, group);
     var res = compute(r, P, g);
     res.rows.forEach(function(row){
       if(row.mainP>0) add(row.ing.n, row.qMain, row.ing.u, row.ing.c, r.name, false, row.ing.opt);
@@ -949,7 +1007,7 @@ function portionsFromText(text){
   var m = String(text||"").match(/(?:für|zutaten für)\s*(\d+)\s*(?:portion|person|pers)/i) || String(text||"").match(/(\d+)\s*(?:portionen|personen)/i);
   return m ? Number(m[1]) : null;
 }
-return {DIETS:DIETS, CATS:CATS, SC:SC, APPETITE:APPETITE, allergens:allergens, category:category, scaleType:scaleType, scaleQty:scaleQty, fmt:fmt, packHint:packHint, altFor:altFor, prepRecipe:prepRecipe, conflicts:conflicts, compute:compute, shopping:shopping, parseLines:parseLines, parseNum:parseNum, portionsFromText:portionsFromText, normUnit:normUnit};
+return {pairGroup:pairGroup, mealCover:mealCover, dietSafe:dietSafe, mealOf:mealOf, DIETS:DIETS, CATS:CATS, SC:SC, APPETITE:APPETITE, allergens:allergens, category:category, scaleType:scaleType, scaleQty:scaleQty, fmt:fmt, packHint:packHint, altFor:altFor, prepRecipe:prepRecipe, conflicts:conflicts, compute:compute, shopping:shopping, parseLines:parseLines, parseNum:parseNum, portionsFromText:portionsFromText, normUnit:normUnit};
 })();
 if(typeof module!=="undefined") module.exports = FK;
 var FK_RECIPES = [
@@ -1150,10 +1208,12 @@ faq: [
   ["Wer steckt dahinter?", "Ein ehrenamtliches Projekt aus der Evangelischen Jugend / dem KJR Freising."]
 ],
 brandPresets: [
-  {name:"Unternehmensgruppe Theo Müller", brands:["Müller","Müllermilch","Weihenstephan","Landliebe"],
+  {name:"Unternehmensgruppe Theo Müller", brands:["Müller","Müllermilch","Weihenstephan","Landliebe","Sachsenmilch","Homann","Molkerei Alois Müller","Theo Müller"],
+   cats:["joghurt","milch","sahne","buttermilch","quark","pudding","grießbrei","grieß","butter","kakao","milchdrink","mayonnaise","remoulade","feinkost","kartoffelsalat","nudelsalat","dressing","schmand","crème fraîche","creme fraiche"],
    why:"Gründer Theo Müller steht wegen seiner Nähe zur AfD in der Kritik. Das LG Hamburg hält die Aussage „Theo Müller unterstützt die AfD“ für eine zulässige Meinungsäußerung (2026). Müller selbst sagt, er spende nicht an die Partei. Achtung: nicht verwechseln mit der Drogerie Müller.",
    src:"https://www.zdfheute.de/politik/deutschland/gericht-campact-theo-mueller-afd-unterstuetzer-100.html"},
-  {name:"Nestlé", brands:["Nestlé","Maggi","Thomy","Nescafé","Nesquik","KitKat","Smarties"],
+  {name:"Nestlé", brands:["Nestlé","Maggi","Thomy","Nescafé","Nesquik","KitKat","Smarties","Buitoni","Wagner","Garden Gourmet"],
+   cats:["brühe","gemüsebrühe","würze","fix","soße","sauce","soßenbinder","mayonnaise","senf","remoulade","ketchup","kakao","schokolade","kaffee","pizza","cornflakes","müsli","frühstücksflocken","tortellini","ravioli","fleischersatz","veggie"],
    why:"Nestlé steht seit Jahren in der Kritik, u. a. wegen Wasserrechten und des Marketings für Babynahrung. Markenauswahl ohne Gewähr – bitte selbst prüfen.",
    src:""}
 ],
@@ -1273,7 +1333,7 @@ if(typeof module!=="undefined") module.exports = FK_SCAN;</script>
 var $ = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
 function safeUrl(u){ try{ var x = new URL(String(u||"")); return /^https?:$/.test(x.protocol) ? x.href : ""; }catch(e){ return ""; } }
-var APP_VERSION = "1.1";
+var APP_VERSION = "1.2";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -1317,10 +1377,11 @@ function sanitizeProject(d, ids){
   o.appetite = FK.APPETITE[d.appetite] ? d.appetite : "normal";
   if(d.diets && typeof d.diets==="object") FK.DIETS.forEach(function(x){ if(d.diets[x.k]) o.diets[x.k] = Math.round(num0(d.diets[x.k], 500)); });
   if(Array.isArray(d.custom)) o.custom = d.custom.slice(0,30).filter(function(c){ return c && str(c.name,40); }).map(function(c){ return {name:str(c.name,40), count:Math.max(1, Math.round(num0(c.count,500)))}; });
-  if(Array.isArray(d.plan)) o.plan = d.plan.slice(0,60).filter(function(p){ return p && ids.indexOf(p.rid)>=0; }).map(function(p){ var q = {rid:p.rid}; if(p.persons) q.persons = Math.max(1, Math.round(num0(p.persons,500))); if(p.label) q.label = str(p.label,40); if(p.noAlt) q.noAlt = true; return q; });
+  if(Array.isArray(d.plan)) o.plan = d.plan.slice(0,60).filter(function(p){ return p && ids.indexOf(p.rid)>=0; }).map(function(p){ var q = {rid:p.rid}; if(p.persons) q.persons = Math.max(1, Math.round(num0(p.persons,500))); if(p.label) q.label = str(p.label,40); if(p.noAlt) q.noAlt = true; if(p.with && ids.indexOf(p.with)>=0 && p.with!==p.rid) q.with = p.with; return q; });
   if(Array.isArray(d.checked)) o.checked = d.checked.slice(0,500).map(function(x){ return str(x,120); });
   if(Array.isArray(d.extra)) o.extra = d.extra.slice(0,100).filter(function(e){ return e && str(e.n,80); }).map(function(e){ return {n:str(e.n,80), q:str(e.q,30), done:!!e.done}; });
   if(Array.isArray(d.days)) o.days = d.days.slice(0,14).filter(function(x){ return x && /^[a-z0-9]{3,30}$/i.test(x.id||""); }).map(function(x){ return {id:x.id, name:str(x.name,30)||"Tag", tl:str(x.tl,40), kl:str(x.kl,40), schlaf:str(x.schlaf,60), einkauf:str(x.einkauf,60), ts:str(x.ts,120), items:(Array.isArray(x.items)?x.items:[]).slice(0,60).filter(function(it){ return it && /^[a-z0-9]{3,30}$/i.test(it.id||""); }).map(function(it){ return {id:it.id, t:/^\d{2}:\d{2}$/.test(it.t||"")?it.t:"", k:it.k==="meal"?"meal":"task", text:str(it.text,80), rid:(ids.indexOf(it.rid)>=0?it.rid:""), who:str(it.who,30), done:!!it.done}; })}; });
+  if(Array.isArray(d.pairNo)) o.pairNo = d.pairNo.slice(0,60).map(function(x){ return str(x,80); }).filter(Boolean);
   if(Array.isArray(d.inUse)) o.inUse = d.inUse.slice(0,300).map(function(x){ return str(x,30); }).filter(Boolean);
   return o;
 }
@@ -1350,7 +1411,7 @@ function sanitize(d){
   o.adminServer = safeUrl(d.adminServer);
   o.own = sanitizeOwnList(d.own);
   var ids = FK_RECIPES.map(function(r){ return r.id; }).concat(o.own.map(function(r){ return r.id; }));
-  if(Array.isArray(d.avoid)) o.avoid = d.avoid.slice(0,30).filter(function(a){ return a && str(a.name,80); }).map(function(a){ return {name:str(a.name,80), brands:(Array.isArray(a.brands)?a.brands:[]).slice(0,30).map(function(b){ return str(b,40); }).filter(Boolean), why:str(a.why,600), src:safeUrl(a.src)}; });
+  if(Array.isArray(d.avoid)) o.avoid = d.avoid.slice(0,30).filter(function(a){ return a && str(a.name,80); }).map(function(a){ return {name:str(a.name,80), brands:(Array.isArray(a.brands)?a.brands:[]).slice(0,30).map(function(b){ return str(b,40); }).filter(Boolean), why:str(a.why,600), src:safeUrl(a.src), cats:(Array.isArray(a.cats)?a.cats:[]).slice(0,40).map(function(c){ return str(c,30).toLowerCase(); }).filter(Boolean)}; });
   if(d.hyg && typeof d.hyg==="object") Object.keys(d.hyg).slice(0,200).forEach(function(k){ if(/^[a-z]+:\d+$/.test(k) && d.hyg[k]) o.hyg[k] = true; });
   if(Array.isArray(d.lager)) o.lager = d.lager.slice(0,30).filter(function(l){ return l && /^[a-z0-9]{3,30}$/i.test(l.id||"") && str(l.name,40); }).map(function(l){ return {id:l.id, name:str(l.name,40), where:str(l.where,80), upd:Math.round(num0(l.upd,1e13)), areas:(Array.isArray(l.areas)?l.areas:[]).slice(0,30).filter(function(a){ return a && /^[a-z0-9]{3,30}$/i.test(a.id||"") && str(a.name,40); }).map(function(a){ return {id:a.id, name:str(a.name,40)}; })}; });
   if(d.inv && typeof d.inv==="object") o.lager.forEach(function(l){ if(Array.isArray(d.inv[l.id])) o.inv[l.id] = d.inv[l.id].slice(0,400).map(sanitizeItem).filter(Boolean); });
@@ -1364,7 +1425,7 @@ function sanitize(d){
   return o;
 }
 function uid(){ return "r"+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
-var PDEF = {id:"", name:"", start:"", end:"", lager:"", area:"", utensilien:"", share:null, created:0, closed:false, persons:20, appetite:"normal", diets:{}, custom:[], plan:[], checked:[], extra:[], days:[], inUse:[]};
+var PDEF = {id:"", name:"", start:"", end:"", lager:"", area:"", utensilien:"", share:null, created:0, closed:false, persons:20, appetite:"normal", diets:{}, custom:[], plan:[], checked:[], extra:[], days:[], inUse:[], pairNo:[]};
 var RDEF = {v:2, cur:"", projects:[], own:[], avoid:[], hyg:{}, seenIntro:false, lager:[], inv:{}, aiProxy:"", adminServer:""};
 var G = JSON.parse(JSON.stringify(RDEF));  // alles (Freizeiten, Lager, eigene Rezepte)
 var S = null;                              // die gerade geöffnete Freizeit
@@ -1381,7 +1442,7 @@ function rebuildRecipes(){
 }
 function cp(){ return S || PDEF; }
 function group(){ var P = cp(); return {persons:P.persons, appetite:P.appetite, diets:P.diets, custom:P.custom}; }
-function groupFor(pi){ var g = group(); return (pi && pi.noAlt) ? {persons:g.persons, appetite:g.appetite, diets:{}, custom:[]} : g; }
+function groupFor(pi){ return FK.pairGroup(pi, S ? S.plan : [], RECIPES, group()); }
 var LS = "freizeitkueche-v1";
 var store = {mode:"local", ref:null, timer:null, busy:false, again:false};
 function saveLocal(){ try{ localStorage.setItem(LS, JSON.stringify(G)); }catch(e){} }
@@ -1520,8 +1581,8 @@ function viewGruppe(){
   h += '<div class="center"><button class="link danger" data-act="resetAll">Gruppe & Plan zurücksetzen</button></div>';
   return h;
 }
-function dishWarnCount(r, P){
-  var n = 0, g = group();
+function dishWarnCount(r, P, g){
+  var n = 0; g = g || group();
   r.ing.forEach(function(i){ if(FK.conflicts(i, g).length) n++; });
   return n;
 }
@@ -1531,11 +1592,13 @@ function viewGerichte(){
     h += '<section class="card plancard"><h2>Euer Plan</h2><div class="plan">';
     S.plan.forEach(function(p, i){
       var r = RECIPES[p.rid]; if(!r) return;
-      var w = p.noAlt ? 0 : dishWarnCount(r);
-      var chips = '<span class="chip-s">'+esc(p.persons||S.persons)+' Pers.</span>'+(p.label?'<span class="chip-s note">'+esc(p.label)+'</span>':'')+(p.noAlt?'<span class="chip-s ok">keine Alternative nötig</span>':(w?'<span class="chip-s adj">'+w+' Anpassung'+(w>1?'en':'')+'</span>':''));
+      var w = dishWarnCount(r, null, groupFor(p));
+      var mates = FK.mealOf(p, S.plan, RECIPES).slice(1).map(function(x){ return RECIPES[x.rid].name; });
+      var chips = '<span class="chip-s">'+esc(p.persons||S.persons)+' Pers.</span>'+(p.label?'<span class="chip-s note">'+esc(p.label)+'</span>':'')+(mates.length?'<span class="chip-s ok">🤝 mit '+esc(mates.join(", "))+'</span>':'')+(p.noAlt?'<span class="chip-s ok">keine Alternative nötig</span>':'')+(w?'<span class="chip-s adj">'+w+' Anpassung'+(w>1?'en':'')+'</span>':'');
       h += '<div class="pl" data-pk="plan:'+i+'"><button class="pl-main" data-act="open" data-id="'+esc(r.id)+'" data-pi="'+i+'"><span class="em">'+esc(r.e)+'</span><span class="plt"><b>'+esc(r.name)+'</b><span class="chips-s">'+chips+'</span></span><span class="pl-edit">Anpassen</span></button><button class="x" data-act="unplan" data-i="'+i+'" aria-label="'+esc(r.name)+' aus dem Plan nehmen">✕</button></div>';
     });
     h += '</div>';
+    h += pairSuggest();
     var meat = S.plan.filter(function(p){ var r = RECIPES[p.rid]; return r && r.ing.some(function(i){ return !i.opt && i.a.indexOf("fleisch")>=0; }); }).length;
     var veg = S.plan.length - meat;
     h += '<p class="eco-line">🌍 '+veg+' von '+S.plan.length+' Gerichten vegetarisch'+(meat>veg?' – ein Fleischgericht weniger spart viel CO₂.':'.')+'</p>';
@@ -1576,7 +1639,7 @@ function viewEinkauf(){
   h += '<section class="card shopbar"><div class="shophead"><div><b class="bignum">'+done+'<small> von '+total+'</small></b><span class="muted small">erledigt</span></div><button class="btn sm" data-tab="scan">'+icon("scan",18)+' Scannen</button></div><div class="prog" role="progressbar" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+pct+'%"></i></div>';
   h += '<div class="lgrow"><span>📦 Lager</span><select id="einkLager" aria-label="Lager wählen">'+lagerPickOpts(S.lager)+'</select>'+(lg?'<button class="link" data-tab="lager">ansehen</button>':'')+'</div>';
   h += '<div class="tb"><button class="btn sm'+(hideDone?' on':'')+'" data-act="hideDone" aria-pressed="'+(hideDone?'true':'false')+'">'+(hideDone?'Erledigte zeigen':'Erledigte ausblenden')+'</button><button class="btn sm" data-act="copy">Liste kopieren</button><button class="btn sm more" data-act="shopMore" aria-label="Weitere Optionen">⋯</button></div>';
-  if((G.avoid||[]).length) h += '<p class="avoidnote">🚫 Ihr meidet: '+G.avoid.map(function(a){ return esc(a.name); }).join(", ")+'</p>';
+  if((G.avoid||[]).length) h += '<p class="avoidnote">🚫 Ihr meidet: '+G.avoid.map(function(a){ return esc(a.name); }).join(", ")+'. Betroffene Artikel sind markiert – beim Einkauf auf die Marke achten oder scannen.</p>';
   h += '</section>';
   h += multiNote();
   var cur = null;
@@ -1591,7 +1654,7 @@ function viewEinkauf(){
     var ck = S.checked.indexOf(it.key)>=0;
     var ph = FK.packHint(it.n, it.q, it.u);
     var ss = inSeason(it.n);
-    h += '<div class="it'+(ck?' done':'')+'" data-act="check" data-key="'+esc(it.key)+'" data-ck="'+esc(it.key)+'" role="checkbox" aria-checked="'+(ck?'true':'false')+'" tabindex="0"><span class="cb"></span><span class="itx"><span><b>'+esc(it.n)+'</b> <span class="q">'+FK.fmt(it.q, it.u)+'</span>'+(it.opt?' <span class="tag">optional</span>':'')+(it.alt?' <span class="tag alt">Alternative</span>':'')+(ss?' <span class="tag eco">🌱 Saison</span>':'')+'</span><small>'+(ph?ph+' · ':'')+esc(it.from.join(", "))+'</small>'+lagerHint(lg, it)+'</span></div>';
+    h += '<div class="it'+(ck?' done':'')+'" data-act="check" data-key="'+esc(it.key)+'" data-ck="'+esc(it.key)+'" role="checkbox" aria-checked="'+(ck?'true':'false')+'" tabindex="0"><span class="cb"></span><span class="itx"><span><b>'+esc(it.n)+'</b> <span class="q">'+FK.fmt(it.q, it.u)+'</span>'+(it.opt?' <span class="tag">optional</span>':'')+(it.alt?' <span class="tag alt">Alternative</span>':'')+(ss?' <span class="tag eco">🌱 Saison</span>':'')+avoidTag(it.n)+'</span><small>'+(ph?ph+' · ':'')+esc(it.from.join(", "))+'</small>'+lagerHint(lg, it)+'</span></div>';
   });
   if(cur!==null) h += '</div>';
   h += '<div class="card list" data-pk="extra"><h3>✏️ Eigene Artikel</h3>';
@@ -1645,7 +1708,7 @@ function openRecipe(id, pi, tmpP){
   var h = '<div class="sh-head"><span class="em big">'+esc(r.e)+'</span><div><h2>'+esc(r.name)+'</h2><div class="muted small">'+(r.own?'Eigenes Rezept · Original für '+esc(r.base)+' Pers.':'Grundrezept für 10 Pers. · '+esc(r.meal))+'</div></div><button class="x" data-act="close" aria-label="Schließen">✕</button></div>';
   h += '<div id="peerHint" class="peerhint hidden"></div>';
   h += '<div class="pp"><span>Für</span><button class="round s" data-act="sp" data-d="-1" aria-label="Eine Person weniger für dieses Gericht">−</button><b id="spN" aria-live="polite">'+P+'</b><button class="round s" data-act="sp" data-d="1" aria-label="Eine Person mehr für dieses Gericht">+</button><span>Personen</span>'+(planItem?'<label class="fl small plab">Notiz (wann / für wen) <input id="plLabel" placeholder="z. B. Sa Mittag · für Veggies" value="'+esc(planItem.label||"")+'"></label>':'')+'</div>';
-  if(planItem) h += '<label class="switchrow"><span><b>Keine Alternative nötig</b><small>Ein anderes Gericht deckt Vegetarier, Veganer oder Allergien schon ab – z. B. Schmorbraten, wenn es extra Seitanbraten gibt.</small></span><input type="checkbox" class="switch" data-act="toggleNoAlt"'+(planItem.noAlt?' checked':'')+'></label>';
+  if(planItem) h += pairBox(planItem, openState.pi);
   if(res.warns.length){
     h += '<div class="warnbox"><b>🔁 Anpassungen für deine Gruppe</b>';
     var byDiet = {};
@@ -1665,7 +1728,7 @@ function openRecipe(id, pi, tmpP){
     var sc = FK.SC[row.ing.s];
     var sepTxt = '';
     if(row.cf.length){ sepTxt = '<div class="sep">davon normal für '+row.mainP+' Pers.: '+FK.fmt(row.qMain, row.ing.u)+' · '+row.alts.map(function(a){ return a.c.count+'× '+(a.alt?esc(a.alt.n):'ohne'); }).join(', ')+'</div>'; }
-    h += '<tr><td class="q">'+FK.fmt(row.q, row.ing.u)+'</td><td>'+esc(row.ing.n)+(row.ing.opt?' <span class="tag">optional</span>':'')+(sc.e?' <span class="sc" title="'+esc(sc.d)+'">'+sc.e+'</span>':'')+(row.cf.length?' 🔁':'')+(inSeason(row.ing.n)?' <span class="tag eco">🌱 Saison</span>':'')+sepTxt+'</td></tr>';
+    h += '<tr><td class="q">'+FK.fmt(row.q, row.ing.u)+'</td><td>'+esc(row.ing.n)+(row.ing.opt?' <span class="tag">optional</span>':'')+(sc.e?' <span class="sc" title="'+esc(sc.d)+'">'+sc.e+'</span>':'')+(row.cf.length?' 🔁':'')+(inSeason(row.ing.n)?' <span class="tag eco">🌱 Saison</span>':'')+avoidTag(row.ing.n)+sepTxt+'</td></tr>';
   });
   h += '</table>';
   h += '<details class="how"><summary>🧮 So wurde hochgerechnet</summary><ul><li><b>Hauptzutaten</b> (Nudeln, Gemüse, Käse …) 1:1 pro Person'+(cp().appetite!=="normal"?' – angepasst an „'+FK.APPETITE[cp().appetite].l+'“':'')+'.</li><li>🧂 <b>Salz, Gewürze, Knoblauch, Kräuter</b> deutlich weniger als 1:1 – in großen Töpfen schmeckt man sie stärker. Erst so würzen, dann abschmecken.</li><li>🧈 <b>Öl/Fett zum Braten</b> etwas weniger – große Pfannen und Töpfe brauchen relativ weniger.</li><li>💧 <b>Brühe/Wasser</b> etwas weniger – große Töpfe verdampfen weniger.</li><li>Stückzahlen (Zwiebeln, Dosen …) werden aufgerundet.</li></ul></details>';
@@ -1918,19 +1981,105 @@ var adminTaps = 0, adminOpen = false, projBack = "";
 function viewMehr(){
   var h = feedbackCard();
   h += '<div class="card"><h2>❓ Häufige Fragen</h2>'+FK_CONTENT.faq.map(function(f, i){ var o = String(i)===openFaq; return '<div class="faq'+(o?' open':'')+'"><button data-act="faq" data-i="'+i+'">'+esc(f[0])+'<span>'+(o?'−':'+')+'</span></button>'+(o?'<p>'+esc(f[1])+'</p>':'')+'</div>'; }).join('')+'</div>';
-  h += '<div class="card"><h2>🚫 Marken meiden</h2><p class="muted small">Ihr entscheidet selbst, welche Marken ihr nicht kaufen wollt. Der Scanner warnt dann bei diesen Marken.</p>';
+  h += '<div class="card"><h2>🚫 Marken meiden</h2><p class="muted small">Ihr entscheidet selbst, welche Marken ihr nicht kaufen wollt. Mengo markiert dann in Einkaufsliste und Rezepten die Artikel, bei denen diese Marken oft im Regal stehen, und der Scanner warnt beim Scannen.</p>';
+  if(!(G.avoid||[]).length) h += '<p class="muted">Noch keine Marken ausgewählt.</p>';
   (G.avoid||[]).forEach(function(a, i){
-    h += '<div class="av"><div><b>'+esc(a.name)+'</b><div class="small">'+esc((a.brands||[]).join(", "))+'</div>'+(a.why?'<div class="muted small">'+esc(a.why)+'</div>':'')+(safeUrl(a.src)?'<a class="small" href="'+esc(safeUrl(a.src))+'" target="_blank" rel="noopener noreferrer">Quelle</a>':'')+'</div><button class="x" data-act="delAvoid" data-i="'+i+'">✕</button></div>';
+    var cats = avoidCats(a);
+    h += '<div class="avoid-row"><div class="avoid-main"><b>'+esc(a.name)+'</b><div class="avoid-brands">'+(a.brands||[]).map(function(b){ return '<span class="chip-s">'+esc(b)+'</span>'; }).join('')+'</div>'+(cats.length?'<p class="small muted">Markiert bei: '+esc(cats.slice(0,8).join(", "))+(cats.length>8?" …":"")+'</p>':'')+(a.why||safeUrl(a.src)?'<details class="avoid-why"><summary>Warum?</summary>'+(a.why?'<p class="small">'+esc(a.why)+'</p>':'')+(safeUrl(a.src)?'<a class="small" href="'+esc(safeUrl(a.src))+'" target="_blank" rel="noopener noreferrer">Quelle ansehen</a>':'')+'</details>':'')+'</div><button class="x" data-act="delAvoid" data-i="'+i+'" aria-label="'+esc(a.name)+' entfernen">✕</button></div>';
   });
-  var presets = FK_CONTENT.brandPresets.map(function(p, i){ return G.avoid.some(function(a){return a.name===p.name;}) ? '' : '<button class="btn" data-act="preset" data-i="'+i+'">＋ '+esc(p.name)+'</button>'; }).join('');
-  if(presets) h += '<p class="small muted">Vorschläge:</p><div class="tb">'+presets+'</div>';
-  h += '<details class="how"><summary>Eigene Marke hinzufügen</summary><label class="fl">Name<input id="avN" placeholder="z. B. Firma XY"></label><label class="fl">Marken (mit Komma getrennt)<input id="avB" placeholder="Marke A, Marke B"></label><label class="fl">Grund (optional)<input id="avW"></label><label class="fl">Quelle/Link (optional)<input id="avS" placeholder="https://…"></label><button class="btn primary" data-act="addAvoid">Hinzufügen</button></details></div>';
+  var presets = FK_CONTENT.brandPresets.map(function(p, i){ return G.avoid.some(function(a){return a.name===p.name;}) ? '' : '<button class="dchip" data-act="preset" data-i="'+i+'">＋ '+esc(p.name)+'</button>'; }).join('');
+  if(presets) h += '<p class="lab">Vorschläge</p><div class="dchips">'+presets+'</div>';
+  h += '<details class="how"><summary>Eigene Marke hinzufügen</summary><label class="fl">Name<input id="avN" placeholder="z. B. Firma XY"></label><label class="fl">Marken auf der Packung <span class="muted">(mit Komma getrennt)</span><input id="avB" placeholder="Marke A, Marke B"></label><label class="fl">Bei welchen Zutaten markieren? <span class="muted">(freiwillig)</span><input id="avC" placeholder="z. B. Joghurt, Milch, Sahne"></label><label class="fl">Grund <span class="muted">(freiwillig)</span><input id="avW"></label><label class="fl">Quelle/Link <span class="muted">(freiwillig)</span><input id="avS" placeholder="https://…"></label><button class="btn primary" data-act="addAvoid">Hinzufügen</button></details></div>';
   h += '<div class="card"><h2>💾 Deine Daten</h2><p class="muted small">Deine Freizeiten liegen auf diesem Gerät. Geteilte Freizeiten liegen zusätzlich auf dem Team-Server.</p><div class="tb"><button class="btn" data-act="exportData">Sicherung kopieren</button><button class="btn" data-act="importData">Sicherung einfügen</button><button class="btn danger-o" data-act="wipe">Alles löschen</button></div></div>';
   h += '<details class="card how"><summary><b>🔒 Datenschutz</b></summary><p>Mengo speichert deine Eingaben (Gruppengröße, Anzahl der Personen mit Allergien/Essgewohnheiten, Gerichte, Listen) auf deinem Gerät. Es gibt kein Konto, kein Tracking und keine Werbung. Namen von Teilnehmenden werden nicht abgefragt – bitte auch keine eintragen.</p><p><b>Gemeinsam planen:</b> Wenn du eine Freizeit teilst oder einer beitrittst, wird sie auf dem Team-Server von Mengo (Cloudflare) gespeichert, damit alle mit der Einladung denselben Stand sehen. Den anderen wird live dein selbst gewählter Name, eine Farbe und der Bereich angezeigt, in dem du gerade bist. 180 Tage nach der letzten Änderung wird die geteilte Freizeit vom Server gelöscht.</p><p><b>Rezept per Foto/Link und Lager-Foto:</b> Der Text, das Foto oder der Link wird an den Team-Server und von dort an Anthropic (Claude) geschickt, um Zutaten bzw. Produkte zu erkennen. Bilder werden nicht gespeichert. Ist der Server nicht erreichbar, läuft die Texterkennung auf deinem Gerät (dafür werden einmalig Programmdateien von jsDelivr geladen).</p><p><b>Rückmeldungen:</b> Was du unter „Rückmeldung schreiben“ eingibst (Text, freiwillig Name und Kontakt) wird zusammen mit App-Version und Gerätetyp auf dem Team-Server gespeichert. Nur das Mengo-Team (Admin) kann es lesen. Auf deinem Gerät wird eine Kennung gespeichert, damit du die Antwort sehen kannst. Erledigte Rückmeldungen löschen wir regelmäßig; auf Wunsch auch sofort.</p><p><b>Scannen:</b> Nur die Barcode-Nummer geht an Open Food Facts (Frankreich). Die Kamera wird nur während des Scannens genutzt; es werden keine Bilder gespeichert.</p><p>Beim Laden der App und bei jeder Server-Verbindung werden technisch Verbindungsdaten (z. B. IP-Adresse) verarbeitet.</p><p>Du kannst alle Daten auf diesem Gerät unter „Alles löschen“ entfernen.</p></details>';
   h += '<details class="card how"><summary><b>ℹ️ Impressum</b></summary><p>Ehrenamtliches, nicht-kommerzielles Projekt aus der Evangelischen Jugend / dem KJR Freising.</p><p>Verantwortlich: Steve Zimmerer<br>Kontakt: '+esc(FK_CONTENT.contact)+'</p><p class="muted small">Alle Angaben ohne Gewähr. Die App ersetzt keine Hygieneschulung und keine ärztliche Beratung.</p></details>';
   if(adminOpen || adminKey()) h += '<button class="btn wide" data-tab="admin">'+icon("shield",20)+' Admin-Bereich öffnen</button>';
   h += '<button class="version" data-act="verTap">Mengo · Version '+APP_VERSION+'</button>';
   return h;
+}
+function pairBox(pi, idx){
+  var others = S.plan.map(function(p, i){ return {p:p, i:i}; }).filter(function(x){ return x.p!==pi && RECIPES[x.p.rid]; });
+  var h = '<div class="pairbox"><b>🤝 Zusammen serviert mit</b><small>Gibt es zur selben Mahlzeit ein zweites Gericht, z. B. Seitanbraten neben Schmorbraten? Dann rechnet Mengo für jede Gruppe nur das passende Gericht – Alternativen gibt es nur noch für das, was keines abdeckt.</small>';
+  if(!others.length) h += '<p class="muted small">Plane zuerst ein zweites Gericht ein.</p>';
+  else {
+    var meal = FK.mealOf(pi, S.plan, RECIPES);
+    h += '<div class="pairpick">'+others.map(function(x){ var on = meal.indexOf(x.p)>=0; return '<button class="dchip'+(on?' on':'')+'" data-act="pairSet" data-i="'+idx+'" data-j="'+x.i+'" aria-pressed="'+on+'">'+(on?'✓ ':'')+esc(RECIPES[x.p.rid].e+' '+RECIPES[x.p.rid].name)+'</button>'; }).join('')+'</div>';
+    var cov = FK.mealCover(pi, S.plan, RECIPES, group());
+    if(cov.length){
+      h += '<ul class="cover">'+cov.map(function(c){ return '<li class="'+(c.by.length?'ok':'bad')+'">'+c.d.e+' '+esc(c.d.l)+' ('+c.count+'): '+(c.by.length?'essen <b>'+esc(c.by.join(" oder "))+'</b>':'<b>passt zu keinem</b> – Alternative wird eingerechnet')+'</li>'; }).join('')+'</ul>';
+      if(meal.length===2) h += '<button class="btn sm" data-act="pairSplit" data-i="'+idx+'">Personen automatisch aufteilen</button>';
+    }
+  }
+  if(pi.noAlt) h += '<label class="switchrow"><span><b>Keine Alternative nötig</b><small>Alte Einstellung: alle Hinweise für dieses Gericht aus.</small></span><input type="checkbox" class="switch" data-act="toggleNoAlt" checked></label>';
+  return h+'</div>';
+}
+function pairSet(i, j){
+  var a = S.plan[i], b = S.plan[j]; if(!a || !b) return;
+  var meal = FK.mealOf(a, S.plan, RECIPES);
+  if(meal.indexOf(b)>=0){ // trennen
+    if(a.with===b.rid) delete a.with;
+    if(b.with===a.rid) delete b.with;
+    if(FK.mealOf(a, S.plan, RECIPES).indexOf(b)>=0){ meal.forEach(function(p){ if(p.with===b.rid || p.with===a.rid) delete p.with; }); if(b.with) delete b.with; }
+    toast("Getrennt – "+RECIPES[b.rid].name+" zählt wieder einzeln");
+  } else {
+    if(!b.with) b.with = a.rid; else a.with = b.rid;
+    delete a.noAlt; delete b.noAlt;
+    toast("Zusammen serviert mit "+RECIPES[b.rid].name);
+  }
+  save();
+}
+function pairSplit(i){
+  var a = S.plan[i]; if(!a) return;
+  var meal = FK.mealOf(a, S.plan, RECIPES); if(meal.length!==2) return;
+  var b = meal[1], ra = RECIPES[a.rid], rb = RECIPES[b.rid], g = group();
+  var forA = 0, forB = 0;
+  FK.DIETS.forEach(function(d){ var c = g.diets[d.k]||0; if(!c) return; var sa = FK.dietSafe(ra, d.k), sb = FK.dietSafe(rb, d.k); if(sa && !sb) forA += c; else if(sb && !sa) forB += c; });
+  var tot = g.persons;
+  if(forA && forB){ toast("Beide Gerichte decken verschiedene Gruppen ab – bitte von Hand einstellen"); return; }
+  if(!forA && !forB){ toast("Beide Gerichte passen für alle – nichts aufzuteilen"); return; }
+  var special = Math.min(tot-1, forA||forB);
+  if(forA){ a.persons = special; b.persons = tot-special; } else { b.persons = special; a.persons = tot-special; }
+  save();
+  toast(ra.name+": "+a.persons+" · "+rb.name+": "+b.persons+" Pers. – bitte kurz prüfen");
+}
+function pairSuggest(){
+  if(!S || S.plan.length<2) return "";
+  var g = group(); if(!(g.diets.vegetarisch||0) && !(g.diets.vegan||0)) return "";
+  var no = S.pairNo||[];
+  for(var i=0;i<S.plan.length;i++){
+    var a = S.plan[i], ra = RECIPES[a.rid]; if(!ra || a.noAlt) continue;
+    if(FK.dietSafe(ra, "vegetarisch")) continue;
+    var meal = FK.mealOf(a, S.plan, RECIPES);
+    if(meal.some(function(p){ return FK.dietSafe(RECIPES[p.rid], "vegetarisch"); })) continue;
+    for(var j=0;j<S.plan.length;j++){
+      var b = S.plan[j], rb = RECIPES[b.rid]; if(!rb || j===i || meal.indexOf(b)>=0) continue;
+      if(!FK.dietSafe(rb, "vegetarisch")) continue;
+      if(FK.mealOf(b, S.plan, RECIPES).length>1) continue;
+      var key = a.rid+"|"+b.rid; if(no.indexOf(key)>=0) continue;
+      var who = FK.dietSafe(rb, "vegan") ? "Veganer und Vegetarier" : "Vegetarier";
+      return '<div class="pairsug"><p>💡 <b>'+esc(rb.name)+'</b> passt für '+who+'. Gibt es das zur selben Mahlzeit wie <b>'+esc(ra.name)+'</b>? Dann braucht '+esc(ra.name)+' dafür keine Alternative.</p><div class="tb"><button class="btn primary sm" data-act="pairYes" data-i="'+i+'" data-j="'+j+'">Ja, zusammen servieren</button><button class="btn sm" data-act="pairNo" data-k="'+esc(key)+'">Nein</button></div></div>';
+    }
+  }
+  return "";
+}
+function avoidCats(a){
+  if(a.cats && a.cats.length) return a.cats;
+  var pr = FK_CONTENT.brandPresets.filter(function(p){ return p.name===a.name; })[0];
+  return (pr && pr.cats) || [];
+}
+var AVOID_NOT = /^(kokos|hafer|soja|mandel|reis|dinkel|erdnuss|cashew|vegan)/;
+function avoidFor(name){
+  var n = String(name||"").toLowerCase().replace(/\(.*?\)/g," ");
+  var words = n.split(/[^a-zäöüßéèâêîôû]+/).filter(Boolean);
+  return (G.avoid||[]).filter(function(a){ return avoidCats(a).some(function(c){
+    if(c.indexOf(" ")>=0) return n.indexOf(c)>=0;
+    return words.some(function(w){ if(/^(milchreis|butterschmalz|sahnesteif)/.test(w)) return false; return w.indexOf(c)===0 || (w.length>c.length && w.slice(-c.length)===c && !AVOID_NOT.test(w)); });
+  }); });
+}
+function avoidTag(name){
+  var hit = avoidFor(name); if(!hit.length) return "";
+  var b = []; hit.forEach(function(a){ (a.brands||[]).forEach(function(x){ if(!b.some(function(y){ return x.toLowerCase().indexOf(y.toLowerCase())>=0; })) b.push(x); }); });
+  return ' <span class="tag avoid" title="Ihr meidet: '+esc(hit.map(function(a){return a.name;}).join(", "))+'">🚫 nicht '+esc(b.slice(0,2).join(", "))+(b.length>2?" …":"")+'</span>';
 }
 var FB_CATS = [["fehler","Etwas geht nicht"],["idee","Idee / Wunsch"],["frage","Frage"],["lob","Lob"]];
 var FB_STAT = {neu:"Neu", arbeit:"In Arbeit", erledigt:"Erledigt"};
@@ -2019,7 +2168,7 @@ function viewAdmin(){
   if(!adminKey()){
     h += '<div class="card"><h2>Als Admin anmelden</h2><p class="muted small">Gib den Admin-Schlüssel ein, den du in Cloudflare als <b>ADMIN_KEY</b> hinterlegt hast. Er bleibt nur auf diesem Gerät gespeichert.</p>';
     if(adm.err) h += '<p class="warnline">'+esc(adm.err)+'</p>';
-    h += '<label class="fl">Admin-Schlüssel<input id="admKey" type="password" autocomplete="current-password" autocapitalize="off"></label><button class="btn primary wide" data-act="admLogin">Anmelden</button><div id="admOut" class="muted small" role="status"></div></div>';
+    h += '<label class="fl">Admin-Schlüssel<input id="admKey" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"></label><label class="chk"><input type="checkbox" id="admShow" onchange="document.getElementById(\'admKey\').type=this.checked?\'text\':\'password\'"> Schlüssel anzeigen</label><p class="muted small">Groß- und Kleinschreibung zählt. Achte darauf, dass das Handy den ersten Buchstaben nicht automatisch groß schreibt.</p><button class="btn primary wide" data-act="admLogin">Anmelden</button><div id="admOut" class="muted small" role="status"></div></div>';
     h += adminServerCard();
     return h;
   }
@@ -3204,6 +3353,10 @@ document.addEventListener("click", function(e){
     case "planFromSheet": S.plan.push({rid:openState.id}); save(); toast("In den Plan übernommen"); var oi = openState.id; openRecipe(oi, S.plan.length-1); break;
     case "newRecipe": newRecipe(); break;
     case "toggleNoAlt": readLabel(); toggleNoAlt(); break;
+    case "pairSet": readLabel(); pairSet(Number(t.getAttribute("data-i")), Number(t.getAttribute("data-j"))); openRecipe(S.plan[openState.pi].rid, openState.pi); break;
+    case "pairSplit": readLabel(); pairSplit(Number(t.getAttribute("data-i"))); openRecipe(S.plan[openState.pi].rid, openState.pi); break;
+    case "pairYes": var pyi = Number(t.getAttribute("data-i")), pyj = Number(t.getAttribute("data-j")); pairSet(pyi, pyj); pairSplit(pyi); var pym = ($("toast")||{}).textContent||""; renderKeepScroll(); if(pym) toast(pym); break;
+    case "pairNo": S.pairNo = (S.pairNo||[]).concat([t.getAttribute("data-k")]); save(); renderKeepScroll(); break;
     case "openBook": openBook(); break;
     case "bookAdd": bookAdd(t.getAttribute("data-id")); break;
     case "editOwn": newRecipe(t.getAttribute("data-id")); break;
@@ -3230,7 +3383,7 @@ document.addEventListener("click", function(e){
     case "copyMail": try{ navigator.clipboard.writeText(FK_CONTENT.contact).then(function(){ toast("E-Mail-Adresse kopiert"); }, function(){ toast(FK_CONTENT.contact); }); }catch(err){ toast(FK_CONTENT.contact); } break;
     case "preset": var pi2 = Number(t.getAttribute("data-i")); var pr = FK_CONTENT.brandPresets[pi2]; if(!G.avoid.some(function(a){return a.name===pr.name;})){ G.avoid.push(JSON.parse(JSON.stringify(pr))); save(); toast(pr.name+" hinzugefügt"); } renderKeepScroll(); break;
     case "delAvoid": G.avoid.splice(Number(t.getAttribute("data-i")),1); save(); renderKeepScroll(); break;
-    case "addAvoid": var an = $("avN").value.trim(), ab = $("avB").value.trim(); if(!an){ toast("Bitte einen Namen eingeben"); break; } G.avoid.push({name:an, brands:(ab?ab:an).split(",").map(function(x){return x.trim();}).filter(Boolean), why:$("avW").value.trim().slice(0,600), src:safeUrl($("avS").value.trim())}); save(); renderKeepScroll(); toast("Hinzugefügt"); break;
+    case "addAvoid": var an = $("avN").value.trim(), ab = $("avB").value.trim(); if(!an){ toast("Bitte einen Namen eingeben"); break; } G.avoid.push({name:an, brands:(ab?ab:an).split(",").map(function(x){return x.trim();}).filter(Boolean), why:$("avW").value.trim().slice(0,600), src:safeUrl($("avS").value.trim()), cats:($("avC").value||"").split(",").map(function(x){return x.trim().toLowerCase();}).filter(Boolean).slice(0,40)}); save(); renderKeepScroll(); toast("Hinzugefügt"); break;
     case "exportData": showBackup(); break;
     case "importData": doImport(); break;
     case "wipe": ask("Wirklich ALLE Daten in dieser App löschen (Gruppe, Plan, eigene Rezepte, Listen)?", "Alles löschen", function(){ setRoot(JSON.parse(JSON.stringify(RDEF))); tab = "home"; rebuildRecipes(); save(); render(); toast("Alle Daten gelöscht"); }); break;
@@ -3261,7 +3414,7 @@ document.addEventListener("click", function(e){
     case "helpFromProj": projBack = S ? S.id : ""; closeProj(); tab = "mehr"; render(); window.scrollTo(0,0); fbRefresh(function(){ if(tab==="mehr"){ renderKeepScroll(); fbMarkSeen(); } }); break;
     case "fbCat": fbRead(); fbDraft.cat = t.getAttribute("data-k"); fbForm(); break;
     case "fbSend": fbSend(); break;
-    case "admLogin": var ak = (($("admKey")||{}).value||"").trim(); var aot=$("admOut"); if(ak.length<8){ if(aot) aot.textContent="Der Schlüssel hat mindestens 8 Zeichen."; break; } if(aot) aot.textContent="Prüfe …"; aiCall({task:"admin_check", key:ak}).then(function(){ adminSetKey(ak); adm.err=""; adm.tickets=null; toast("Als Admin angemeldet"); render(); adminLoad(); }).catch(function(er){ var m=String(er&&er.message); var o=$("admOut"); if(o) o.textContent = m==="wrong_key"?"Schlüssel falsch.":m==="locked"?"Zu viele Fehlversuche – bis morgen gesperrt.":m==="no_admin_key"?"Auf dem Server ist noch kein ADMIN_KEY hinterlegt.":"Server nicht erreichbar."; }); break;
+    case "admLogin": var ak = (($("admKey")||{}).value||"").trim(); var aot=$("admOut"); if(!ak){ if(aot) aot.textContent="Bitte den Schlüssel eingeben."; break; } if(aot) aot.textContent="Prüfe …"; aiCall({task:"admin_check", key:ak}).then(function(){ adminSetKey(ak); adm.err=""; adm.tickets=null; toast("Als Admin angemeldet"); render(); adminLoad(); }).catch(function(er){ var m=String(er&&er.message); var o=$("admOut"); if(o) o.textContent = m==="wrong_key"?"Schlüssel stimmt nicht. Groß/klein und Leerzeichen prüfen – nach 10 Fehlversuchen ist die Anmeldung bis morgen gesperrt.":m==="locked"?"Zu viele Fehlversuche – bis morgen gesperrt.":m==="no_admin_key"?"Auf dem Server ist noch kein ADMIN_KEY hinterlegt.":"Server nicht erreichbar."; }); break;
     case "admLogout": ask("Admin auf diesem Gerät abmelden?", "Abmelden", function(){ adminSetKey(""); adm = {tickets:null, stats:null, filter:"offen", err:"", open:""}; adminOpen=false; tab="mehr"; render(); }); break;
     case "admFilter": adm.filter = t.getAttribute("data-k"); renderKeepScroll(); break;
     case "admReload": adm.tickets = null; renderKeepScroll(); adminLoad(); break;

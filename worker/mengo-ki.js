@@ -438,9 +438,10 @@ function sameKey(a, b) {
   return d === 0;
 }
 async function handleAdmin(env, body, ip) {
-  if (!env.ADMIN_KEY || String(env.ADMIN_KEY).length < 8) return json({ error: "no_admin_key", hint: "ADMIN_KEY als Secret setzen (mind. 8 Zeichen)" }, 500);
+  const AK = String(env.ADMIN_KEY || "").trim();
+  if (!AK) return json({ error: "no_admin_key", hint: "ADMIN_KEY als Secret setzen" }, 500);
   if (!(await ticketOp(env, { op: "t_failcheck", ip })).ok) return json({ error: "locked", hint: "Zu viele Fehlversuche – morgen wieder" }, 429);
-  if (!sameKey(body.key, env.ADMIN_KEY)) { await ticketOp(env, { op: "t_fail", ip }); return json({ error: "wrong_key" }, 403); }
+  if (!sameKey(String(body.key || "").trim(), AK)) { await ticketOp(env, { op: "t_fail", ip }); return json({ error: "wrong_key" }, 403); }
   const a = body.task;
   if (a === "admin_check") return json({ ok: true });
   if (a === "admin_tickets") return json(await ticketOp(env, { op: "t_list" }));
@@ -484,7 +485,7 @@ export default {
       return roomStub(env, code).fetch(request);
     }
 
-    if (request.method === "GET") return json({ ok: true, service: "mengo-ki", v: 3, live: !!env.ROOMS, feedback: !!env.ROOMS, admin: !!env.ADMIN_KEY }, 200, ch);
+    if (request.method === "GET") return json({ ok: true, service: "mengo-ki", v: 3, live: !!env.ROOMS, feedback: !!env.ROOMS, admin: !!String(env.ADMIN_KEY || "").trim(), adminLen: String(env.ADMIN_KEY || "").trim().length >= 8 ? "ok" : "kurz" }, 200, ch);
     if (request.method !== "POST") return json({ error: "method" }, 405, ch);
 
     let body;
