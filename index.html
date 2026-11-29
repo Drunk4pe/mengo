@@ -642,7 +642,13 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
 .shiftchips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
 .shiftchips .dchip{display:flex;flex-direction:column;align-items:center;padding:10px 4px;font-size:15px;font-weight:650}
 .shiftchips small{font-weight:400;color:var(--muted);font-size:12px}
-.shiftnote{background:var(--mango2);border:1px solid #f3d48a;border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:14.5px}</style>
+.shiftnote{background:var(--mango2);border:1px solid #f3d48a;border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:14.5px}
+.notifask{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid var(--acc);border-radius:var(--r);padding:10px 12px;margin-bottom:10px}
+.na-ic{font-size:24px}
+.notifask b{display:block;font-size:15px}
+.notifask small{display:block;color:var(--muted);font-size:12.5px;line-height:1.3}
+.na-b{display:flex;flex-direction:column;align-items:center;gap:2px;margin-left:auto}
+.na-b .link{font-size:12.5px}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -1401,7 +1407,7 @@ var SLOT_KEYS = ["fr","mi","ka","ab"];
 var SLOT_BY = {}; SLOTS.forEach(function(x){ SLOT_BY[x.k] = x; });
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "1.8";
+var APP_VERSION = "1.9";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -1630,7 +1636,7 @@ function stepsOld(active){
   return '<div class="steps">'+s.map(function(x){ return '<button class="st'+(x[0]===active?' on':'')+'" data-tab="'+x[0]+'"><b>'+x[1]+'</b>'+x[2]+(x[0]==="gerichte"&&S.plan.length?' ('+S.plan.length+')':'')+'</button>'; }).join('<i></i>')+'</div>';
 }
 function viewGruppe(){
-  var h = '';
+  var h = notifAsk();
   if(!G.seenIntro) h += '<p class="hint">Trag ein, wie viele ihr seid und wer was nicht isst – Mengo rechnet alle Mengen für eure Gruppe hoch. <button class="link" data-act="hideIntro">Ok</button></p>';
   h += '<section class="card" data-pk="persons"><h2>Wie viele essen mit?</h2><div class="big-step"><button class="round" data-act="pers" data-d="-1" aria-label="Eine Person weniger">−</button><input id="persons" type="number" inputmode="numeric" min="1" max="500" value="'+S.persons+'" aria-label="Personen"><button class="round" data-act="pers" data-d="1" aria-label="Eine Person mehr">+</button></div>';
   h += '<p class="lab">Wie hungrig?</p><div class="seg">';
@@ -1658,7 +1664,7 @@ function dishWarnCount(r, P, g){
   return n;
 }
 function viewGerichte(){
-  var h = shiftNotes()+tabHint("gerichte");
+  var h = notifAsk()+shiftNotes()+tabHint("gerichte");
   h += essensplanHtml();
   h += '<div class="rowhead"><h2>Gerichte aussuchen</h2></div>';
   h += '<div class="booktile-row"><button class="booktile" data-act="openBook">'+icon("book",26)+'<span><b>Team-Kochbuch</b><small>Rezepte vom ganzen Team stöbern</small></span></button><button class="btn" data-act="newRecipe">＋ Eigenes Rezept</button></div>';
@@ -1677,7 +1683,7 @@ function viewGerichte(){
 }
 var hideDone = false;
 function viewEinkauf(){
-  var h = steps("einkauf")+tabHint("einkauf");
+  var h = notifAsk()+steps("einkauf")+tabHint("einkauf");
   if(!S.plan.length){
     return h+'<div class="empty"><p>Noch keine Gerichte im Plan – dann gibt es auch nichts einzukaufen.</p><button class="btn primary wide" data-tab="gerichte">Gerichte aussuchen</button></div>';
   }
@@ -2331,6 +2337,13 @@ function handleOpenLink(){
     if(rc){ history.replaceState(null, "", location.pathname); var rp = G.projects.filter(function(p){ return p.share && p.share.code===rc; })[0]; if(rp) openProj(rp.id); return; }
     var id = q.get("open"); if(!id) return; history.replaceState(null, "", location.pathname); if(G.projects.some(function(p){ return p.id===id; })) openProj(id); }catch(e){}
 }
+function notifAsk(){
+  if(!S || !("Notification" in window) || Notification.permission!=="default") return "";
+  if(!(S.share || S.start)) return "";
+  var until = 0; try{ until = Number(localStorage.getItem("fk-notif-later")||0); }catch(e){}
+  if(Date.now()<until) return "";
+  return '<div class="notifask"><span class="na-ic">🔔</span><div><b>Erinnerungen aufs Handy?</b><small>Dann weißt du, wenn deine Aufgabe startet oder das Essen verschoben wird.</small></div><div class="na-b"><button class="btn primary sm" data-act="notifYes">Erlauben</button><button class="link" data-act="notifLater">Später</button></div></div>';
+}
 function shiftSheet(di, k){
   var d = S.days[di], t = slotTime(d, k);
   var h = sheetHead(SLOT_BY[k].l+' verschieben');
@@ -2825,7 +2838,7 @@ function roleInput(di, f, label, val, max, wide){
   return '<label class="fl small drolebox'+(wide?' wide':'')+'">'+label+'<input class="drole" data-di="'+di+'" data-f="'+f+'" value="'+esc(val||"")+'" maxlength="'+max+'" placeholder="Name(n)"></label>';
 }
 function viewZeitplan(){
-  var h = shiftNotes()+tabHint("zeitplan");
+  var h = notifAsk()+shiftNotes()+tabHint("zeitplan");
   h += '<div class="card"><div class="zhead"><h2>🗓️ Zeitplan</h2></div>';
   h += '<div class="tb"><button class="btn" data-act="dayAdd">＋ Tag</button>'+""+(S.days.length?'<button class="btn" data-act="dayCopy">📋 Kopieren</button><button class="btn" data-act="printAll">🖨️ Drucken</button>':'')+'</div>'+(S.days.length?'<details class="how"><summary>🧰 Utensilien / Mitbringen'+(S.utensilien?': '+esc(S.utensilien.slice(0,40))+(S.utensilien.length>40?' …':''):'')+'</summary><textarea id="zUtensil" rows="2" maxlength="400" placeholder="z. B. Pizzaofen (Steve), Mixer, Warmhaltebehälter …" aria-label="Utensilien">'+esc(S.utensilien||"")+'</textarea></details>':'')+'</div>';
   if(!S.days.length) return h+'<section class="card setup"><h2>Tage anlegen</h2>'+(S.start&&S.end?'<button class="btn primary wide" data-act="mkDays">Tage anlegen: '+esc(dayLabel(S.start))+' bis '+esc(dayLabel(S.end))+'</button>':daysChooser())+'</section>';
@@ -3995,6 +4008,8 @@ document.addEventListener("click", function(e){
     case "zDone": var zd2 = S.days[Number(t.getAttribute("data-di"))], zid2 = t.getAttribute("data-id");
       if(zid2.indexOf("pm:")===0 || zid2.indexOf("pc:")===0){ zd2.md = zd2.md||[]; var mdi = zd2.md.indexOf(zid2); if(mdi>=0) zd2.md.splice(mdi,1); else zd2.md.push(zid2); save(); renderKeepScroll(); break; }
       zd2.items.forEach(function(x){ if(x.id===zid2){ x.done = !x.done; if(x.done && myName()) x.by = myName(); else delete x.by; } }); save(); renderKeepScroll(); pushSync(); break;
+    case "notifYes": notifyPermission(function(ok){ renderKeepScroll(); toast(ok ? "🔔 Erinnerungen sind an" : "Benachrichtigungen sind blockiert – in den Handy-Einstellungen bei Mengo erlauben"); pushSync(); }); break;
+    case "notifLater": try{ localStorage.setItem("fk-notif-later", String(Date.now()+3*864e5)); }catch(err){} renderKeepScroll(); break;
     case "shiftOpen": shiftSheet(Number(t.getAttribute("data-di")), t.getAttribute("data-k")); break;
     case "shiftGo": shiftGo(Number(t.getAttribute("data-di")), t.getAttribute("data-k"), Number(t.getAttribute("data-m"))); break;
     case "bell": bellToggle(Number(t.getAttribute("data-di")), t.getAttribute("data-id")); break;
