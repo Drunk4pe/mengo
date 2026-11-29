@@ -1274,7 +1274,7 @@ var $ = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
 function safeUrl(u){ try{ var x = new URL(String(u||"")); return /^https?:$/.test(x.protocol) ? x.href : ""; }catch(e){ return ""; } }
 var APP_VERSION = "1.1";
-var SERVER_DEFAULT = "";
+var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
 function aiOn(){ return !!serverUrl(); }
