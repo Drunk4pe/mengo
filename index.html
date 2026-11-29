@@ -626,7 +626,16 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
 .whobox{margin:10px 0}
 .whorow{display:flex;gap:8px;align-items:center}
 .whorow input{flex:1}
-.zwho{white-space:nowrap}</style>
+.zwho{white-space:nowrap}
+.ztabs .today{border-color:var(--red)}
+.ztabs .today:not(.on){color:var(--red)}
+.nowline{position:relative;height:0;border-top:2px solid var(--red);margin:8px 0 8px 6px}
+.nowline::before{content:"";position:absolute;left:-6px;top:-6px;width:10px;height:10px;border-radius:50%;background:var(--red)}
+.nowline span{position:absolute;right:0;top:-10px;background:var(--red);color:#fff;font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px}
+.zi.running{background:#fff4f4;box-shadow:inset 3px 0 0 var(--red)}
+.bell{flex:none;width:36px;height:36px;border:0;background:none;font-size:17px;cursor:pointer;border-radius:50%;opacity:.45;filter:grayscale(1)}
+.bell.on{opacity:1;filter:none;background:var(--mango2)}
+.zby{color:var(--acc)}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -1384,7 +1393,7 @@ var SLOTS = [{k:"fr",l:"Frühstück",e:"🌅",t:"08:00"},{k:"mi",l:"Mittagessen"
 var SLOT_KEYS = ["fr","mi","ka","ab"];
 var SLOT_BY = {}; SLOTS.forEach(function(x){ SLOT_BY[x.k] = x; });
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "1.5";
+var APP_VERSION = "1.6";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -1431,7 +1440,7 @@ function sanitizeProject(d, ids){
   if(Array.isArray(d.plan)) o.plan = d.plan.slice(0,60).filter(function(p){ return p && ids.indexOf(p.rid)>=0; }).map(function(p){ var q = {rid:p.rid}; if(p.persons) q.persons = Math.max(1, Math.round(num0(p.persons,500))); if(p.label) q.label = str(p.label,40); if(p.noAlt) q.noAlt = true; if(p.with && ids.indexOf(p.with)>=0 && p.with!==p.rid) q.with = p.with; if(p.who) q.who = str(p.who,30); if(/^[a-z0-9]{3,30}$/i.test(p.day||"") && SLOT_KEYS.indexOf(p.slot)>=0){ q.day = p.day; q.slot = p.slot; } return q; });
   if(Array.isArray(d.checked)) o.checked = d.checked.slice(0,500).map(function(x){ return str(x,120); });
   if(Array.isArray(d.extra)) o.extra = d.extra.slice(0,100).filter(function(e){ return e && str(e.n,80); }).map(function(e){ return {n:str(e.n,80), q:str(e.q,30), done:!!e.done}; });
-  if(Array.isArray(d.days)) o.days = d.days.slice(0,14).filter(function(x){ return x && /^[a-z0-9]{3,30}$/i.test(x.id||""); }).map(function(x){ return {id:x.id, name:str(x.name,30)||"Tag", date:(/^\d{4}-\d{2}-\d{2}$/.test(x.date||"")?x.date:""), slots:(Array.isArray(x.slots)?x.slots.filter(function(k){ return SLOT_KEYS.indexOf(k)>=0; }):null), mt:cleanMt(x.mt), md:(Array.isArray(x.md)?x.md.slice(0,40).map(function(v){ return str(v,80); }):[]), tl:str(x.tl,40), kl:str(x.kl,40), schlaf:str(x.schlaf,60), einkauf:str(x.einkauf,60), ts:str(x.ts,120), items:(Array.isArray(x.items)?x.items:[]).slice(0,60).filter(function(it){ return it && /^[a-z0-9]{3,30}$/i.test(it.id||""); }).map(function(it){ return {id:it.id, t:/^\d{2}:\d{2}$/.test(it.t||"")?it.t:"", k:it.k==="meal"?"meal":"task", text:str(it.text,80), rid:(ids.indexOf(it.rid)>=0?it.rid:""), who:str(it.who,30), done:!!it.done}; })}; });
+  if(Array.isArray(d.days)) o.days = d.days.slice(0,14).filter(function(x){ return x && /^[a-z0-9]{3,30}$/i.test(x.id||""); }).map(function(x){ return {id:x.id, name:str(x.name,30)||"Tag", date:(/^\d{4}-\d{2}-\d{2}$/.test(x.date||"")?x.date:""), slots:(Array.isArray(x.slots)?x.slots.filter(function(k){ return SLOT_KEYS.indexOf(k)>=0; }):null), mt:cleanMt(x.mt), md:(Array.isArray(x.md)?x.md.slice(0,40).map(function(v){ return str(v,80); }):[]), tl:str(x.tl,40), kl:str(x.kl,40), schlaf:str(x.schlaf,60), einkauf:str(x.einkauf,60), ts:str(x.ts,120), items:(Array.isArray(x.items)?x.items:[]).slice(0,60).filter(function(it){ return it && /^[a-z0-9]{3,30}$/i.test(it.id||""); }).map(function(it){ return {id:it.id, t:/^\d{2}:\d{2}$/.test(it.t||"")?it.t:"", k:it.k==="meal"?"meal":"task", text:str(it.text,80), rid:(ids.indexOf(it.rid)>=0?it.rid:""), who:str(it.who,30), by:str(it.by,30), done:!!it.done}; })}; });
   o.mv = d.mv===2 ? 2 : 0;
   if(Array.isArray(d.pairNo)) o.pairNo = d.pairNo.slice(0,60).map(function(x){ return str(x,80); }).filter(Boolean);
   if(Array.isArray(d.inUse)) o.inUse = d.inUse.slice(0,300).map(function(x){ return str(x,30); }).filter(Boolean);
@@ -2029,7 +2038,7 @@ function viewMehr(){
   if(presets) h += '<p class="lab">Vorschläge</p><div class="dchips">'+presets+'</div>';
   h += '<details class="how"><summary>Eigene Marke hinzufügen</summary><label class="fl">Name<input id="avN" placeholder="z. B. Firma XY"></label><label class="fl">Marken auf der Packung <span class="muted">(mit Komma getrennt)</span><input id="avB" placeholder="Marke A, Marke B"></label><label class="fl">Bei welchen Zutaten markieren? <span class="muted">(freiwillig)</span><input id="avC" placeholder="z. B. Joghurt, Milch, Sahne"></label><label class="fl">Grund <span class="muted">(freiwillig)</span><input id="avW"></label><label class="fl">Quelle/Link <span class="muted">(freiwillig)</span><input id="avS" placeholder="https://…"></label><button class="btn primary" data-act="addAvoid">Hinzufügen</button></details></div>';
   h += '<div class="card"><h2>💾 Deine Daten</h2><p class="muted small">Deine Freizeiten liegen auf diesem Gerät. Geteilte Freizeiten liegen zusätzlich auf dem Team-Server.</p><div class="tb"><button class="btn" data-act="exportData">Sicherung kopieren</button><button class="btn" data-act="importData">Sicherung einfügen</button><button class="btn danger-o" data-act="wipe">Alles löschen</button></div></div>';
-  h += '<details class="card how"><summary><b>🔒 Datenschutz</b></summary><p>Mengo speichert deine Eingaben (Gruppengröße, Anzahl der Personen mit Allergien/Essgewohnheiten, Gerichte, Listen) auf deinem Gerät. Es gibt kein Konto, kein Tracking und keine Werbung. Namen von Teilnehmenden werden nicht abgefragt – bitte auch keine eintragen.</p><p><b>Gemeinsam planen:</b> Wenn du eine Freizeit teilst oder einer beitrittst, wird sie auf dem Team-Server von Mengo (Cloudflare) gespeichert, damit alle mit der Einladung denselben Stand sehen. Den anderen wird live dein selbst gewählter Name, eine Farbe und der Bereich angezeigt, in dem du gerade bist. 180 Tage nach der letzten Änderung wird die geteilte Freizeit vom Server gelöscht.</p><p><b>Rezept per Foto/Link und Lager-Foto:</b> Der Text, das Foto oder der Link wird an den Team-Server und von dort an Anthropic (Claude) geschickt, um Zutaten bzw. Produkte zu erkennen. Bilder werden nicht gespeichert. Ist der Server nicht erreichbar, läuft die Texterkennung auf deinem Gerät (dafür werden einmalig Programmdateien von jsDelivr geladen).</p><p><b>Rückmeldungen:</b> Was du unter „Rückmeldung schreiben“ eingibst (Text, freiwillig Name und Kontakt) wird zusammen mit App-Version und Gerätetyp auf dem Team-Server gespeichert. Nur das Mengo-Team (Admin) kann es lesen. Auf deinem Gerät wird eine Kennung gespeichert, damit du die Antwort sehen kannst. Erledigte Rückmeldungen löschen wir regelmäßig; auf Wunsch auch sofort.</p><p><b>Scannen:</b> Nur die Barcode-Nummer geht an Open Food Facts (Frankreich). Die Kamera wird nur während des Scannens genutzt; es werden keine Bilder gespeichert.</p><p>Beim Laden der App und bei jeder Server-Verbindung werden technisch Verbindungsdaten (z. B. IP-Adresse) verarbeitet.</p><p>Du kannst alle Daten auf diesem Gerät unter „Alles löschen“ entfernen.</p></details>';
+  h += '<details class="card how"><summary><b>🔒 Datenschutz</b></summary><p>Mengo speichert deine Eingaben (Gruppengröße, Anzahl der Personen mit Allergien/Essgewohnheiten, Gerichte, Listen) auf deinem Gerät. Es gibt kein Konto, kein Tracking und keine Werbung. Namen von Teilnehmenden werden nicht abgefragt – bitte auch keine eintragen.</p><p><b>Gemeinsam planen:</b> Wenn du eine Freizeit teilst oder einer beitrittst, wird sie auf dem Team-Server von Mengo (Cloudflare) gespeichert, damit alle mit der Einladung denselben Stand sehen. Den anderen wird live dein selbst gewählter Name, eine Farbe und der Bereich angezeigt, in dem du gerade bist. 180 Tage nach der letzten Änderung wird die geteilte Freizeit vom Server gelöscht.</p><p><b>Rezept per Foto/Link und Lager-Foto:</b> Der Text, das Foto oder der Link wird an den Team-Server und von dort an Anthropic (Claude) geschickt, um Zutaten bzw. Produkte zu erkennen. Bilder werden nicht gespeichert. Ist der Server nicht erreichbar, läuft die Texterkennung auf deinem Gerät (dafür werden einmalig Programmdateien von jsDelivr geladen).</p><p><b>Erinnerungen:</b> Wenn du bei einer Aufgabe die Glocke antippst, speichert der Team-Server die Uhrzeit, den Aufgabentext und eine technische Adresse deines Handys für Benachrichtigungen (vom Browser-Hersteller vergeben, ohne Namen). Nach der Freizeit werden sie automatisch gelöscht.</p><p><b>Rückmeldungen:</b> Was du unter „Rückmeldung schreiben“ eingibst (Text, freiwillig Name und Kontakt) wird zusammen mit App-Version und Gerätetyp auf dem Team-Server gespeichert. Nur das Mengo-Team (Admin) kann es lesen. Auf deinem Gerät wird eine Kennung gespeichert, damit du die Antwort sehen kannst. Erledigte Rückmeldungen löschen wir regelmäßig; auf Wunsch auch sofort.</p><p><b>Scannen:</b> Nur die Barcode-Nummer geht an Open Food Facts (Frankreich). Die Kamera wird nur während des Scannens genutzt; es werden keine Bilder gespeichert.</p><p>Beim Laden der App und bei jeder Server-Verbindung werden technisch Verbindungsdaten (z. B. IP-Adresse) verarbeitet.</p><p>Du kannst alle Daten auf diesem Gerät unter „Alles löschen“ entfernen.</p></details>';
   h += '<details class="card how"><summary><b>ℹ️ Impressum</b></summary><p>Ehrenamtliches, nicht-kommerzielles Projekt aus der Evangelischen Jugend / dem KJR Freising.</p><p>Verantwortlich: Steve Zimmerer<br>Kontakt: '+esc(FK_CONTENT.contact)+'</p><p class="muted small">Alle Angaben ohne Gewähr. Die App ersetzt keine Hygieneschulung und keine ärztliche Beratung.</p></details>';
   if(adminOpen || adminKey()) h += '<button class="btn wide" data-tab="admin">'+icon("shield",20)+' Admin-Bereich öffnen</button>';
   h += '<button class="version" data-act="verTap">Mengo · Version '+APP_VERSION+'</button>';
@@ -2199,6 +2208,103 @@ function daySave(di){
   S.plan.forEach(function(p){ if(p.day===d.id && d.slots.indexOf(p.slot)<0){ delete p.day; delete p.slot; } });
   save(); closeSheet(); renderKeepScroll(); toast("Gespeichert");
 }
+function isoAdd(iso, n){ var d = new Date(iso+"T12:00:00"); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); }
+function todayIso(){ var d = new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function dayDate(d, di, P){ P = P || S; return d.date || (P && P.start ? isoAdd(P.start, di) : ""); }
+function todayIdx(P){ P = P || S; if(!P || !P.days) return -1; var t = todayIso(); for(var i=0;i<P.days.length;i++){ if(dayDate(P.days[i], i, P)===t) return i; } return -1; }
+function nowHM(){ var d = new Date(); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+var nowScroll = false;
+function nowLine(t){ return '<div class="nowline" id="nowLine" role="note"><span>Jetzt '+esc(t)+'</span></div>'; }
+setInterval(function(){
+  if(!S || tab!=="zeitplan" || todayIdx()<0) return;
+  if($("sheet") && $("sheet").classList.contains("open")) return;
+  var a = document.activeElement; if(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
+  renderKeepScroll();
+}, 60000);
+function bellKey(P, d, id){ return P.id+"|"+d.id+"|"+id; }
+function bells(){ try{ var b = JSON.parse(localStorage.getItem("fk-bells")||"{}"); return {on:b.on||[], off:b.off||[]}; }catch(e){ return {on:[], off:[]}; } }
+function bellsSave(b){ try{ localStorage.setItem("fk-bells", JSON.stringify({on:b.on.slice(-400), off:b.off.slice(-400)})); }catch(e){} }
+function sameName(a, b){ a = String(a||"").trim().toLowerCase(); b = String(b||"").trim().toLowerCase(); if(!a || !b) return false; return a===b || a.split(/[\s,&+\/]+/).indexOf(b)>=0; }
+function itemWho(it){ return it.virtual ? (it.pi && it.pi.who) || "" : it.who || ""; }
+function bellOn(P, d, it){
+  if(it.empty) return false;
+  var k = bellKey(P, d, it.id), b = bells();
+  if(b.on.indexOf(k)>=0) return true;
+  if(b.off.indexOf(k)>=0) return false;
+  return sameName(itemWho(it), myName());
+}
+function bellToggle(di, id){
+  var d = S.days[di]; var it = sortedItems(d).filter(function(x){ return x.id===id; })[0]; if(!it) return;
+  var k = bellKey(S, d, id), b = bells(), on = bellOn(S, d, it);
+  b.on = b.on.filter(function(x){ return x!==k; }); b.off = b.off.filter(function(x){ return x!==k; });
+  if(on) b.off.push(k); else b.on.push(k);
+  bellsSave(b);
+  if(!on){
+    notifyPermission(function(ok){
+      if(!ok) toast("Benachrichtigungen sind auf diesem Gerät aus – in den Handy-Einstellungen für Mengo erlauben.");
+      else toast(dayDate(d, di) ? "🔔 Du wirst erinnert, wenn es losgeht" : "🔔 Gemerkt – Erinnerung kommt, sobald die Freizeit ein Datum hat");
+      pushSync();
+    });
+  } else { toast("🔕 Keine Erinnerung"); pushSync(); }
+  renderKeepScroll();
+}
+function notifyPermission(cb){
+  if(!("Notification" in window)){ cb(false); return; }
+  if(Notification.permission==="granted"){ cb(true); return; }
+  if(Notification.permission==="denied"){ cb(false); return; }
+  try{ var r = Notification.requestPermission(function(p){ cb(p==="granted"); }); if(r && r.then) r.then(function(p){ cb(p==="granted"); }); }catch(e){ cb(false); }
+}
+function reminderList(){
+  var out = [], keep = S, now = Date.now();
+  (G.projects||[]).forEach(function(P){
+    S = P;
+    try{
+      P.days.forEach(function(d, di){
+        var iso = dayDate(d, di, P); if(!iso) return;
+        sortedItems(d).forEach(function(it){
+          if(it.done || !it.t || !bellOn(P, d, it)) return;
+          var t = it.t, title, body = P.name+" · "+d.name;
+          if(it.virtual){
+            var r = RECIPES[it.rid]; if(!r) return;
+            var pl = prepLines(it.rid, it.t).filter(function(x){ return /^\d{2}:\d{2}$/.test(x.t); }).sort(function(a,b){ return a.t.localeCompare(b.t); })[0];
+            if(pl){ t = pl.t; title = "🍳 "+t+" "+r.name+": "+pl.x; }
+            else { var m = Number(it.t.slice(0,2))*60+Number(it.t.slice(3))-45; if(m<0) m = 0; t = String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"); title = "🍳 "+r.name+" – in 45 Min. ist "+SLOT_BY[it.slot].l; }
+          } else title = "⏰ "+it.t+" "+it.text;
+          var at = new Date(iso+"T"+t+":00").getTime();
+          if(at>now-60000) out.push({at:at, title:title.slice(0,90), body:body.slice(0,140), tag:bellKey(P, d, it.id).slice(0,80), url:"./?open="+P.id});
+        });
+      });
+    }catch(e){}
+  });
+  S = keep;
+  return out.sort(function(a,b){ return a.at-b.at; }).slice(0,300);
+}
+var pushTimer = null, localTimers = [];
+function pushSync(){ clearTimeout(pushTimer); pushTimer = setTimeout(pushSyncNow, 800); }
+function pushSyncNow(){
+  var list = reminderList();
+  localTimers.forEach(clearTimeout); localTimers = [];
+  list.filter(function(x){ return x.at-Date.now() < 12*3600000; }).forEach(function(x){
+    localTimers.push(setTimeout(function(){ if(!pushOk){ toast(x.title); try{ navigator.serviceWorker.ready.then(function(r){ r.showNotification(x.title, {body:x.body, tag:x.tag, icon:"./icon-192.png", data:{url:x.url}}); }); }catch(e){} } }, Math.max(0, x.at-Date.now())));
+  });
+  if(!aiOn() || !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window) || Notification.permission!=="granted") return;
+  var server = serverUrl();
+  navigator.serviceWorker.ready.then(function(reg){
+    try{ caches.open("fk-meta").then(function(c){ c.put("/__server", new Response(server)); }); }catch(e){}
+    return reg.pushManager.getSubscription().then(function(sub){
+      if(sub) return sub;
+      return aiCall({task:"push_key"}).then(function(r){ return reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64uBytes(r.key)}); });
+    });
+  }).then(function(sub){
+    return aiCall({task:"push_sync", sub:sub.toJSON(), items:list});
+  }).then(function(){ pushOk = true; }).catch(function(){ pushOk = false; });
+}
+var pushOk = false;
+function b64uBytes(s){ s = s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s += "="; var b = atob(s), a = new Uint8Array(b.length); for(var i=0;i<b.length;i++) a[i] = b.charCodeAt(i); return a; }
+try{ navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", function(e){ if(e.data && e.data.t==="openUrl"){ var m = /[?&]open=([a-z0-9]+)/i.exec(e.data.url); if(m && G.projects.some(function(p){ return p.id===m[1]; })) openProj(m[1]); } }); }catch(e){}
+function handleOpenLink(){
+  try{ var q = new URLSearchParams(location.search), id = q.get("open"); if(!id) return; history.replaceState(null, "", location.pathname); if(G.projects.some(function(p){ return p.id===id; })) openProj(id); }catch(e){}
+}
 function zEdit(di, id){
   var d = S.days[di]; if(!d) return;
   var h;
@@ -2210,7 +2316,7 @@ function zEdit(di, id){
   } else {
     var it = d.items.filter(function(x){ return x.id===id; })[0]; if(!it) return;
     h = sheetHead("Aufgabe ändern");
-    h += '<label class="fl">Uhrzeit<input id="zeT" type="time" value="'+esc(it.t||"")+'"></label><label class="fl">Was?<input id="zeX" maxlength="80" value="'+esc(it.text)+'"></label><label class="fl">Wer? <span class="muted">(freiwillig)</span><input id="zeW" maxlength="30" value="'+esc(it.who||"")+'"></label>';
+    h += '<label class="fl">Uhrzeit<input id="zeT" type="time" value="'+esc(it.t||"")+'"></label><label class="fl">Was?<input id="zeX" maxlength="80" value="'+esc(it.text)+'"></label><label class="fl">Wer? <span class="muted">(freiwillig)</span><input id="zeW" maxlength="30" value="'+esc(it.who||"")+'" list="whoList"></label><datalist id="whoList">'+whoNames().map(function(n){ return '<option value="'+esc(n)+'">'; }).join('')+'</datalist>'+(myName()&&!sameName(it.who, myName())?'<button class="btn wide" data-act="zTake" data-di="'+di+'" data-id="'+esc(id)+'">🙋 Ich übernehme das</button>':'');
     h += '<div class="sh-foot"><button class="btn danger-o" data-act="zDel" data-di="'+di+'" data-id="'+esc(id)+'">Löschen</button><button class="btn primary" data-act="zeSave" data-di="'+di+'" data-id="'+esc(id)+'">Speichern</button></div>';
   }
   showSheet(h);
@@ -2226,7 +2332,7 @@ function zeSave(di, id){
     var x = (($("zeX")||{}).value||"").trim(); if(!x){ toast("Bitte eintragen, was zu tun ist"); return; }
     it.t = /^\d{2}:\d{2}$/.test(t) ? t : ""; it.text = x.slice(0,80); it.who = (($("zeW")||{}).value||"").trim().slice(0,30);
   }
-  save(); closeSheet(); renderKeepScroll(); toast("Geändert");
+  save(); closeSheet(); renderKeepScroll(); toast("Geändert"); pushSync();
 }
 var TAB_HINTS = {
   gerichte:"Hier legst du fest, was es wann gibt: erst die Tage anlegen, dann bei jeder Mahlzeit auf „＋ Gericht wählen“. Die Mengen rechnet Mengo selbst.",
@@ -2657,21 +2763,25 @@ function viewZeitplan(){
   h += '<div class="card"><div class="zhead"><h2>🗓️ Zeitplan</h2></div>';
   h += '<div class="tb"><button class="btn" data-act="dayAdd">＋ Tag</button>'+""+(S.days.length?'<button class="btn" data-act="dayCopy">📋 Kopieren</button><button class="btn" data-act="printAll">🖨️ Drucken</button>':'')+'</div>'+(S.days.length?'<details class="how"><summary>🧰 Utensilien / Mitbringen'+(S.utensilien?': '+esc(S.utensilien.slice(0,40))+(S.utensilien.length>40?' …':''):'')+'</summary><textarea id="zUtensil" rows="2" maxlength="400" placeholder="z. B. Pizzaofen (Steve), Mixer, Warmhaltebehälter …" aria-label="Utensilien">'+esc(S.utensilien||"")+'</textarea></details>':'')+'</div>';
   if(!S.days.length) return h+'<section class="card setup"><h2>Tage anlegen</h2>'+(S.start&&S.end?'<button class="btn primary wide" data-act="mkDays">Tage anlegen: '+esc(dayLabel(S.start))+' bis '+esc(dayLabel(S.end))+'</button>':daysChooser())+'</section>';
+  if(zDay<0 && todayIdx()>=0) zDay = todayIdx();
   if(zDay<0){ var wd = ["sonntag","montag","dienstag","mittwoch","donnerstag","freitag","samstag"][new Date().getDay()]; zDay = 0; S.days.forEach(function(d, i){ if(d.name.toLowerCase().indexOf(wd)===0 || d.name.toLowerCase()===wd.slice(0,2)) zDay = i; }); }
   if(zDay>=S.days.length) zDay = 0;
-  h += '<div class="ztabs">'+S.days.map(function(d, i){ return '<button class="'+(i===zDay?'on':'')+'" data-act="zDay" data-di="'+i+'">'+esc(d.name)+'</button>'; }).join('')+'</div>';
+  var tdi = todayIdx();
+  h += '<div class="ztabs">'+S.days.map(function(d, i){ return '<button class="'+(i===zDay?'on':'')+(i===tdi?' today':'')+'" data-act="zDay" data-di="'+i+'">'+(i===tdi?'Heute · ':'')+esc(d.name)+'</button>'; }).join('')+'</div>';
   h += '<div class="zcols" id="zcols">';
   S.days.forEach(function(d, di){
     var items = sortedItems(d), firstOpen = items.filter(function(x){ return !x.done; })[0];
     h += '<section class="zcol" data-di="'+di+'"><div class="dayhead"><input class="dayname" data-di="'+di+'" value="'+esc(d.name)+'" maxlength="30"><button class="x" data-act="printDay" data-di="'+di+'" title="Diesen Tag drucken">🖨️</button><button class="x" data-act="dayDel" data-di="'+di+'" title="Tag löschen">🗑</button></div>';
     var rsum = [d.tl&&("👥 "+d.tl), d.kl&&("🍳 "+d.kl), d.schlaf&&("🌙 "+d.schlaf), d.einkauf&&("🛒 "+d.einkauf)].filter(Boolean).join(" · ");
     h += '<details class="droles-d"><summary>'+(rsum?esc(rsum):'👥 Dienste eintragen (Teamleitung, Küche …)')+'</summary><div class="droles">'+roleInput(di,"tl","👥 Teamleitung",d.tl,40)+roleInput(di,"kl","🍳 Küchenleitung",d.kl,40)+roleInput(di,"schlaf","🌙 Schlafdienst",d.schlaf,60)+roleInput(di,"einkauf","🛒 Einkauf",d.einkauf,60)+'</div></details>';
-    var lastB = -1;
+    var lastB = -1, isToday = di===tdi, nhm = nowHM(), nowDone = !isToday;
+    var running = null; if(isToday) items.forEach(function(x){ if(x.t && x.t<=nhm) running = x; });
     items.forEach(function(it){
+      if(!nowDone && it.t && it.t>nhm){ h += nowLine(nhm); nowDone = true; }
       var b = blockOf(it.t);
       if(b!==lastB){ h += '<div class="zblock">'+BLOCKS[b]+'</div>'; lastB = b; }
       var mi = it.k==="meal" && it.rid ? mealInfo(it.rid, it.pi) : null;
-      var cls = 'zi'+(it.done?' done':'')+(it.k==="meal"?' meal':'')+(firstOpen===it?' next':'');
+      var cls = 'zi'+(it.done?' done':'')+(it.k==="meal"?' meal':'')+(firstOpen===it?' next':'')+(running===it?' running':'');
       h += '<div class="'+cls+'"><button class="zck" data-act="zDone" data-di="'+di+'" data-id="'+esc(it.id)+'" role="checkbox" aria-checked="'+(it.done?'true':'false')+'" aria-label="Erledigt">'+(it.done?'✓':'')+'</button><button class="zt" data-act="zEdit" data-di="'+di+'" data-id="'+esc(it.id)+'" aria-label="Uhrzeit ändern">'+esc(it.t||"––:––")+'</button><div class="zx">';
       if(it.k==="meal"){
         h += mi ? '<button class="link zl" data-act="open" data-id="'+esc(mi.r.id)+'"'+(it.pi?' data-pi="'+S.plan.indexOf(it.pi)+'"':'')+'>'+esc(mi.r.e)+' '+esc(mi.r.name)+'</button>'+(it.pi&&it.pi.who?' <small class="muted zwho">👤 '+esc(it.pi.who)+'</small>':'') : (it.empty?'<button class="link zl muted" data-act="slotAdd" data-day="'+esc(d.id)+'" data-slot="'+esc(it.id.slice(3))+'">🍽️ '+esc(it.text)+' – wählen</button>':'<span>🍽️ '+esc(it.text||"Essen")+'</span>');
@@ -2680,8 +2790,10 @@ function viewZeitplan(){
         if(mi) prepLines(it.rid, it.t).forEach(function(p){ h += '<small class="zprep">⏱ <b>'+esc(p.t)+'</b> '+esc(p.x)+'</small>'; });
       } else h += '<button class="link ztask" data-act="zEdit" data-di="'+di+'" data-id="'+esc(it.id)+'">'+esc(it.text)+'</button>';
       if(it.who) h += '<small>👤 '+esc(it.who)+'</small>';
-      h += '</div>'+(mi&&mi.r.steps.length?'<button class="x" data-act="cookFrom" data-id="'+esc(mi.r.id)+'" title="Kochmodus">👨‍🍳</button>':'')+(it.virtual?'':'<button class="x zdel" data-act="zDel" data-di="'+di+'" data-id="'+esc(it.id)+'" aria-label="Eintrag löschen">✕</button>')+'</div>';
+      if(it.done && it.by) h += '<small class="zby">✓ erledigt von '+esc(it.by)+'</small>';
+      h += '</div>'+(mi&&mi.r.steps.length?'<button class="x" data-act="cookFrom" data-id="'+esc(mi.r.id)+'" title="Kochmodus">👨‍🍳</button>':'')+(it.empty?'':'<button class="bell'+(bellOn(S, d, it)?' on':'')+'" data-act="bell" data-di="'+di+'" data-id="'+esc(it.id)+'" aria-pressed="'+bellOn(S, d, it)+'" aria-label="'+(bellOn(S, d, it)?'Erinnerung aus':'Erinnere mich')+'">'+(bellOn(S, d, it)?'🔔':'🔕')+'</button>')+'</div>';
     });
+    if(!nowDone) h += nowLine(nhm);
     h += '<details class="how zadd"><summary>＋ Aufgabe</summary><div class="zform"><input type="time" id="zt'+di+'" aria-label="Uhrzeit"><input id="zx'+di+'" placeholder="Was? z. B. Semmeln holen" maxlength="80"><input id="zw'+di+'" placeholder="Wer?" maxlength="30"><button class="btn primary" data-act="zAdd" data-di="'+di+'">Hinzufügen</button></div><p class="muted small">Essen kommt automatisch aus dem Essensplan.</p></details>';
     h += '<div class="dayfoot">'+roleInput(di,"ts","🔚 Tagesschluss / Reflexion",d.ts,120,true)+'</div>';
     h += '</section>';
@@ -3046,7 +3158,9 @@ function saveProj(){
 function openProj(id){
   G.cur = id; setRoot(G); zDay = -1; tab = S && S.days.length && S.plan.length ? "zeitplan" : "gruppe";
   if(S && !S.plan.length) tab = "gruppe";
+  if(S && todayIdx()>=0){ tab = "zeitplan"; zDay = todayIdx(); nowScroll = true; }
   save(); render(); window.scrollTo(0,0);
+  if(nowScroll){ nowScroll = false; setTimeout(function(){ var nl = $("nowLine"); if(nl) nl.scrollIntoView({block:"center"}); }, 60); }
   if(S && S.share) liveConnect();
 }
 function closeProj(){ liveClose(true); G.cur = ""; S = null; tab = "home"; stopScan(); save(); render(); window.scrollTo(0,0); }
@@ -3158,7 +3272,7 @@ function liveMsg(m){
   if(m.t==="people"){ live.people = (m.people||[]).filter(function(p){ return p.id!==live.id; }); renderLiveBits(); return; }
   if(m.t==="error" && m.e==="no_data"){ liveSend({t:"patch", init:true, patch:{set:projPayload(S)}}); }
 }
-function receiveState(data, rev, by, from, patch, first, color){
+function receiveState(data, rev, by, from, patch, first, color){ pushSync();
   if(!S || !S.share) return;
   var pending = live.base ? makePatch(live.base.data, projPayload(S)) : null;
   var recChanged = mergeOwn(data && data._recipes);
@@ -3807,16 +3921,18 @@ document.addEventListener("click", function(e){
       if(zk==="task" && !zx){ toast("Bitte eintragen, was zu tun ist"); break; }
       if(zk==="meal" && !zr && !zx){ toast("Bitte ein Gericht wählen"); break; }
       S.days[zdi].items.push(zItem($("zt"+zdi).value||"", zk, zx.slice(0,80), zk==="meal"?zr:"", $("zw"+zdi).value.trim().slice(0,30)));
-      save(); renderKeepScroll(); toast("Eingetragen"); break;
+      save(); renderKeepScroll(); toast("Eingetragen"); pushSync(); break;
     case "zDel": var zd = S.days[Number(t.getAttribute("data-di"))], zid = t.getAttribute("data-id"); zd.items = zd.items.filter(function(x){ return x.id!==zid; }); save(); closeSheet(); renderKeepScroll(); toast("Gelöscht"); break;
     case "zDone": var zd2 = S.days[Number(t.getAttribute("data-di"))], zid2 = t.getAttribute("data-id");
       if(zid2.indexOf("pm:")===0){ zd2.md = zd2.md||[]; var mdi = zd2.md.indexOf(zid2); if(mdi>=0) zd2.md.splice(mdi,1); else zd2.md.push(zid2); save(); renderKeepScroll(); break; }
-      zd2.items.forEach(function(x){ if(x.id===zid2) x.done = !x.done; }); save(); renderKeepScroll(); break;
+      zd2.items.forEach(function(x){ if(x.id===zid2){ x.done = !x.done; if(x.done && myName()) x.by = myName(); else delete x.by; } }); save(); renderKeepScroll(); pushSync(); break;
+    case "bell": bellToggle(Number(t.getAttribute("data-di")), t.getAttribute("data-id")); break;
+    case "zTake": var ztd = S.days[Number(t.getAttribute("data-di"))], zti = ztd.items.filter(function(x){ return x.id===t.getAttribute("data-id"); })[0]; if(zti && myName()){ zti.who = myName(); var bb = bells(); var bk = bellKey(S, ztd, zti.id); bb.off = bb.off.filter(function(x){ return x!==bk; }); bellsSave(bb); save(); closeSheet(); renderKeepScroll(); pushSync(); notifyPermission(function(){ pushSync(); }); toast("Du übernimmst: "+zti.text); } break;
     case "linkImport": importLink(($("dLink")||{}).value||""); break;
     case "uncheck": ask("Alle Häkchen entfernen?", "Zurücksetzen", function(){ S.checked = []; (S.extra||[]).forEach(function(x){x.done=false;}); save(); render(); }); break;
   }
 });
-function readLabel(){ var l = $("plLabel"), w = $("plWho"); if(openState && openState.pi!=null && S.plan[openState.pi]){ var pi = S.plan[openState.pi], ch = false; if(l && pi.label!==l.value.trim()){ pi.label = l.value.trim(); ch = true; } if(w){ var wv = w.value.trim().slice(0,30); if((pi.who||"")!==wv){ if(wv) pi.who = wv; else delete pi.who; ch = true; } } if(ch) save(); } }
+function readLabel(){ var l = $("plLabel"), w = $("plWho"); if(openState && openState.pi!=null && S.plan[openState.pi]){ var pi = S.plan[openState.pi], ch = false; if(l && pi.label!==l.value.trim()){ pi.label = l.value.trim(); ch = true; } if(w){ var wv = w.value.trim().slice(0,30); if((pi.who||"")!==wv){ if(wv) pi.who = wv; else delete pi.who; ch = true; } } if(ch){ save(); pushSync(); } } }
 function withWho(o){ if(S && S.share && myName()) o.who = myName(); return o; }
 function whoNames(){
   var n = [];
@@ -3863,6 +3979,8 @@ initStore();
 initSample();
 handleShare();
 handleJoinLink();
+handleOpenLink();
+setTimeout(pushSync, 2500);
 setTimeout(function(){ fbRefresh(function(){ if(fbUnread() && tab==='home' && !S) render(); }); if(adminKey()) adminLoad(); }, 1500);
 })();</script>
 <script>(function(){if(!("serviceWorker" in navigator))return;var reloaded=false,reg=null;navigator.serviceWorker.register("sw.js").then(function(r){reg=r;r.addEventListener("updatefound",function(){var had=!!navigator.serviceWorker.controller;var nw=r.installing;if(!nw)return;nw.addEventListener("statechange",function(){if(nw.state==="activated"&&had&&!reloaded){reloaded=true;location.reload();}});});}).catch(function(){});function chk(){if(reg)reg.update().catch(function(){});}document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")chk();});window.addEventListener("focus",chk);})();</script>

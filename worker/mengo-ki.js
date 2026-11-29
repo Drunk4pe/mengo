@@ -261,7 +261,76 @@ export class Room {
     try { await this.ctx.storage.setAlarm(Date.now() + 180 * 24 * 3600 * 1000); } catch (e) {}
     return st.rev;
   }
-  async alarm() { await this.ctx.storage.deleteAll(); this.cache = null; }
+  async alarm() {
+    if ((await this.ctx.storage.get("kind")) === "push") return this.pushAlarm();
+    await this.ctx.storage.deleteAll(); this.cache = null;
+  }
+
+  // ---- Erinnerungen per Web-Push (nur im Raum "__push__") ----
+  // Gesendet wird ein Push OHNE Inhalt; der Service Worker holt sich den Text danach per push_poll.
+  async vapid() {
+    let k = await this.ctx.storage.get("vapid");
+    if (!k) {
+      const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+      const pub = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
+      k = { priv: await crypto.subtle.exportKey("jwk", pair.privateKey), pub: b64u(pub) };
+      await this.ctx.storage.put("vapid", k);
+      await this.ctx.storage.put("kind", "push");
+    }
+    return k;
+  }
+  async pushOps(b) {
+    const st = this.ctx.storage;
+    await st.put("kind", "push");
+    if (b.op === "p_key") return { ok: true, key: (await this.vapid()).pub };
+    const ep = b.sub && typeof b.sub.endpoint === "string" ? b.sub.endpoint : String(b.endpoint || "");
+    if (!/^https:\/\/[^\s]{10,600}$/.test(ep) && !(this.env && this.env.PUSH_DEV && /^http:\/\/localhost:\d+\//.test(ep))) return { error: "bad_endpoint" };
+    const id = "s:" + (await sha(ep)).slice(0, 32);
+    if (b.op === "p_sync") {
+      const now = Date.now();
+      const items = (Array.isArray(b.items) ? b.items : []).filter(x => x && x.at > now - 60000 && x.at < now + 21 * 864e5).slice(0, 300)
+        .map(x => ({ at: Math.round(x.at), title: txt(x.title, 90), body: txt(x.body, 140), tag: txt(x.tag, 80), url: txt(x.url, 200) }));
+      const old = (await st.get(id)) || {};
+      const sent = (old.items || []).filter(x => x.sent && x.at > now - 3600000);
+      await st.put(id, { ep, items: items.filter(x => !sent.some(s => s.tag === x.tag && s.at === x.at)).concat(sent), ts: now });
+      await this.pushSchedule();
+      return { ok: true, n: items.length };
+    }
+    if (b.op === "p_poll") {
+      const r = await st.get(id); if (!r) return { ok: true, items: [] };
+      const now = Date.now();
+      const due = (r.items || []).filter(x => x.sent && !x.got && x.at > now - 3600000);
+      due.forEach(x => { x.got = true; });
+      await st.put(id, r);
+      return { ok: true, items: due.map(x => ({ title: x.title, body: x.body, tag: x.tag, url: x.url })) };
+    }
+    if (b.op === "p_off") { await st.delete(id); return { ok: true }; }
+    return { error: "bad_op" };
+  }
+  async pushSchedule() {
+    const all = await this.ctx.storage.list({ prefix: "s:" });
+    let next = 0; const now = Date.now();
+    all.forEach(r => (r.items || []).forEach(x => { if (!x.sent && (!next || x.at < next)) next = x.at; }));
+    if (next) await this.ctx.storage.setAlarm(Math.max(now + 1000, next));
+  }
+  async pushAlarm() {
+    const st = this.ctx.storage, now = Date.now();
+    const k = await this.vapid();
+    const all = await st.list({ prefix: "s:" });
+    for (const [key, r] of all) {
+      const due = (r.items || []).filter(x => !x.sent && x.at <= now + 30000);
+      if (!due.length) { if (r.ts < now - 30 * 864e5) await st.delete(key); continue; }
+      due.forEach(x => { x.sent = now; });
+      r.items = r.items.filter(x => !x.sent || x.at > now - 3600000);
+      let gone = false;
+      try {
+        const res = await sendPush(r.ep, k);
+        if (res.status === 404 || res.status === 410) gone = true;
+      } catch (e) {}
+      if (gone) await st.delete(key); else await st.put(key, r);
+    }
+    await this.pushSchedule();
+  }
   people(except) {
     return this.ctx.getWebSockets().filter(w => w !== except).map(w => {
       try { const a = w.deserializeAttachment() || {}; return { id: a.id, name: a.name, color: a.color, tab: a.tab || "", item: a.item || "" }; } catch (e) { return null; }
@@ -305,6 +374,7 @@ export class Room {
     if (body.op === "limit") return json(await this.limit(body));
     if (body.op === "stats") return json({ day: await this.ctx.storage.get("day"), tot: (await this.ctx.storage.get("tot")) || 0 });
     if (body.op && body.op.indexOf("t_") === 0) return json(await this.tickets(body));
+    if (body.op && body.op.indexOf("p_") === 0) return json(await this.pushOps(body));
     return json({ error: "bad_op" }, 400);
   }
   async webSocketMessage(ws, raw) {
@@ -426,6 +496,23 @@ async function aiAllowed(env, request) {
   return !!o.ok;
 }
 
+// ---- Web-Push-Hilfen ----
+function b64u(buf) { let s = ""; const a = new Uint8Array(buf); for (let i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+async function sha(s) { const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return b64u(h); }
+async function sendPush(endpoint, k) {
+  const aud = new URL(endpoint).origin;
+  const head = b64u(new TextEncoder().encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const claims = b64u(new TextEncoder().encode(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: "https://drunk4pe.github.io/mengo/" })));
+  const key = await crypto.subtle.importKey("jwk", k.priv, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(head + "." + claims));
+  const jwt = head + "." + claims + "." + b64u(sig);
+  return fetch(endpoint, { method: "POST", headers: { "Authorization": "vapid t=" + jwt + ", k=" + k.pub, "TTL": "3600", "Urgency": "high", "Content-Length": "0" } });
+}
+async function pushOp(env, body) {
+  const r = await env.ROOMS.get(env.ROOMS.idFromName("__push__")).fetch(new Request("https://room/", { method: "POST", body: JSON.stringify(body) }));
+  return r.json();
+}
+
 // ---- Feedback & Admin ----
 async function ticketOp(env, body) {
   const r = await env.ROOMS.get(env.ROOMS.idFromName("__tickets__")).fetch(new Request("https://room/", { method: "POST", body: JSON.stringify(body) }));
@@ -485,7 +572,7 @@ export default {
       return roomStub(env, code).fetch(request);
     }
 
-    if (request.method === "GET") return json({ ok: true, service: "mengo-ki", v: 3, live: !!env.ROOMS, feedback: !!env.ROOMS, admin: !!String(env.ADMIN_KEY || "").trim(), adminLen: String(env.ADMIN_KEY || "").trim().length >= 8 ? "ok" : "kurz" }, 200, ch);
+    if (request.method === "GET") return json({ ok: true, service: "mengo-ki", v: 4, live: !!env.ROOMS, push: !!env.ROOMS, feedback: !!env.ROOMS, admin: !!String(env.ADMIN_KEY || "").trim(), adminLen: String(env.ADMIN_KEY || "").trim().length >= 8 ? "ok" : "kurz" }, 200, ch);
     if (request.method !== "POST") return json({ error: "method" }, 405, ch);
 
     let body;
@@ -493,6 +580,14 @@ export default {
 
     const ip = request.headers.get("CF-Connecting-IP") || "?";
     const task = String(body.task || "");
+    if (task.indexOf("push_") === 0) {
+      if (origin && allow.indexOf(origin) < 0) return json({ error: "origin" }, 403, ch);
+      if (!env.ROOMS) return json({ error: "no_rooms" }, 500, ch);
+      const map = { push_key: "p_key", push_sync: "p_sync", push_poll: "p_poll", push_off: "p_off" };
+      if (!map[task]) return json({ error: "bad_task" }, 400, ch);
+      try { return json(await pushOp(env, { op: map[task], sub: body.sub, endpoint: body.endpoint, items: body.items }), 200, ch); }
+      catch (e) { return json({ error: "server", message: String(e).slice(0, 200) }, 500, ch); }
+    }
     if (task === "feedback" || task === "feedback_mine" || task.indexOf("admin_") === 0) {
       if (origin && allow.indexOf(origin) < 0) return json({ error: "origin" }, 403, ch);
       if (!env.ROOMS) return json({ error: "no_rooms" }, 500, ch);
