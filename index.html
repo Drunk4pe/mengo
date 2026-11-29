@@ -635,7 +635,14 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
 .zi.running{background:#fff4f4;box-shadow:inset 3px 0 0 var(--red)}
 .bell{flex:none;width:36px;height:36px;border:0;background:none;font-size:17px;cursor:pointer;border-radius:50%;opacity:.45;filter:grayscale(1)}
 .bell.on{opacity:1;filter:none;background:var(--mango2)}
-.zby{color:var(--acc)}</style>
+.zby{color:var(--acc)}
+.zi.cook{background:#f6faf3}
+.zcook{color:var(--acc)}
+.shiftbtn{align-self:flex-start;margin-top:4px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;font:inherit;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer}
+.shiftchips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.shiftchips .dchip{display:flex;flex-direction:column;align-items:center;padding:10px 4px;font-size:15px;font-weight:650}
+.shiftchips small{font-weight:400;color:var(--muted);font-size:12px}
+.shiftnote{background:var(--mango2);border:1px solid #f3d48a;border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:14.5px}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -1392,8 +1399,9 @@ function safeUrl(u){ try{ var x = new URL(String(u||"")); return /^https?:$/.tes
 var SLOTS = [{k:"fr",l:"Frühstück",e:"🌅",t:"08:00"},{k:"mi",l:"Mittagessen",e:"☀️",t:"12:30"},{k:"ka",l:"Kaffee & Kuchen",e:"☕",t:"15:30"},{k:"ab",l:"Abendessen",e:"🌙",t:"18:30"}];
 var SLOT_KEYS = ["fr","mi","ka","ab"];
 var SLOT_BY = {}; SLOTS.forEach(function(x){ SLOT_BY[x.k] = x; });
+function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "1.6";
+var APP_VERSION = "1.7";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -1440,7 +1448,7 @@ function sanitizeProject(d, ids){
   if(Array.isArray(d.plan)) o.plan = d.plan.slice(0,60).filter(function(p){ return p && ids.indexOf(p.rid)>=0; }).map(function(p){ var q = {rid:p.rid}; if(p.persons) q.persons = Math.max(1, Math.round(num0(p.persons,500))); if(p.label) q.label = str(p.label,40); if(p.noAlt) q.noAlt = true; if(p.with && ids.indexOf(p.with)>=0 && p.with!==p.rid) q.with = p.with; if(p.who) q.who = str(p.who,30); if(/^[a-z0-9]{3,30}$/i.test(p.day||"") && SLOT_KEYS.indexOf(p.slot)>=0){ q.day = p.day; q.slot = p.slot; } return q; });
   if(Array.isArray(d.checked)) o.checked = d.checked.slice(0,500).map(function(x){ return str(x,120); });
   if(Array.isArray(d.extra)) o.extra = d.extra.slice(0,100).filter(function(e){ return e && str(e.n,80); }).map(function(e){ return {n:str(e.n,80), q:str(e.q,30), done:!!e.done}; });
-  if(Array.isArray(d.days)) o.days = d.days.slice(0,14).filter(function(x){ return x && /^[a-z0-9]{3,30}$/i.test(x.id||""); }).map(function(x){ return {id:x.id, name:str(x.name,30)||"Tag", date:(/^\d{4}-\d{2}-\d{2}$/.test(x.date||"")?x.date:""), slots:(Array.isArray(x.slots)?x.slots.filter(function(k){ return SLOT_KEYS.indexOf(k)>=0; }):null), mt:cleanMt(x.mt), md:(Array.isArray(x.md)?x.md.slice(0,40).map(function(v){ return str(v,80); }):[]), tl:str(x.tl,40), kl:str(x.kl,40), schlaf:str(x.schlaf,60), einkauf:str(x.einkauf,60), ts:str(x.ts,120), items:(Array.isArray(x.items)?x.items:[]).slice(0,60).filter(function(it){ return it && /^[a-z0-9]{3,30}$/i.test(it.id||""); }).map(function(it){ return {id:it.id, t:/^\d{2}:\d{2}$/.test(it.t||"")?it.t:"", k:it.k==="meal"?"meal":"task", text:str(it.text,80), rid:(ids.indexOf(it.rid)>=0?it.rid:""), who:str(it.who,30), by:str(it.by,30), done:!!it.done}; })}; });
+  if(Array.isArray(d.days)) o.days = d.days.slice(0,14).filter(function(x){ return x && /^[a-z0-9]{3,30}$/i.test(x.id||""); }).map(function(x){ return {id:x.id, name:str(x.name,30)||"Tag", date:(/^\d{4}-\d{2}-\d{2}$/.test(x.date||"")?x.date:""), slots:(Array.isArray(x.slots)?x.slots.filter(function(k){ return SLOT_KEYS.indexOf(k)>=0; }):null), mt:cleanMt(x.mt), ct:cleanMt(x.ct), shift:cleanShift(x.shift), md:(Array.isArray(x.md)?x.md.slice(0,40).map(function(v){ return str(v,80); }):[]), tl:str(x.tl,40), kl:str(x.kl,40), schlaf:str(x.schlaf,60), einkauf:str(x.einkauf,60), ts:str(x.ts,120), items:(Array.isArray(x.items)?x.items:[]).slice(0,60).filter(function(it){ return it && /^[a-z0-9]{3,30}$/i.test(it.id||""); }).map(function(it){ return {id:it.id, t:/^\d{2}:\d{2}$/.test(it.t||"")?it.t:"", k:it.k==="meal"?"meal":"task", text:str(it.text,80), rid:(ids.indexOf(it.rid)>=0?it.rid:""), who:str(it.who,30), by:str(it.by,30), done:!!it.done}; })}; });
   o.mv = d.mv===2 ? 2 : 0;
   if(Array.isArray(d.pairNo)) o.pairNo = d.pairNo.slice(0,60).map(function(x){ return str(x,80); }).filter(Boolean);
   if(Array.isArray(d.inUse)) o.inUse = d.inUse.slice(0,300).map(function(x){ return str(x,30); }).filter(Boolean);
@@ -1650,7 +1658,7 @@ function dishWarnCount(r, P, g){
   return n;
 }
 function viewGerichte(){
-  var h = tabHint("gerichte");
+  var h = shiftNotes()+tabHint("gerichte");
   h += essensplanHtml();
   h += '<div class="rowhead"><h2>Gerichte aussuchen</h2></div>';
   h += '<div class="booktile-row"><button class="booktile" data-act="openBook">'+icon("book",26)+'<span><b>Team-Kochbuch</b><small>Rezepte vom ganzen Team stöbern</small></span></button><button class="btn" data-act="newRecipe">＋ Eigenes Rezept</button></div>';
@@ -2044,6 +2052,15 @@ function viewMehr(){
   h += '<button class="version" data-act="verTap">Mengo · Version '+APP_VERSION+'</button>';
   return h;
 }
+function hm2m(t){ return Number(t.slice(0,2))*60+Number(t.slice(3,5)); }
+function m2hm(m){ m = ((m%1440)+1440)%1440; return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"); }
+function cookAuto(d, k){
+  var lead = 0;
+  slotItems(d, k).forEach(function(x){ (RECIPES[x.p.rid].prep||[]).forEach(function(p){ if(typeof p[0]==="number" && -p[0]>lead) lead = -p[0]; }); });
+  lead = k==="fr" ? Math.max(lead, 30) : Math.max(lead+15, 45);
+  var m = hm2m(slotTime(d, k)) - lead; return m2hm(Math.floor(m/15)*15);
+}
+function cookTime(d, k){ return (d.ct && d.ct[k]) || cookAuto(d, k); }
 function daySlots(d){ return d.slots && d.slots.length ? d.slots : ["fr","mi","ab"]; }
 function slotTime(d, k){ return (d.mt && d.mt[k]) || SLOT_BY[k].t; }
 function slotItems(d, k){ var out = []; S.plan.forEach(function(p, i){ if(p.day===d.id && p.slot===k && RECIPES[p.rid]) out.push({p:p, i:i}); }); return out; }
@@ -2214,6 +2231,7 @@ function dayDate(d, di, P){ P = P || S; return d.date || (P && P.start ? isoAdd(
 function todayIdx(P){ P = P || S; if(!P || !P.days) return -1; var t = todayIso(); for(var i=0;i<P.days.length;i++){ if(dayDate(P.days[i], i, P)===t) return i; } return -1; }
 function nowHM(){ var d = new Date(); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
 var nowScroll = false;
+function firstMealOf(items, k){ var f = items.filter(function(x){ return x.k==="meal" && x.slot===k && !x.empty; })[0]; return f ? f.id : ""; }
 function nowLine(t){ return '<div class="nowline" id="nowLine" role="note"><span>Jetzt '+esc(t)+'</span></div>'; }
 setInterval(function(){
   if(!S || tab!=="zeitplan" || todayIdx()<0) return;
@@ -2225,7 +2243,7 @@ function bellKey(P, d, id){ return P.id+"|"+d.id+"|"+id; }
 function bells(){ try{ var b = JSON.parse(localStorage.getItem("fk-bells")||"{}"); return {on:b.on||[], off:b.off||[]}; }catch(e){ return {on:[], off:[]}; } }
 function bellsSave(b){ try{ localStorage.setItem("fk-bells", JSON.stringify({on:b.on.slice(-400), off:b.off.slice(-400)})); }catch(e){} }
 function sameName(a, b){ a = String(a||"").trim().toLowerCase(); b = String(b||"").trim().toLowerCase(); if(!a || !b) return false; return a===b || a.split(/[\s,&+\/]+/).indexOf(b)>=0; }
-function itemWho(it){ return it.virtual ? (it.pi && it.pi.who) || "" : it.who || ""; }
+function itemWho(it){ return it.cook ? it.who||"" : it.virtual ? (it.pi && it.pi.who) || "" : it.who || ""; }
 function bellOn(P, d, it){
   if(it.empty) return false;
   var k = bellKey(P, d, it.id), b = bells();
@@ -2264,11 +2282,12 @@ function reminderList(){
         sortedItems(d).forEach(function(it){
           if(it.done || !it.t || !bellOn(P, d, it)) return;
           var t = it.t, title, body = P.name+" · "+d.name;
-          if(it.virtual){
+          if(it.cook){
+            title = "🍳 Kochbeginn: "+it.dishes.join(", ")+" ("+SLOT_BY[it.slot].l+" um "+slotTime(d,it.slot)+")";
+          } else if(it.virtual){
             var r = RECIPES[it.rid]; if(!r) return;
-            var pl = prepLines(it.rid, it.t).filter(function(x){ return /^\d{2}:\d{2}$/.test(x.t); }).sort(function(a,b){ return a.t.localeCompare(b.t); })[0];
-            if(pl){ t = pl.t; title = "🍳 "+t+" "+r.name+": "+pl.x; }
-            else { var m = Number(it.t.slice(0,2))*60+Number(it.t.slice(3))-45; if(m<0) m = 0; t = String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"); title = "🍳 "+r.name+" – in 45 Min. ist "+SLOT_BY[it.slot].l; }
+            t = m2hm(Math.max(0, hm2m(it.t)-30));
+            title = "🍽️ In 30 Min. gibt's "+SLOT_BY[it.slot].l+": "+r.name;
           } else title = "⏰ "+it.t+" "+it.text;
           var at = new Date(iso+"T"+t+":00").getTime();
           if(at>now-60000) out.push({at:at, title:title.slice(0,90), body:body.slice(0,140), tag:bellKey(P, d, it.id).slice(0,80), url:"./?open="+P.id});
@@ -2305,10 +2324,44 @@ try{ navigator.serviceWorker && navigator.serviceWorker.addEventListener("messag
 function handleOpenLink(){
   try{ var q = new URLSearchParams(location.search), id = q.get("open"); if(!id) return; history.replaceState(null, "", location.pathname); if(G.projects.some(function(p){ return p.id===id; })) openProj(id); }catch(e){}
 }
+function shiftSheet(di, k){
+  var d = S.days[di], t = slotTime(d, k);
+  var h = sheetHead(SLOT_BY[k].l+' verschieben');
+  h += '<p>Jetzt geplant: <b>'+esc(t)+'</b> · '+esc(d.name)+'</p>';
+  h += '<div class="shiftchips">'+[[-15,"−15 Min."],[15,"+15 Min."],[30,"+30 Min."],[45,"+45 Min."],[60,"+1 Std."]].map(function(x){ return '<button class="dchip'+(x[0]===30?' on':'')+'" data-act="shiftGo" data-di="'+di+'" data-k="'+k+'" data-m="'+x[0]+'">'+x[1]+'<small>'+esc(m2hm(hm2m(t)+x[0]))+'</small></button>'; }).join('')+'</div>';
+  h += '<label class="chk"><input type="checkbox" id="shLater" checked> Spätere Aufgaben an diesem Tag mitverschieben</label>';
+  h += '<p class="muted small">Kochbeginn, Vorbereitung und Erinnerungen ziehen automatisch mit. Alle, die mitplanen, sehen den Hinweis sofort.</p>';
+  showSheet(h);
+}
+function shiftGo(di, k, min){
+  var d = S.days[di], from = slotTime(d, k), to = m2hm(hm2m(from)+min);
+  var later = $("shLater") ? $("shLater").checked : true;
+  var nowM = todayIdx()===di ? hm2m(nowHM()) : -1;
+  d.mt = d.mt||{}; if(to!==SLOT_BY[k].t) d.mt[k] = to; else delete d.mt[k];
+  if(d.ct && d.ct[k] && hm2m(d.ct[k])>nowM) d.ct[k] = m2hm(hm2m(d.ct[k])+min);
+  if(later) d.items.forEach(function(it){ if(it.t && !it.done && it.t>from) it.t = m2hm(hm2m(it.t)+min); });
+  d.shift = {k:k, from:from, to:to, by:myName(), ts:Date.now()};
+  save(); closeSheet(); renderKeepScroll(); pushSync();
+  toast(SLOT_BY[k].l+" jetzt um "+to);
+}
+function shiftNotes(){
+  var h = '';
+  S.days.forEach(function(d, di){
+    var x = d.shift; if(!x || Date.now()-x.ts > 8*3600000) return;
+    h += '<div class="shiftnote">⏩ <b>'+esc(SLOT_BY[x.k].l)+' verschoben:</b> '+esc(x.from)+' → <b>'+esc(x.to)+'</b>'+(x.by?' <span class="muted">('+esc(x.by)+')</span>':'')+(S.days.length>1?' · '+esc(d.name):'')+'</div>';
+  });
+  return h;
+}
 function zEdit(di, id){
   var d = S.days[di]; if(!d) return;
   var h;
-  if(id.indexOf("pm:")===0){
+  if(id.indexOf("pc:")===0){
+    var kc = id.split(":")[1];
+    h = sheetHead('Kochbeginn '+SLOT_BY[kc].l+' · '+d.name);
+    h += '<label class="fl">Wann fangt ihr an zu kochen?<input id="zeT" type="time" value="'+esc(cookTime(d,kc))+'"></label><p class="muted small">Vorschlag aus den Rezepten: '+esc(cookAuto(d,kc))+'. Essen ist um '+esc(slotTime(d,kc))+'.</p>';
+    h += '<label class="chk"><input type="checkbox" id="zeAll"> Für alle Tage übernehmen</label>';
+    h += '<div class="sh-foot"><button class="btn primary" data-act="zeSave" data-di="'+di+'" data-id="'+esc(id)+'">Speichern</button></div>';
+  } else if(id.indexOf("pm:")===0){
     var k = id.split(":")[1], sl = SLOT_BY[k];
     h = sheetHead(d.name+' · '+sl.l);
     h += '<label class="fl">Uhrzeit<input id="zeT" type="time" value="'+esc(slotTime(d,k))+'"></label><p class="muted small">Die Vorbereitungs-Erinnerungen verschieben sich mit.</p>';
@@ -2324,7 +2377,10 @@ function zEdit(di, id){
 function zeSave(di, id){
   var d = S.days[di]; if(!d) return;
   var t = ($("zeT")||{}).value||"";
-  if(id.indexOf("pm:")===0){
+  if(id.indexOf("pc:")===0){
+    var kc = id.split(":")[1], all = $("zeAll") && $("zeAll").checked;
+    (all ? S.days : [d]).forEach(function(dd){ dd.ct = dd.ct||{}; if(t && t!==cookAuto(dd,kc)) dd.ct[kc] = t; else delete dd.ct[kc]; });
+  } else if(id.indexOf("pm:")===0){
     var k = id.split(":")[1]; d.mt = d.mt||{};
     if(t && t!==SLOT_BY[k].t) d.mt[k] = t; else delete d.mt[k];
   } else {
@@ -2751,6 +2807,8 @@ function sortedItems(d){
   if(d.slots || S.plan.some(function(p){ return p.day===d.id; })) daySlots(d).forEach(function(k){
     var its = slotItems(d, k), t = slotTime(d, k);
     if(!its.length){ var vid0 = "pm:"+k; all.push({id:vid0, t:t, k:"meal", text:SLOT_BY[k].l+" – noch kein Gericht", rid:"", virtual:true, empty:true, done:(d.md||[]).indexOf(vid0)>=0}); return; }
+    var cid = "pc:"+k, whos = []; its.forEach(function(x){ if(x.p.who && whos.indexOf(x.p.who)<0) whos.push(x.p.who); });
+    all.push({id:cid, t:cookTime(d,k), k:"cook", virtual:true, slot:k, cook:true, text:"Kochbeginn "+SLOT_BY[k].l, who:whos.join(", "), dishes:its.map(function(x){ return RECIPES[x.p.rid].name; }), done:(d.md||[]).indexOf(cid)>=0});
     its.forEach(function(x){ var vid = "pm:"+k+":"+x.p.rid; all.push({id:vid, t:t, k:"meal", rid:x.p.rid, pi:x.p, virtual:true, slot:k, done:(d.md||[]).indexOf(vid)>=0}); });
   });
   return all.sort(function(a,b){ return (a.t||"99").localeCompare(b.t||"99"); });
@@ -2759,7 +2817,7 @@ function roleInput(di, f, label, val, max, wide){
   return '<label class="fl small drolebox'+(wide?' wide':'')+'">'+label+'<input class="drole" data-di="'+di+'" data-f="'+f+'" value="'+esc(val||"")+'" maxlength="'+max+'" placeholder="Name(n)"></label>';
 }
 function viewZeitplan(){
-  var h = tabHint("zeitplan");
+  var h = shiftNotes()+tabHint("zeitplan");
   h += '<div class="card"><div class="zhead"><h2>🗓️ Zeitplan</h2></div>';
   h += '<div class="tb"><button class="btn" data-act="dayAdd">＋ Tag</button>'+""+(S.days.length?'<button class="btn" data-act="dayCopy">📋 Kopieren</button><button class="btn" data-act="printAll">🖨️ Drucken</button>':'')+'</div>'+(S.days.length?'<details class="how"><summary>🧰 Utensilien / Mitbringen'+(S.utensilien?': '+esc(S.utensilien.slice(0,40))+(S.utensilien.length>40?' …':''):'')+'</summary><textarea id="zUtensil" rows="2" maxlength="400" placeholder="z. B. Pizzaofen (Steve), Mixer, Warmhaltebehälter …" aria-label="Utensilien">'+esc(S.utensilien||"")+'</textarea></details>':'')+'</div>';
   if(!S.days.length) return h+'<section class="card setup"><h2>Tage anlegen</h2>'+(S.start&&S.end?'<button class="btn primary wide" data-act="mkDays">Tage anlegen: '+esc(dayLabel(S.start))+' bis '+esc(dayLabel(S.end))+'</button>':daysChooser())+'</section>';
@@ -2781,15 +2839,18 @@ function viewZeitplan(){
       var b = blockOf(it.t);
       if(b!==lastB){ h += '<div class="zblock">'+BLOCKS[b]+'</div>'; lastB = b; }
       var mi = it.k==="meal" && it.rid ? mealInfo(it.rid, it.pi) : null;
-      var cls = 'zi'+(it.done?' done':'')+(it.k==="meal"?' meal':'')+(firstOpen===it?' next':'')+(running===it?' running':'');
+      var cls = 'zi'+(it.done?' done':'')+(it.k==="meal"?' meal':'')+(it.cook?' cook':'')+(firstOpen===it?' next':'')+(running===it?' running':'');
       h += '<div class="'+cls+'"><button class="zck" data-act="zDone" data-di="'+di+'" data-id="'+esc(it.id)+'" role="checkbox" aria-checked="'+(it.done?'true':'false')+'" aria-label="Erledigt">'+(it.done?'✓':'')+'</button><button class="zt" data-act="zEdit" data-di="'+di+'" data-id="'+esc(it.id)+'" aria-label="Uhrzeit ändern">'+esc(it.t||"––:––")+'</button><div class="zx">';
-      if(it.k==="meal"){
+      if(it.cook){
+        h += '<b class="zcook">🍳 Kochbeginn '+esc(SLOT_BY[it.slot].l)+'</b><small>Essen um '+esc(slotTime(d,it.slot))+' · '+esc(it.dishes.join(", "))+'</small>';
+      } else if(it.k==="meal"){
         h += mi ? '<button class="link zl" data-act="open" data-id="'+esc(mi.r.id)+'"'+(it.pi?' data-pi="'+S.plan.indexOf(it.pi)+'"':'')+'>'+esc(mi.r.e)+' '+esc(mi.r.name)+'</button>'+(it.pi&&it.pi.who?' <small class="muted zwho">👤 '+esc(it.pi.who)+'</small>':'') : (it.empty?'<button class="link zl muted" data-act="slotAdd" data-day="'+esc(d.id)+'" data-slot="'+esc(it.id.slice(3))+'">🍽️ '+esc(it.text)+' – wählen</button>':'<span>🍽️ '+esc(it.text||"Essen")+'</span>');
         if(mi) h += '<small>'+esc(mi.P)+' Pers.'+(mi.main.length?' · '+esc(mi.main.join(" · ")):'')+'</small>';
         if(mi && mi.diets.length) h += '<small class="zal">⚠️ Extra beachten: '+esc(mi.diets.join(", "))+'</small>';
         if(mi) prepLines(it.rid, it.t).forEach(function(p){ h += '<small class="zprep">⏱ <b>'+esc(p.t)+'</b> '+esc(p.x)+'</small>'; });
       } else h += '<button class="link ztask" data-act="zEdit" data-di="'+di+'" data-id="'+esc(it.id)+'">'+esc(it.text)+'</button>';
       if(it.who) h += '<small>👤 '+esc(it.who)+'</small>';
+      if(it.k==="meal" && !it.empty && it.id===firstMealOf(items, it.slot)) h += '<button class="shiftbtn" data-act="shiftOpen" data-di="'+di+'" data-k="'+it.slot+'">⏩ Verschieben</button>';
       if(it.done && it.by) h += '<small class="zby">✓ erledigt von '+esc(it.by)+'</small>';
       h += '</div>'+(mi&&mi.r.steps.length?'<button class="x" data-act="cookFrom" data-id="'+esc(mi.r.id)+'" title="Kochmodus">👨‍🍳</button>':'')+(it.empty?'':'<button class="bell'+(bellOn(S, d, it)?' on':'')+'" data-act="bell" data-di="'+di+'" data-id="'+esc(it.id)+'" aria-pressed="'+bellOn(S, d, it)+'" aria-label="'+(bellOn(S, d, it)?'Erinnerung aus':'Erinnere mich')+'">'+(bellOn(S, d, it)?'🔔':'🔕')+'</button>')+'</div>';
     });
@@ -3924,8 +3985,10 @@ document.addEventListener("click", function(e){
       save(); renderKeepScroll(); toast("Eingetragen"); pushSync(); break;
     case "zDel": var zd = S.days[Number(t.getAttribute("data-di"))], zid = t.getAttribute("data-id"); zd.items = zd.items.filter(function(x){ return x.id!==zid; }); save(); closeSheet(); renderKeepScroll(); toast("Gelöscht"); break;
     case "zDone": var zd2 = S.days[Number(t.getAttribute("data-di"))], zid2 = t.getAttribute("data-id");
-      if(zid2.indexOf("pm:")===0){ zd2.md = zd2.md||[]; var mdi = zd2.md.indexOf(zid2); if(mdi>=0) zd2.md.splice(mdi,1); else zd2.md.push(zid2); save(); renderKeepScroll(); break; }
+      if(zid2.indexOf("pm:")===0 || zid2.indexOf("pc:")===0){ zd2.md = zd2.md||[]; var mdi = zd2.md.indexOf(zid2); if(mdi>=0) zd2.md.splice(mdi,1); else zd2.md.push(zid2); save(); renderKeepScroll(); break; }
       zd2.items.forEach(function(x){ if(x.id===zid2){ x.done = !x.done; if(x.done && myName()) x.by = myName(); else delete x.by; } }); save(); renderKeepScroll(); pushSync(); break;
+    case "shiftOpen": shiftSheet(Number(t.getAttribute("data-di")), t.getAttribute("data-k")); break;
+    case "shiftGo": shiftGo(Number(t.getAttribute("data-di")), t.getAttribute("data-k"), Number(t.getAttribute("data-m"))); break;
     case "bell": bellToggle(Number(t.getAttribute("data-di")), t.getAttribute("data-id")); break;
     case "zTake": var ztd = S.days[Number(t.getAttribute("data-di"))], zti = ztd.items.filter(function(x){ return x.id===t.getAttribute("data-id"); })[0]; if(zti && myName()){ zti.who = myName(); var bb = bells(); var bk = bellKey(S, ztd, zti.id); bb.off = bb.off.filter(function(x){ return x!==bk; }); bellsSave(bb); save(); closeSheet(); renderKeepScroll(); pushSync(); notifyPermission(function(){ pushSync(); }); toast("Du übernimmst: "+zti.text); } break;
     case "linkImport": importLink(($("dLink")||{}).value||""); break;
