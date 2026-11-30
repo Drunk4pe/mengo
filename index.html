@@ -788,7 +788,9 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
 .ovr td.q{color:#9a5b00;font-weight:700}
 .offrow td{color:var(--muted)}
 .qedit td{vertical-align:middle;padding-top:5px;padding-bottom:5px}
-.qedit td.q{width:132px}</style>
+.qedit td.q{width:132px}
+.qsub{display:block;font-size:11.5px;font-weight:500;color:var(--muted);line-height:1.1}
+@media print{ .zt .zq{width:24mm} .zt .qsub{font-size:7pt;color:#666;font-weight:400} }</style>
 </head>
 <body>
 <div id="app"></div>
@@ -923,6 +925,43 @@ function roundNice(q){
   return Math.round(q/50)*50;
 }
 function num(x){ return String(x).replace(".",","); }
+var GEBINDE = [
+  [/marmelade|konfitüre/i, "Glas","Gläser",450],
+  [/nuss-nougat|nougatcreme|schokocreme/i, "Glas","Gläser",400],
+  [/^honig|\bhonig\b/i, "Glas","Gläser",500],
+  [/agavendicksaft|ahornsirup/i, "Flasche","Flaschen",250],
+  [/hummus/i, "Becher","Becher",200],
+  [/frischkäse/i, "Becher","Becher",200],
+  [/aufstrich/i, "Glas","Gläser",180],
+  [/erdnussbutter|erdnussmus/i, "Glas","Gläser",350],
+  [/joghurt|skyr/i, "Becher","Becher",500],
+  [/quark/i, "Becher","Becher",500],
+  [/saure sahne|schmand|crème fraîche|creme fraiche/i, "Becher","Becher",200],
+  [/^sahne|schlagsahne|kochsahne|^sojasahne|hafersahne/i, "Becher","Becher",200],
+  [/margarine/i, "Becher","Becher",500],
+  [/^butter$|^butter\s*\(?(?!milch|schmalz)/i, "Stück","Stück",250],
+  [/apfelmus/i, "Glas","Gläser",720],
+  [/essiggurken|gewürzgurken/i, "Glas","Gläser",670],
+  [/pesto/i, "Glas","Gläser",190],
+  [/ketchup/i, "Flasche","Flaschen",500],
+  [/mayonnaise|remoulade/i, "Glas","Gläser",250],
+  [/^milch$|^milch\s*\(|^vollmilch|haferdrink|sojadrink|mandeldrink|^h-milch/i, "Packung","Packungen",1000],
+  [/kokosmilch/i, "Dose","Dosen",400]
+];
+function packOf(name, u){
+  if(u!=="g" && u!=="ml") return null;
+  var n = String(name||"").trim();
+  for(var i=0;i<GEBINDE.length;i++){ if(GEBINDE[i][0].test(n)) return GEBINDE[i]; }
+  return null;
+}
+function halfStr(k){ var w = Math.floor(k), h = k-w>0.01; return (w?String(w):"")+(h?"½":"") || "½"; }
+function packParts(name, q, u, whole){
+  if(q==null || !(q>0)) return null;
+  var pk = packOf(name, u); if(!pk) return null;
+  var n = q/pk[3];
+  var k = whole ? Math.max(1, Math.ceil(n-0.05)) : Math.max(0.5, Math.ceil(n*2-0.1)/2);
+  return {main: (whole ? String(k) : halfStr(k))+" "+(k>1 ? pk[2] : pk[1]), sub: fmt(q, u)};
+}
 function fmt(q, u){
   u = String(u||"").replace(/[<>"'&]/g,"");
   if(q==null) return "nach Geschmack";
@@ -1219,7 +1258,7 @@ function portionsFromText(text){
   var m = String(text||"").match(/(?:für|zutaten für)\s*(\d+)\s*(?:portion|person|pers)/i) || String(text||"").match(/(\d+)\s*(?:portionen|personen)/i);
   return m ? Number(m[1]) : null;
 }
-return {pairGroup:pairGroup, mealCover:mealCover, dietSafe:dietSafe, mealOf:mealOf, DIETS:DIETS, CATS:CATS, SC:SC, APPETITE:APPETITE, allergens:allergens, category:category, scaleType:scaleType, scaleQty:scaleQty, fmt:fmt, packHint:packHint, altFor:altFor, prepRecipe:prepRecipe, conflicts:conflicts, compute:compute, shopping:shopping, parseLines:parseLines, parseNum:parseNum, portionsFromText:portionsFromText, normUnit:normUnit};
+return {packParts:packParts, pairGroup:pairGroup, mealCover:mealCover, dietSafe:dietSafe, mealOf:mealOf, DIETS:DIETS, CATS:CATS, SC:SC, APPETITE:APPETITE, allergens:allergens, category:category, scaleType:scaleType, scaleQty:scaleQty, fmt:fmt, packHint:packHint, altFor:altFor, prepRecipe:prepRecipe, conflicts:conflicts, compute:compute, shopping:shopping, parseLines:parseLines, parseNum:parseNum, portionsFromText:portionsFromText, normUnit:normUnit};
 })();
 if(typeof module!=="undefined") module.exports = FK;
 var FK_RECIPES = [
@@ -1552,7 +1591,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "2.6";
+var APP_VERSION = "2.7";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -1861,9 +1900,9 @@ function viewEinkauf(){
       h += '<div class="card list"><h3>'+(cur==="vorrat"?'🏠 Erst im Vorrat schauen <span class="muted small">– kleine Mengen, oft schon da</span>':(cat?cat.l:cur))+'</h3>';
     }
     var ck = S.checked.indexOf(it.key)>=0;
-    var ph = FK.packHint(it.n, it.q, it.u);
+    var ph = FK.packParts(it.n, it.q, it.u, true) ? "" : FK.packHint(it.n, it.q, it.u);
     var ss = inSeason(it.n);
-    h += '<div class="it'+(ck?' done':'')+'" data-act="check" data-key="'+esc(it.key)+'" data-ck="'+esc(it.key)+'" role="checkbox" aria-checked="'+(ck?'true':'false')+'" aria-label="'+esc(it.n)+(ck?' – erledigt':' abhaken')+'" tabindex="0"><span class="cb"></span><span class="itx"><span><b>'+esc(it.n)+'</b> <span class="q">'+FK.fmt(it.q, it.u)+'</span>'+(it.opt?' <span class="tag">optional</span>':'')+(it.alt?' <span class="tag alt">Alternative</span>':'')+(ss?' <span class="tag eco">🌱 Saison</span>':'')+avoidTag(it.n)+'</span><small>'+(ph?ph+' · ':'')+esc(it.from.join(", "))+'</small>'+lagerHint(lg, it)+'</span></div>';
+    h += '<div class="it'+(ck?' done':'')+'" data-act="check" data-key="'+esc(it.key)+'" data-ck="'+esc(it.key)+'" role="checkbox" aria-checked="'+(ck?'true':'false')+'" aria-label="'+esc(it.n)+(ck?' – erledigt':' abhaken')+'" tabindex="0"><span class="cb"></span><span class="itx"><span><b>'+esc(it.n)+'</b> <span class="q">'+qHtml(it.n, it.q, it.u, true)+'</span>'+(it.opt?' <span class="tag">optional</span>':'')+(it.alt?' <span class="tag alt">Alternative</span>':'')+(ss?' <span class="tag eco">🌱 Saison</span>':'')+avoidTag(it.n)+'</span><small>'+(ph?ph+' · ':'')+esc(it.from.join(", "))+'</small>'+lagerHint(lg, it)+'</span></div>';
   });
   if(cur!==null) h += '</div>';
   h += '<div class="card list" data-pk="extra"><h3>✏️ Eigene Artikel</h3>';
@@ -1952,7 +1991,7 @@ function openRecipe(id, pi, tmpP){
     var sepTxt = '';
     if(row.cf.length){ sepTxt = '<div class="sep">davon normal für '+row.mainP+' Pers.: '+FK.fmt(row.qMain, row.ing.u)+' · '+row.alts.map(function(a){ return a.c.count+'× '+(a.alt?esc(a.alt.n):'ohne'); }).join(', ')+'</div>'; }
     if(row.off){ h += '<tr class="offrow"><td class="q">–</td><td><s>'+esc(row.ing.n)+'</s> <span class="tag">weggelassen</span></td></tr>'; return; }
-    h += '<tr'+(row.ov?' class="ovr"':'')+'><td class="q">'+FK.fmt(row.q, row.ing.u)+(row.ov?' ✏️':'')+'</td><td>'+esc(row.ing.n)+(row.ing.opt?' <span class="tag">optional</span>':'')+(sc.e?' <span class="sc" title="'+esc(sc.d)+'">'+sc.e+'</span>':'')+(row.cf.length?' 🔁':'')+(inSeason(row.ing.n)?' <span class="tag eco">🌱 Saison</span>':'')+avoidTag(row.ing.n)+sepTxt+'</td></tr>';
+    h += '<tr'+(row.ov?' class="ovr"':'')+'><td class="q">'+qHtml(row.ing.n, row.q, row.ing.u)+(row.ov?' ✏️':'')+'</td><td>'+esc(row.ing.n)+(row.ing.opt?' <span class="tag">optional</span>':'')+(sc.e?' <span class="sc" title="'+esc(sc.d)+'">'+sc.e+'</span>':'')+(row.cf.length?' 🔁':'')+(inSeason(row.ing.n)?' <span class="tag eco">🌱 Saison</span>':'')+avoidTag(row.ing.n)+sepTxt+'</td></tr>';
   });
   h += '</table>';
   }
@@ -2102,7 +2141,7 @@ function copyList(){
   var lines = ["🛒 Einkauf für "+S.persons+" Personen"], cur = null;
   items.forEach(function(it){
     if(it.c!==cur){ cur = it.c; var cat = FK.CATS.filter(function(c){return c.k===cur;})[0]; lines.push(""); lines.push(cat?cat.l:cur); }
-    lines.push((S.checked.indexOf(it.key)>=0?"✅ ":"▫️ ")+it.n+" – "+FK.fmt(it.q, it.u));
+    lines.push((S.checked.indexOf(it.key)>=0?"✅ ":"▫️ ")+it.n+" – "+qTxt(it.n, it.q, it.u, true));
   });
   if((S.extra||[]).length){ lines.push(""); lines.push("✏️ Eigene Artikel"); S.extra.forEach(function(e){ lines.push((e.done?"✅ ":"▫️ ")+e.n+(e.q?" – "+e.q:"")); }); }
   var text = lines.join("\n");
@@ -2562,6 +2601,8 @@ function shiftNotes(){
   });
   return h;
 }
+function qHtml(name, q, u, whole){ var pp = FK.packParts(name, q, u, whole); return pp ? esc(pp.main)+' <small class="qsub">'+esc(pp.sub)+'</small>' : FK.fmt(q, u); }
+function qTxt(name, q, u, whole){ var pp = FK.packParts(name, q, u, whole); return pp ? pp.main+" ("+pp.sub+")" : FK.fmt(q, u); }
 function buzz(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms||12); }catch(e){} }
 function shareText(title, text, okMsg){
   if(navigator.share){ navigator.share({title:title, text:text}).catch(function(){}); return; }
@@ -2740,8 +2781,8 @@ function viewZutaten(){
     b.dishes.forEach(function(x){
       h += '<div class="zutd"><b>'+esc(x.r.e+' '+x.r.name)+'</b> <span class="muted">für '+x.P+' Pers.'+(x.who?' · 👤 '+esc(x.who):'')+'</span><table class="ing">';
       x.rows.forEach(function(row){
-        h += '<tr><td class="q">'+FK.fmt(row.cf.length?row.qMain:row.q, row.ing.u)+'</td><td>'+esc(row.ing.n)+(row.ing.opt?' <span class="tag">optional</span>':'')+avoidTag(row.ing.n)+'</td></tr>';
-        row.alts.forEach(function(a){ h += '<tr class="zalt"><td class="q">'+(a.alt&&a.q!=null?FK.fmt(a.q, a.u):'')+'</td><td>↳ '+a.c.e+' '+a.c.count+'× '+esc(a.c.l)+': '+(a.alt?esc(a.alt.n):'weglassen')+'</td></tr>'; });
+        h += '<tr><td class="q">'+qHtml(row.ing.n, row.cf.length?row.qMain:row.q, row.ing.u)+'</td><td>'+esc(row.ing.n)+(row.ing.opt?' <span class="tag">optional</span>':'')+avoidTag(row.ing.n)+'</td></tr>';
+        row.alts.forEach(function(a){ h += '<tr class="zalt"><td class="q">'+(a.alt&&a.q!=null?qHtml(a.alt.n, a.q, a.u):'')+'</td><td>↳ '+a.c.e+' '+a.c.count+'× '+esc(a.c.l)+': '+(a.alt?esc(a.alt.n):'weglassen')+'</td></tr>'; });
       });
       h += '</table></div>';
     });
@@ -2756,8 +2797,8 @@ function zutatenText(){
     b.dishes.forEach(function(x){
       lines.push("  "+x.r.name+" (für "+x.P+" Pers."+(x.who?", kümmert sich: "+x.who:"")+")");
       x.rows.forEach(function(row){
-        lines.push("   - "+FK.fmt(row.cf.length?row.qMain:row.q, row.ing.u)+" "+row.ing.n+(row.ing.opt?" (optional)":""));
-        row.alts.forEach(function(a){ lines.push("       ↳ "+a.c.count+"× "+a.c.l+": "+(a.alt?(a.q!=null?FK.fmt(a.q,a.u)+" ":"")+a.alt.n:"weglassen")); });
+        lines.push("   - "+qTxt(row.ing.n, row.cf.length?row.qMain:row.q, row.ing.u)+" "+row.ing.n+(row.ing.opt?" (optional)":""));
+        row.alts.forEach(function(a){ lines.push("       ↳ "+a.c.count+"× "+a.c.l+": "+(a.alt?(a.q!=null?qTxt(a.alt.n,a.q,a.u)+" ":"")+a.alt.n:"weglassen")); });
       });
     });
   });
@@ -2772,8 +2813,8 @@ function zutatenPrint(){
     b.dishes.forEach(function(x){
       h += '<section class="zblk"><div class="zwhen">'+esc(b.title)+'</div><div class="zname"><b>'+esc(x.r.name)+'</b><span>'+x.P+' Pers.'+(x.who?' · '+esc(x.who):'')+'</span></div><table class="zt">';
       x.rows.forEach(function(row){
-        h += '<tr><td class="zc">☐</td><td class="zq">'+FK.fmt(row.cf.length?row.qMain:row.q, row.ing.u)+'</td><td>'+esc(row.ing.n)+(row.ing.opt?' <i>(optional)</i>':'')+'</td></tr>';
-        row.alts.forEach(function(a){ h += '<tr class="za"><td class="zc">☐</td><td class="zq">'+(a.alt&&a.q!=null?FK.fmt(a.q,a.u):'')+'</td><td>↳ '+a.c.count+'× '+esc(a.c.l)+': '+(a.alt?esc(a.alt.n):'weglassen')+'</td></tr>'; });
+        h += '<tr><td class="zc">☐</td><td class="zq">'+qHtml(row.ing.n, row.cf.length?row.qMain:row.q, row.ing.u)+'</td><td>'+esc(row.ing.n)+(row.ing.opt?' <i>(optional)</i>':'')+'</td></tr>';
+        row.alts.forEach(function(a){ h += '<tr class="za"><td class="zc">☐</td><td class="zq">'+(a.alt&&a.q!=null?qHtml(a.alt.n,a.q,a.u):'')+'</td><td>↳ '+a.c.count+'× '+esc(a.c.l)+': '+(a.alt?esc(a.alt.n):'weglassen')+'</td></tr>'; });
       });
       h += '</table></section>';
     });
