@@ -725,6 +725,58 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
   .zt .zq{width:19mm;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
   .zt .za td{color:#8a5a00;font-size:8.6pt}
   .zt i{color:#777}
+}
+#printArea .fitbox{width:281mm;height:192mm;overflow:hidden;position:relative;background:#fff}
+#printArea .fitin{transform-origin:top left;font:9.5pt/1.3 system-ui,"Segoe UI",Roboto,Arial,sans-serif;color:#16231c}
+.poster .xhead{display:flex;align-items:center;gap:10px;padding:0 0 6px;margin-bottom:6px;border-bottom:3px solid #ffb020}
+.poster .xlogo{flex:none;width:42px;height:42px;border-radius:12px;background:#eaf3ec;display:grid;place-items:center}
+.poster .xtitle{flex:1;min-width:0}
+.poster .xkick{font-size:8.5pt;color:#1e6b47;font-weight:700;letter-spacing:.03em}
+.poster h1{font:700 19pt/1.1 "Poppins",system-ui,sans-serif;margin:0 0 3px;color:#16231c}
+.poster .xmeta{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:8.8pt;color:#333}
+.poster .xdiet{background:#fff3d6;border:1px solid #f3d48a;border-radius:99px;padding:0 6px}
+.poster .xstand{font-size:8pt;color:#666;text-align:right;max-width:70mm}
+.poster .xut{margin-top:2px;color:#333}
+.poster .xgrid{width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed}
+.poster .xlabc{width:21mm}
+.poster thead th{background:#1e6b47;color:#fff;border-radius:7px;padding:5px 6px;text-align:left;vertical-align:top}
+.poster thead th.xlab{background:none}
+.poster .xday{font:700 12.5pt/1.15 "Poppins",system-ui,sans-serif}
+.poster .xday small{font:500 8.5pt system-ui,sans-serif;opacity:.85}
+.poster .xroles{font-size:7.8pt;opacity:.92;margin-top:2px;font-weight:400}
+.poster td{vertical-align:top;padding:4px;border-radius:7px;background:#fafbf9}
+.poster th.xlab{font-size:8.5pt;font-weight:700;color:#1e6b47;text-align:left;vertical-align:top;padding:5px 4px;border-radius:7px}
+.poster th.xlab span{display:block;font-size:15pt;line-height:1.1;margin-bottom:1px}
+.poster .xb0 td,.poster .xb0 th.xlab{background:#fff8e6}
+.poster .xb1 td,.poster .xb1 th.xlab{background:#fff1e4}
+.poster .xb2 td,.poster .xb2 th.xlab{background:#fcedf1}
+.poster .xb3 td,.poster .xb3 th.xlab{background:#ecf0fb}
+.poster .xb4 td,.poster .xb4 th.xlab{background:#f2f2f2}
+.poster .xcard{background:#fff;border-radius:6px;border-left:3.5px solid #1e6b47;padding:3px 5px 3px;margin:0 0 3px;box-shadow:0 0 0 .6pt rgba(0,0,0,.08)}
+.poster .xb0 .xcard{border-left-color:#e7a500}.poster .xb1 .xcard{border-left-color:#e56b1f}.poster .xb2 .xcard{border-left-color:#d04f7a}.poster .xb3 .xcard{border-left-color:#4b62c7}
+.poster .xct{display:flex;align-items:baseline;gap:4px;flex-wrap:wrap}
+.poster .xem{font-size:11.5pt}
+.poster .xtm{font-weight:700;font-variant-numeric:tabular-nums;font-size:9pt}
+.poster .xct b{font:700 10.3pt/1.2 "Poppins",system-ui,sans-serif}
+.poster .xsub{font-size:7.6pt;color:#444;margin-top:1px}
+.poster .xwarn{color:#a45a00;font-weight:600}
+.poster .xprep{font-size:7.4pt;color:#555;margin-top:1px}
+.poster .xwho{margin-left:auto;font-size:7.4pt;font-weight:700;color:#1e6b47;background:#e6f1e9;border-radius:99px;padding:0 6px;white-space:nowrap}
+.poster .xcook{font-size:7.8pt;color:#1e6b47;font-weight:600;margin:0 0 3px;padding:1px 5px;background:rgba(30,107,71,.08);border-radius:99px;display:inline-block}
+.poster .xtask{font-size:8.6pt;margin:0 0 3px;display:block}
+.poster .xtask .xwho{margin-left:4px}
+.poster .xbox{font-size:9.5pt}
+.poster .xopen{font-size:8pt;color:#999;font-style:italic;margin:0 0 3px}
+.poster .xnote{border-left-color:#9b8b5a!important;background:#fffdf4}
+.poster .xts td{font-size:8pt;background:#f4f6f3}
+.poster .xnotes td{height:13mm;background:#fff;border:1px dashed #cfd6d0}
+.poster .xnotes th.xlab{background:#fff}
+.poster .xfoot{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:7.5pt;color:#555;margin-top:4px}
+.poster .xbrand{margin-left:auto;color:#1e6b47;font-weight:600}
+@media print{
+  @page{size:A4 landscape;margin:8mm}
+  .ppage.poster{page-break-after:auto;break-after:auto;height:auto}
+  .poster{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }</style>
 </head>
 <body>
@@ -1486,7 +1538,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "2.3";
+var APP_VERSION = "2.4";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -3153,12 +3205,126 @@ function pCell(it, big){
   if(big) return '<td class="pchk">☐</td><td class="ptime">'+esc(it.t||"")+'</td><td>'+what+(sub.length?'<div class="psub">'+esc(sub.join(" · "))+'</div>':'')+prep+'</td><td class="pw">'+who+'</td>';
   return '<span class="pchk">☐</span> <span class="ptime">'+esc(it.t||"")+'</span> '+what+who+(sub.length?'<div class="psub">'+esc(sub.join(" · "))+'</div>':'')+prep;
 }
+var MANGO_SVG = '<svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><path d="M20 9c8 0 14 6 14 15s-7 13-15 13S6 32 6 24 12 9 20 9z" fill="#ffb020"/><path d="M20 9c-2-4-6-5-9-4 1 3 4 5 9 4z" fill="#1e6b47"/><path d="M20 9c1-3 3-5 5-5" stroke="#1e6b47" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="15" cy="20" rx="3" ry="5" fill="#ffd27a" opacity=".8"/></svg>';
+function posterItem(it){
+  var who = it.who || (it.pi && it.pi.who) || "";
+  var whoChip = who ? '<span class="xwho">'+esc(who)+'</span>' : '';
+  if(it.cook) return '<div class="xcook">🍳 <b>'+esc(it.t)+'</b> Kochbeginn'+(who?' · '+esc(who):'')+'</div>';
+  if(it.k==="meal" && it.empty) return '<div class="xopen">'+esc(it.t)+' '+esc(SLOT_BY[it.slot].l)+' – noch offen</div>';
+  if(it.k==="meal" && it.note) return '<div class="xcard xnote"><div class="xct"><span class="xem">📝</span><span class="xtm">'+esc(it.t)+'</span><b>'+esc(it.note)+'</b></div></div>';
+  if(it.k==="meal"){
+    var mi = it.rid ? mealInfo(it.rid, it.pi) : null;
+    if(!mi) return '<div class="xtask">☐ <b>'+esc(it.t)+'</b> '+esc(it.text||"Essen")+'</div>';
+    var sub = [mi.P+" Pers."].concat(mi.main);
+    var prep = prepLines(it.rid, it.t).map(function(p){ return '<div class="xprep">⏱ <b>'+esc(p.t)+'</b> '+esc(p.x)+'</div>'; }).join('');
+    return '<div class="xcard"><div class="xct"><span class="xem">'+esc(mi.r.e)+'</span><span class="xtm">'+esc(it.t)+'</span><b>'+esc(mi.r.name)+'</b>'+whoChip+'</div><div class="xsub">'+esc(sub.join(" · "))+(mi.diets.length?' · <span class="xwarn">⚠ '+esc(mi.diets.join(", "))+'</span>':'')+'</div>'+prep+'</div>';
+  }
+  return '<div class="xtask"><span class="xbox">☐</span> <b>'+esc(it.t||"")+'</b> '+esc(it.text)+whoChip+'</div>';
+}
+function posterHtml(days){
+  var dates = S.start ? (dayLabel(S.start)+(S.end&&S.end!==S.start?' – '+dayLabel(S.end):'')) : '';
+  var diets = []; FK.DIETS.forEach(function(d){ var c = S.diets[d.k]||0; if(c) diets.push('<span class="xdiet">'+d.e+' '+c+'× '+esc(d.l)+'</span>'); });
+  (S.custom||[]).forEach(function(c){ if(c.count) diets.push('<span class="xdiet">'+c.count+'× ohne '+esc(c.name)+'</span>'); });
+  var h = '<div class="ppage poster"><div class="fitbox"><div class="fitin">';
+  h += '<header class="xhead"><div class="xlogo">'+MANGO_SVG+'</div><div class="xtitle"><div class="xkick">Küchen-Zeitplan</div><h1>'+esc(S.name||"Zeitplan")+'</h1><div class="xmeta">'+(dates?'<span>🗓️ '+esc(dates)+'</span>':'')+'<span>👥 '+esc(S.persons)+' Personen</span>'+diets.join('')+'</div></div><div class="xstand">Stand '+esc(new Date().toLocaleDateString("de-DE"))+(S.utensilien?'<div class="xut">🧰 '+esc(S.utensilien)+'</div>':'')+'</div></header>';
+  var used = [0,1,2,3,4].filter(function(b){ return days.some(function(d){ return sortedItems(d).some(function(it){ return blockOf(it.t)===b; }); }); });
+  h += '<table class="xgrid"><colgroup><col class="xlabc">'+days.map(function(){ return '<col>'; }).join('')+'</colgroup><thead><tr><th class="xlab"></th>'+days.map(function(d, i){
+    var di = S.days.indexOf(d), iso = dayDate(d, di);
+    var roles = [d.tl&&("👥 "+d.tl), d.kl&&("🍳 "+d.kl), d.schlaf&&("🌙 "+d.schlaf), d.einkauf&&("🛒 "+d.einkauf)].filter(Boolean).map(esc).join(" · ");
+    return '<th><div class="xday">'+esc(d.name)+(iso && d.name.indexOf(".")<0?' <small>'+esc(dayLabel(iso))+'</small>':'')+'</div>'+(roles?'<div class="xroles">'+roles+'</div>':'')+'</th>';
+  }).join('')+'</tr></thead><tbody>';
+  var LBL = [["🌅","Morgen"],["☀️","Mittag"],["☕","Nachmittag"],["🌙","Abend"],["⏳","Ohne Zeit"]];
+  used.forEach(function(b){
+    h += '<tr class="xb'+b+'"><th class="xlab"><span>'+LBL[b][0]+'</span>'+LBL[b][1]+'</th>'+days.map(function(d){
+      return '<td>'+sortedItems(d).filter(function(it){ return blockOf(it.t)===b; }).map(posterItem).join('')+'</td>';
+    }).join('')+'</tr>';
+  });
+  if(days.some(function(d){ return d.ts; })) h += '<tr class="xts"><th class="xlab"><span>🔚</span>Tages­schluss</th>'+days.map(function(d){ return '<td>'+esc(d.ts||"")+'</td>'; }).join('')+'</tr>';
+  h += '<tr class="xnotes"><th class="xlab"><span>✏️</span>Notizen</th>'+days.map(function(){ return '<td></td>'; }).join('')+'</tr>';
+  h += '</tbody></table><footer class="xfoot"><span>☐ abhaken</span><span>🍳 Kochbeginn</span><span>⏱ Vorbereitung</span><span>⚠ Extra für Allergien & Essgewohnheiten</span><span class="xbrand">gemacht mit Mengo 🥭</span></footer>';
+  return h+'</div></div></div>';
+}
+function fitPoster(area){
+  var box = area.querySelector(".fitbox"), inner = area.querySelector(".fitin"); if(!box || !inner) return;
+  var keep = area.getAttribute("style")||"";
+  area.setAttribute("style", "display:block;position:absolute;left:-99999px;top:0;visibility:hidden");
+  inner.style.transform = ""; inner.style.width = "";
+  var bh = box.getBoundingClientRect().height, bw = box.getBoundingClientRect().width;
+  var ih = inner.scrollHeight, iw = inner.scrollWidth;
+  var sc = Math.min(1, (bh-2)/ih, bw/iw) * 0.97;
+  if(sc<1){ inner.style.transform = "scale("+sc.toFixed(3)+")"; inner.style.width = (100/sc).toFixed(2)+"%"; }
+  area.setAttribute("style", keep);
+}
+function printChoice(){
+  var h = sheetHead("🖨️ Zeitplan drucken");
+  h += '<button class="btn primary wide" data-act="printPdf">📄 Als PDF – quer, eine Seite<small class="bsub">Empfohlen. Klappt auf jedem Handy und Drucker.</small></button>';
+  h += '<button class="btn wide" data-act="printDirect">Direkt drucken<small class="bsub">Am PC gut. Am Handy evtl. auf „Querformat“ stellen.</small></button>';
+  showSheet(h);
+}
+function posterPdf(days){
+  toast("PDF wird erstellt …");
+  var W = 1123, H = 794, M = 22, SC = 2;
+  var wrap = document.createElement("div");
+  wrap.setAttribute("style", "position:absolute;left:-99999px;top:0;width:"+W+"px;height:"+H+"px;background:#fff;padding:"+M+"px;box-sizing:border-box");
+  wrap.innerHTML = posterHtml(days);
+  document.body.appendChild(wrap);
+  var box = wrap.querySelector(".fitbox"), inner = wrap.querySelector(".fitin");
+  box.setAttribute("style", "width:"+(W-2*M)+"px;height:"+(H-2*M)+"px;overflow:hidden;position:relative;background:#fff");
+  inner.setAttribute("style", "transform-origin:top left;font:13px/1.3 system-ui,'Segoe UI',Roboto,Arial,sans-serif;color:#16231c;width:"+(W-2*M)+"px");
+  var sc = Math.min(1.3, (H-2*M-2)/inner.scrollHeight) * 0.98;
+  inner.style.transform = "scale("+sc.toFixed(3)+")"; inner.style.width = ((W-2*M)/sc).toFixed(1)+"px";
+  var rest = (H-2*M-2)/sc - inner.scrollHeight;
+  if(rest>8){ wrap.querySelectorAll(".xnotes td").forEach(function(td){ td.style.height = (td.getBoundingClientRect().height/sc + rest - 6).toFixed(0)+"px"; }); }
+  var css = Array.prototype.map.call(document.querySelectorAll("style"), function(st){ return st.textContent; }).join("\n");
+  var xhtml = new XMLSerializer().serializeToString(wrap);
+  document.body.removeChild(wrap);
+  xhtml = xhtml.replace(/left:-99999px;/, "left:0;");
+  var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="'+(W*SC)+'" height="'+(H*SC)+'"><foreignObject x="0" y="0" width="'+(W*SC)+'" height="'+(H*SC)+'"><div xmlns="http://www.w3.org/1999/xhtml" style="transform:scale('+SC+');transform-origin:0 0;width:'+W+'px;height:'+H+'px"><style><![CDATA['+css.replace(/\]\]>/g,"")+']]></style>'+xhtml+'</div></foreignObject></svg>';
+  var img = new Image();
+  img.onload = function(){
+    try{
+      var c = document.createElement("canvas"); c.width = W*SC; c.height = H*SC;
+      var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0,0,c.width,c.height); x.drawImage(img, 0, 0);
+      c.toBlob(function(jpg){ jpg.arrayBuffer().then(function(buf){ pdfDeliver(jpegToPdf(new Uint8Array(buf), c.width, c.height), "Zeitplan-"+S.name); }); }, "image/jpeg", 0.92);
+    }catch(e){ toast("PDF ging nicht – nutze „Direkt drucken“"); }
+  };
+  img.onerror = function(){ toast("PDF ging nicht – nutze „Direkt drucken“"); };
+  img.src = "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+}
+function jpegToPdf(jpg, w, h){
+  var enc = new TextEncoder(), parts = [], off = 0, xref = [];
+  function add(x){ var b = typeof x==="string" ? enc.encode(x) : x; parts.push(b); off += b.length; }
+  function obj(n, body){ xref[n] = off; add(n+" 0 obj\n"); body(); add("\nendobj\n"); }
+  add("%PDF-1.4\n%âã\n");
+  obj(1, function(){ add("<< /Type /Catalog /Pages 2 0 R >>"); });
+  obj(2, function(){ add("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"); });
+  obj(3, function(){ add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>"); });
+  obj(4, function(){ add("<< /Type /XObject /Subtype /Image /Width "+w+" /Height "+h+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+jpg.length+" >>\nstream\n"); add(jpg); add("\nendstream"); });
+  var cs = "q 842 0 0 595 0 0 cm /Im0 Do Q";
+  obj(5, function(){ add("<< /Length "+cs.length+" >>\nstream\n"+cs+"\nendstream"); });
+  var xo = off;
+  var t = "xref\n0 6\n0000000000 65535 f \n"; for(var i=1;i<=5;i++) t += String(xref[i]).padStart(10,"0")+" 00000 n \n";
+  add(t+"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n"+xo+"\n%%EOF");
+  return new Blob(parts, {type:"application/pdf"});
+}
+var lastPdf = null;
+function pdfDeliver(blob, name){
+  var fn = name.replace(/[^a-z0-9äöüß]+/gi,"-").replace(/^-|-$/g,"")+".pdf";
+  lastPdf = {blob:blob, name:fn};
+  var h = sheetHead("📄 Zeitplan-PDF ist fertig");
+  h += '<p class="muted">Querformat, genau eine Seite. Öffne es zum Drucken oder schick es an dein Team.</p>';
+  var file = null; try{ file = new File([blob], fn, {type:"application/pdf"}); }catch(e){}
+  if(file && navigator.canShare && navigator.canShare({files:[file]})) h += '<button class="btn primary wide" data-act="pdfShare">📤 Teilen / Drucken</button>';
+  h += '<button class="btn wide" data-act="pdfSave">⬇️ Speichern</button>';
+  showSheet(h);
+}
 function doPrint(days, big){
   if(doPrint._t && Date.now()-doPrint._t < 1500) return; doPrint._t = Date.now();
   var area = $("printArea");
   if(!area){ area = document.createElement("div"); area.id = "printArea"; document.body.appendChild(area); }
-  area.innerHTML = printHtml(days, big);
+  area.innerHTML = big ? printHtml(days, big) : posterHtml(days);
   document.body.classList.toggle("print-big", !!big);
+  if(!big) fitPoster(area);
   var ok = true;
   try{ window.print(); }catch(e){ ok = false; }
   setTimeout(function(){ if(!ok) toast("Drucken geht in der installierten App bzw. im Browser – hier in der Vorschau leider nicht."); }, 300);
@@ -4225,7 +4391,11 @@ document.addEventListener("click", function(e){
     case "lagerScanStop": if(stopCam){ try{ stopCam(); }catch(_){} stopCam = null; } closeSheet(); break;
     case "scanItemSave": var sx = readItem(); if(!sx) break; sx.ean = scanState.ean; var tl2 = $("ivL").value; addToLager(tl2, sx); curLager = tl2; save(); closeSheet(); toast("Im Lager „"+lagerById(tl2).name+"“ eingetragen"); break;
     case "zDay": zDay = Number(t.getAttribute("data-di")); document.querySelectorAll(".ztabs button").forEach(function(b, i){ b.classList.toggle("on", i===zDay); }); scrollToDay(zDay); break;
-    case "printAll": doPrint(S.days, false); break;
+    case "printAll": printChoice(); break;
+    case "printPdf": closeSheet(); posterPdf(S.days); break;
+    case "printDirect": closeSheet(); doPrint(S.days, false); break;
+    case "pdfShare": try{ navigator.share({files:[new File([lastPdf.blob], lastPdf.name, {type:"application/pdf"})], title:lastPdf.name}).catch(function(){}); }catch(err){ toast("Teilen nicht möglich"); } break;
+    case "pdfSave": var pa = document.createElement("a"); pa.href = URL.createObjectURL(lastPdf.blob); pa.download = lastPdf.name; document.body.appendChild(pa); pa.click(); setTimeout(function(){ pa.remove(); }, 500); closeSheet(); toast("Gespeichert – in Downloads"); break;
     case "printDay": doPrint([S.days[Number(t.getAttribute("data-di"))]], true); break;
     case "dayDel": var ddi = Number(t.getAttribute("data-di")); ask("Tag „"+S.days[ddi].name+"“ mit allen Einträgen löschen?", "Löschen", function(){ S.days.splice(ddi,1); save(); render(); }); break;
     case "zAdd":
