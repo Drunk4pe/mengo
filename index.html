@@ -790,7 +790,13 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
 .qedit td{vertical-align:middle;padding-top:5px;padding-bottom:5px}
 .qedit td.q{width:132px}
 .qsub{display:block;font-size:11.5px;font-weight:500;color:var(--muted);line-height:1.1}
-@media print{ .zt .zq{width:24mm} .zt .qsub{font-size:7pt;color:#666;font-weight:400} }</style>
+@media print{ .zt .zq{width:24mm} .zt .qsub{font-size:7pt;color:#666;font-weight:400} }
+.vtag{display:inline-block;font-size:11.5px;font-weight:600;border-radius:99px;padding:1px 7px;margin:3px 0 2px;line-height:1.4}
+.vtag.veg{background:#e8f4ea;color:#1e6b47}
+.vtag.vegan{background:#dff2e0;color:#17613c}
+.vtag.meat{background:#f4f1ec;color:#8a7360;font-weight:500}
+.pickrow small .vtag{margin:0 4px 0 0}
+.vegnote{font-size:13.5px;color:#1e6b47;background:#eef6ef;border-radius:10px;padding:8px 10px;margin:8px 0}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -1008,13 +1014,20 @@ function packHint(name, q, u){
 var ALTS = [
   [["kokosmilch","milchreis"],{}],
   [["saure sahne","schmand","crème fraîche","creme fraiche"],{vegan:["Soja-/Haferjoghurt natur",1],laktosefrei:["laktosefreier Schmand",1]}],
-  [["aufschnitt"],{vegan:["vegane Aufstriche",0.7],laktosefrei:["laktosefreier Käse",1],vegetarisch:["Käse oder vegane Aufstriche",1],schwein:["Geflügelwurst",1]}],
+  [["wurstaufschnitt","wurst-aufschnitt","wurstscheiben"],{vegetarisch:["vegetarischer Aufschnitt (z. B. Veggie-Salami, -Lyoner)",1],vegan:["veganer Aufschnitt",1],schwein:["Geflügelwurst-Aufschnitt",1]}],
+  [["käseaufschnitt","käsescheiben","scheibenkäse"],{vegan:["veganer Käse in Scheiben",1],laktosefrei:["laktosefreier Käse in Scheiben (Bergkäse/Emmentaler oft von Natur aus)",1]}],
+  [["aufschnitt"],{vegetarisch:["vegetarischer Aufschnitt",1],vegan:["veganer Aufschnitt",1],laktosefrei:["laktosefreier Käse",1],schwein:["Geflügelwurst",1]}],
+  [["leberkäse","fleischkäse"],{vegetarisch:["vegetarischer Leberkäse",1],vegan:["veganer Leberkäse",1],schwein:["Geflügel-Leberkäse",1]}],
+  [["rinderbrühe","hühnerbrühe","fleischbrühe","rinderfond","geflügelfond","kalbsfond"],{vegetarisch:["Gemüsebrühe",1],vegan:["Gemüsebrühe",1]}],
+  [["gelatine"],{vegetarisch:["Agar-Agar",0.3,"","statt 6 Blatt ≈ 1 TL – kurz aufkochen"],vegan:["Agar-Agar",0.3,"","statt 6 Blatt ≈ 1 TL – kurz aufkochen"]}],
   [["milch"],{vegan:["Haferdrink",1],laktosefrei:["laktosefreie Milch",1]}],
   [["sahne","schlagsahne","kochsahne"],{vegan:["Hafer-Cuisine",1],laktosefrei:["laktosefreie Sahne",1]}],
   [["butter"],{vegan:["Pflanzenmargarine",1],laktosefrei:["laktosefreie Butter",1]}],
   [["parmesan","grana"],{vegan:["Hefeflocken",0.3],laktosefrei:["Parmesan (ist von Natur aus fast laktosefrei – Etikett prüfen)",1]}],
   [["frischkäse"],{vegan:["veganer Frischkäse",1],laktosefrei:["laktosefreier Frischkäse",1]}],
-  [["mozzarella","käse","kaese","reibekäse"],{vegan:["veganer Reibekäse",1],laktosefrei:["laktosefreier Käse (Bergkäse/Emmentaler oft von Natur aus laktosefrei)",1]}],
+  [["mozzarella"],{vegan:["vegane Mozzarella-Alternative",1],laktosefrei:["laktosefreier Mozzarella",1]}],
+  [["reibekäse","gerieben","pizzakäse","bergkäse","emmentaler","gouda"],{vegan:["veganer Reibekäse",1],laktosefrei:["laktosefreier Käse (Bergkäse/Emmentaler oft von Natur aus laktosefrei)",1]}],
+  [["käse","kaese"],{vegan:["veganer Käse",1],laktosefrei:["laktosefreier Käse (Bergkäse/Emmentaler oft von Natur aus laktosefrei)",1]}],
   [["quark"],{vegan:["Sojajoghurt (Skyr-Art)",1],laktosefrei:["laktosefreier Quark",1]}],
   [["joghurt","jogurt"],{vegan:["Hafer- oder Kokosjoghurt",1],laktosefrei:["laktosefreier Joghurt",1]}],
   [["nougat","nutella"],{vegan:["vegane Nuss-Nougat-Creme",1],nuss:["Marmelade",1],laktosefrei:["vegane Nuss-Nougat-Creme",1]}],
@@ -1027,11 +1040,15 @@ var ALTS = [
   [["mehl"],{glutenfrei:["glutenfreie Mehlmischung",1]}],
   [["paniermehl","semmelbrösel"],{glutenfrei:["glutenfreies Paniermehl / Maisgrieß",1]}],
   [["ei","eier"],{vegan:["Ei-Ersatz: je Ei 1 EL Speisestärke + 3 EL Wasser",1],ei:["Ei-Ersatz: je Ei 1 EL Speisestärke + 3 EL Wasser",1]}],
-  [["hackfleisch","hack"],{vegetarisch:["rote Linsen (trocken)",0.45,"","sojafrei – mit der Soße mitkochen"],vegan:["rote Linsen (trocken)",0.45,"","sojafrei – mit der Soße mitkochen"],schwein:["Rinderhack",1]}],
-  [["würstchen","wiener","bratwurst","wurst"],{vegetarisch:["vegetarische Würstchen",1,"","Etikett: oft Soja/Ei"],vegan:["vegane Würstchen",1,"","Etikett: oft Soja"],schwein:["Geflügelwürstchen",1]}],
-  [["salami","schinken"],{vegetarisch:["vegane Salami / mehr Gemüse",1],vegan:["vegane Salami / mehr Gemüse",1],schwein:["Putenschinken",1]}],
-  [["speck","bacon"],{vegetarisch:["Räuchertofu (Soja!) oder weglassen",1],vegan:["Räuchertofu (Soja!) oder weglassen",1],schwein:["Putenbrust gewürfelt",1]}],
-  [["hähnchen","huhn","pute","rind","fleisch","gulasch"],{vegetarisch:["Kichererbsen (Dose, abgetropft)",1],vegan:["Kichererbsen (Dose, abgetropft)",1]}],
+  [["hackfleisch","hack"],{vegetarisch:["Veggie-Hack (Soja oder Erbse)",1,"","sojafrei: rote Linsen (trocken, 45 % der Menge) mitkochen"],vegan:["veganes Hack (Soja oder Erbse)",1,"","sojafrei: rote Linsen (trocken, 45 % der Menge) mitkochen"],schwein:["Rinderhack",1]}],
+  [["bratwurst","bratwürst","grillwurst","grillwürst","rostbratwürst"],{vegetarisch:["vegetarische Bratwürste",1,"","Etikett: oft Soja/Ei"],vegan:["vegane Bratwürste",1,"","Etikett: oft Soja"],schwein:["Geflügel-Bratwürste",1]}],
+  [["würstchen","wiener","würste","wurst"],{vegetarisch:["vegetarische Würstchen",1,"","Etikett: oft Soja/Ei"],vegan:["vegane Würstchen",1,"","Etikett: oft Soja"],schwein:["Geflügelwürstchen",1]}],
+  [["salami"],{vegetarisch:["vegetarische Salami",1],vegan:["vegane Salami",1],schwein:["Geflügelsalami",1]}],
+  [["schinken"],{vegetarisch:["vegetarischer Schinken-Ersatz oder Räuchertofu-Würfel",1],vegan:["veganer Schinken-Ersatz oder Räuchertofu-Würfel",1],schwein:["Putenschinken",1]}],
+  [["speck","bacon"],{vegetarisch:["Räuchertofu-Würfel",1,"","Soja – sonst weglassen"],vegan:["Räuchertofu-Würfel",1,"","Soja – sonst weglassen"],schwein:["Putenbrust gewürfelt",1]}],
+  [["hähnchen","huhn","hühnchen","pute","geflügel"],{vegetarisch:["Soja-Schnetzel oder Tofu",1,"","wie Hähnchen scharf anbraten; sojafrei: Kichererbsen"],vegan:["Soja-Schnetzel oder Tofu",1,"","wie Hähnchen scharf anbraten; sojafrei: Kichererbsen"]}],
+  [["rinderbraten","schweinebraten","braten","rind","schwein","gulasch","geschnetzeltes"],{vegetarisch:["Seitan oder grobe Soja-Schnetzel",1,"","gleich würzen und schmoren; glutenhaltig (Seitan)"],vegan:["Seitan oder grobe Soja-Schnetzel",1,"","gleich würzen und schmoren; glutenhaltig (Seitan)"]}],
+  [["fleisch"],{vegetarisch:["Soja-Schnetzel oder Seitan",1],vegan:["Soja-Schnetzel oder Seitan",1]}],
   [["sojasauce"],{soja:["Kokos-Aminos",1],glutenfrei:["Tamari (glutenfreie Sojasauce)",1]}],
   [["tofu"],{soja:["Kichererbsen (Dose)",1]}],
   [["erdnuss"],{erdnuss:["Sonnenblumenkerne",1],nuss:["Sonnenblumenkerne",1]}],
@@ -1591,7 +1608,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "2.7";
+var APP_VERSION = "2.8";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -1857,14 +1874,14 @@ function viewGerichte(){
   h += '<div class="rowhead"><h2>Gerichte aussuchen</h2></div>';
   h += '<div class="booktile-row"><button class="booktile" data-act="openBook">'+icon("book",26)+'<span><b>Team-Kochbuch</b><small>Rezepte vom ganzen Team stöbern</small></span></button><button class="btn" data-act="newRecipe">＋ Eigenes Rezept</button></div>';
   h += '<input id="dishSearch" class="search" type="search" placeholder="Gericht suchen …" aria-label="Gericht suchen" autocomplete="off">';
-  var list = Object.keys(RECIPES).map(function(k){ return RECIPES[k]; });
-  list.sort(function(a,b){ return (b.own?1:0)-(a.own?1:0); });
+  var list = meatFilter(sortVeg(Object.keys(RECIPES).map(function(k){ return RECIPES[k]; })));
+  h += meatNote();
   h += '<div class="grid" id="dishGrid">';
   list.forEach(function(r){
     var inPlan = S.plan.filter(function(p){ return p.rid===r.id; }).length;
     var w = dishWarnCount(r), sc = seasonCount(r);
-    var meta = [r.own?'Eigenes Rezept':r.meal, sc?'🌱 saisonal':'', w?w+' Anpassung'+(w>1?'en':''):''].filter(Boolean);
-    h += '<div class="dish'+(inPlan?' inplan':'')+'" data-name="'+esc(r.name.toLowerCase())+'" data-pk="rec:'+esc(r.id)+'"><button class="dish-main" data-act="open" data-id="'+esc(r.id)+'"><span class="em big">'+esc(r.e)+'</span><b>'+esc(r.name)+'</b><small>'+meta.map(esc).join(' · ')+'</small></button><button class="add'+(inPlan?' in':'')+'" data-act="plan" data-id="'+esc(r.id)+'" aria-label="'+esc(r.name)+(inPlan?' ist im Plan – noch einmal hinzufügen':' in den Plan nehmen')+'">'+(inPlan?'✓':'＋')+'</button></div>';
+    var meta = [r.own?'Eigenes Rezept':r.meal, sc?'saisonal':'', w?w+' Anpassung'+(w>1?'en':''):''].filter(Boolean);
+    h += '<div class="dish'+(inPlan?' inplan':'')+'" data-name="'+esc(r.name.toLowerCase())+'" data-pk="rec:'+esc(r.id)+'"><button class="dish-main" data-act="open" data-id="'+esc(r.id)+'"><span class="em big">'+esc(r.e)+'</span><b>'+esc(r.name)+'</b>'+vegTag(r)+'<small>'+meta.map(esc).join(' · ')+'</small></button><button class="add'+(inPlan?' in':'')+'" data-act="plan" data-id="'+esc(r.id)+'" aria-label="'+esc(r.name)+(inPlan?' ist im Plan – noch einmal hinzufügen':' in den Plan nehmen')+'">'+(inPlan?'✓':'＋')+'</button></div>';
   });
   h += '</div><p class="muted small center hidden" id="dishNone">Nichts gefunden – vielleicht im Team-Kochbuch?</p>';
   return h;
@@ -1876,8 +1893,7 @@ function viewEinkauf(){
     return h+'<div class="empty"><p>Noch keine Gerichte im Plan – dann gibt es auch nichts einzukaufen.</p><button class="btn primary wide" data-tab="gerichte">Gerichte aussuchen</button></div>';
   }
   var items = FK.shopping(effPlan(), RECIPES, group());
-  items.forEach(function(it){ if(it.q==null || it.u==="EL" || it.u==="TL" || it.u==="Prise") it.c = "vorrat"; });
-  var ord = FK.CATS.map(function(c){return c.k;}).concat(["vorrat"]);
+  var ord = FK.CATS.map(function(c){return c.k;});
   items.sort(function(a,b){ var d = ord.indexOf(a.c)-ord.indexOf(b.c); return d!==0 ? d : a.n.localeCompare(b.n,"de"); });
   var extra = S.extra||[];
   var total = items.length + extra.length;
@@ -2280,6 +2296,26 @@ function viewMehr(){
   h += '<button class="version" data-act="verTap">Mengo · Version '+APP_VERSION+'</button>';
   return h;
 }
+function meatShare(r){
+  var tot = 0, meat = 0, g1 = {diets:{vegetarisch:1}, custom:[]};
+  r.ing.forEach(function(i){ if(i.q==null || i.opt) return; var g = (i.u==="g"||i.u==="ml") ? i.q : (/^(Stk|Pck|Dose|Glas)$/i.test(i.u||"") ? i.q*100 : 0); tot += g; if(FK.conflicts(i, g1).length) meat += g; });
+  return tot ? meat/tot : 1;
+}
+var vegCache = {};
+function vegKind(r){
+  var key = r.id+"|"+r.ing.length; if(vegCache[key]) return vegCache[key];
+  var k = FK.dietSafe(r, "vegan") ? "vegan" : FK.dietSafe(r, "vegetarisch") ? "veg" : meatShare(r) < 0.12 ? "vegopt" : "meat";
+  return (vegCache[key] = k);
+}
+function vegTag(r){ var k = vegKind(r); return k==="vegan" ? '<span class="vtag vegan">🌿 vegan</span>' : k==="veg" ? '<span class="vtag veg">🌱 vegetarisch</span>' : k==="vegopt" ? '<span class="vtag veg">🌱 vegetarisch möglich</span>' : '<span class="vtag meat">mit Fleisch</span>'; }
+function allVeggie(){ var g = group(); return g.persons>0 && ((g.diets.vegetarisch||0)+(g.diets.vegan||0))>=g.persons; }
+var showMeat = false;
+function sortVeg(list){ var o = {vegan:0, veg:0, vegopt:1, meat:2}; return list.sort(function(a,b){ return (o[vegKind(a)]-o[vegKind(b)]) || ((b.own?1:0)-(a.own?1:0)); }); }
+function meatFilter(list){ return (allVeggie() && !showMeat) ? list.filter(function(r){ return vegKind(r)!=="meat"; }) : list; }
+function meatNote(){
+  if(!allVeggie()) return '<p class="vegnote">🌱 Wir kochen vegetarisch zuerst – vegetarische und vegane Gerichte stehen oben.</p>';
+  return '<p class="vegnote">🌱 Alle in eurer Gruppe essen vegetarisch oder vegan – Fleischgerichte sind ausgeblendet. <button class="link" data-act="meatToggle">'+(showMeat?'Wieder ausblenden':'Trotzdem zeigen')+'</button></p>';
+}
 function hm2m(t){ return Number(t.slice(0,2))*60+Number(t.slice(3,5)); }
 function m2hm(m){ m = ((m%1440)+1440)%1440; return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"); }
 function cookAuto(d, k){
@@ -2405,9 +2441,9 @@ function renderPicker(){
   h += '<div class="norec"><b>📝 Ohne Rezept</b><div class="dchips">'+["Reste essen","Grillen","Lunchpakete","Auswärts essen","Brotzeit"].map(function(x){ return '<button class="dchip" data-act="noteSet" data-v="'+esc(x)+'">'+esc(x)+'</button>'; }).join('')+'</div><div class="norow"><input id="noteTxt" maxlength="40" placeholder="oder eigener Text, z. B. Pizza bestellen" value="'+esc(slotNote(d, pick.slot))+'"><button class="btn sm" data-act="noteOwn">Übernehmen</button></div></div>';
   h += '<input id="pickQ" class="search" type="search" placeholder="Gericht suchen …" value="'+esc(pick.q)+'" aria-label="Gericht suchen" autocomplete="off">';
   var planned = {}; S.plan.forEach(function(p){ planned[p.rid] = 1; });
-  var list = Object.keys(RECIPES).map(function(k){ return RECIPES[k]; });
-  list.sort(function(a,b){ return (planned[b.id]?1:0)-(planned[a.id]?1:0) || (b.own?1:0)-(a.own?1:0); });
-  h += '<div class="picklist" id="pickList">'+list.map(function(r){ return '<button class="pickrow" data-act="pickDish" data-id="'+esc(r.id)+'" data-name="'+esc(r.name.toLowerCase())+'"><span class="em">'+esc(r.e)+'</span><span><b>'+esc(r.name)+'</b><small>'+esc(r.own?'Eigenes Rezept':r.meal)+(planned[r.id]?' · schon im Plan':'')+'</small></span></button>'; }).join('')+'</div>';
+  var list = meatFilter(sortVeg(Object.keys(RECIPES).map(function(k){ return RECIPES[k]; })));
+  h += meatNote();
+  h += '<div class="picklist" id="pickList">'+list.map(function(r){ return '<button class="pickrow" data-act="pickDish" data-id="'+esc(r.id)+'" data-name="'+esc(r.name.toLowerCase())+'"><span class="em">'+esc(r.e)+'</span><span><b>'+esc(r.name)+'</b><small>'+vegTag(r)+' '+esc(r.own?'Eigenes Rezept':r.meal)+(planned[r.id]?' · schon im Plan':'')+'</small></span></button>'; }).join('')+'</div>';
   h += '<button class="btn wide" data-act="newRecipe">＋ Eigenes Rezept anlegen</button>';
   showSheet(h);
 }
@@ -4407,6 +4443,7 @@ document.addEventListener("click", function(e){
     case "noteOwn": var nv = (($("noteTxt")||{}).value||"").trim(); if(nv) noteSave(pick.day, pick.slot, nv); else toast("Bitte kurz eintragen, was es gibt"); break;
     case "noteEdit": slotPicker(t.getAttribute("data-day"), t.getAttribute("data-slot")); break;
     case "noteDel": noteDel(t.getAttribute("data-day"), t.getAttribute("data-slot")); break;
+    case "meatToggle": showMeat = !showMeat; if($("pickList")) renderPicker(); else renderKeepScroll(); break;
     case "mealDelMenu": mealDelMenu(Number(t.getAttribute("data-di")), t.getAttribute("data-id")); break;
     case "cookHide": var chd = S.days[Number(t.getAttribute("data-di"))]; chd.hc = (chd.hc||[]).concat([t.getAttribute("data-k")]); save(); closeSheet(); renderKeepScroll(); toast("Kochbeginn ausgeblendet – unter „Tag bearbeiten“ wieder einblenden"); pushSync(); break;
     case "mealDishDel": var mdi = Number(t.getAttribute("data-pi")), mdr = RECIPES[S.plan[mdi].rid]; ask("„"+mdr.name+"“ aus dem Plan nehmen? Es fällt auch aus Einkaufsliste und Zutatenliste.", "Ja, entfernen", function(){ S.plan.forEach(function(p){ if(p.with===S.plan[mdi].rid) delete p.with; }); S.plan.splice(mdi,1); save(); closeSheet(); renderKeepScroll(); toast(mdr.name+" entfernt"); pushSync(); }); break;
