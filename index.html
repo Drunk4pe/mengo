@@ -796,7 +796,21 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
 .vtag.vegan{background:#dff2e0;color:#17613c}
 .vtag.meat{background:#f4f1ec;color:#8a7360;font-weight:500}
 .pickrow small .vtag{margin:0 4px 0 0}
-.vegnote{font-size:13.5px;color:#1e6b47;background:#eef6ef;border-radius:10px;padding:8px 10px;margin:8px 0}</style>
+.vegnote{font-size:13.5px;color:#1e6b47;background:#eef6ef;border-radius:10px;padding:8px 10px;margin:8px 0}
+.dm-box{background:var(--bg);border-radius:14px;padding:12px 14px;margin:10px 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.dm-l{font-weight:600;display:flex;flex-direction:column;gap:2px}
+.dm-l small{font-weight:400;color:var(--muted);font-size:12.5px}
+.dm-pp{display:flex;align-items:center;gap:14px}
+.dm-pp .round{width:52px;height:52px;font-size:26px}
+.dm-pp b{font-size:26px;min-width:2.2ch;text-align:center}
+.dm-box > .link{flex-basis:100%;text-align:right}
+.dm-time input{font-size:20px;padding:8px 10px;min-height:48px;border-radius:10px}
+.pmrow.dm-del b,.pmrow.dm-del .pm-ic{color:var(--red)}
+.onedish{margin:6px 0 0;text-align:center;font-size:14px}
+.toast.act{pointer-events:auto;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 8px 8px 16px;width:min(calc(100vw - 24px),440px)}
+.toast .tundo{background:#fff;color:var(--ink);border:0;border-radius:9px;padding:9px 14px;font-weight:700;font-size:14px;min-height:40px;cursor:pointer;white-space:nowrap}
+.pfpers{background:var(--bg);border-radius:14px;padding:10px 14px;margin:10px 0}.pfpers .lab{margin:0 0 8px}
+.dm-who{display:block}.dm-who .dm-l{margin-bottom:6px}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -1620,7 +1634,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "3.0";
+var APP_VERSION = "3.1";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -1847,7 +1861,7 @@ function render(){
   applyPeerMarkers(); livePresence();
 }
 function navBtn(k, l, badge, on){ return '<button class="nav'+((on||tab===k)?' on':'')+'" data-tab="'+k+'"'+((on||tab===k)?' aria-current="page"':'')+'>'+icon(k,23)+'<span class="nl">'+l+'</span>'+(badge?'<b class="nb">'+esc(badge)+'</b>':'')+'</button>'; }
-function toast(t){ var el = $("toast"); if(!el) return; el.textContent = t; el.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(function(){ el.classList.remove("show"); }, 2200); }
+function toast(t){ var el = $("toast"); if(!el) return; el.classList.remove("act"); el.textContent = t; el.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(function(){ el.classList.remove("show"); }, 2200); }
 function steps(active){ return ""; }
 function stepsOld(active){
   var s = [["gruppe","1","Gruppe"],["gerichte","2","Gerichte"],["einkauf","3","Einkauf"]];
@@ -1857,6 +1871,7 @@ function viewGruppe(){
   var h = '';
   if(!G.seenIntro) h += '<p class="hint">Trag ein, wie viele ihr seid und wer was nicht isst – Mengo rechnet alle Mengen für eure Gruppe hoch. <button class="link" data-act="hideIntro">Ok</button></p>';
   h += '<section class="card" data-pk="persons"><h2>Wie viele essen mit?</h2><div class="big-step"><button class="round" data-act="pers" data-d="-1" aria-label="Eine Person weniger">−</button><input id="persons" type="number" inputmode="numeric" min="1" max="500" value="'+S.persons+'" aria-label="Personen"><button class="round" data-act="pers" data-d="1" aria-label="Eine Person mehr">+</button></div>';
+  if(S.plan.some(function(p){ return RECIPES[p.rid]; })) h += '<p class="onedish"><button class="link" data-act="oneDish">Nur für ein Gericht ändern?</button></p>';
   h += '<p class="lab">Wie hungrig?</p><div class="seg">';
   Object.keys(FK.APPETITE).forEach(function(k){ h += '<button class="'+(S.appetite===k?'on':'')+'" data-act="appetite" data-k="'+k+'">'+FK.APPETITE[k].l+'</button>'; });
   h += '</div></section>';
@@ -2440,7 +2455,40 @@ function dishChip(p, i){
   if(p.who) sub.unshift('👤 '+p.who);
   if(mates.length) sub.push('🤝 Alternative zu '+mates.join(", "));
   if(w) sub.push(w+' Anpassung'+(w>1?'en':''));
-  return '<div class="epdish" data-pk="plan:'+i+'"><button class="epd-main" data-act="open" data-id="'+esc(r.id)+'" data-pi="'+i+'"><span class="em">'+esc(r.e)+'</span><span><b>'+esc(r.name)+'</b><small>'+esc(sub.join(" · "))+'</small></span></button><button class="x" data-act="unplan" data-i="'+i+'" aria-label="'+esc(r.name)+' entfernen">✕</button></div>';
+  return '<div class="epdish" data-pk="plan:'+i+'"><button class="epd-main" data-act="dishMenu" data-pi="'+i+'" aria-label="'+esc(r.name)+': Portionen, Uhrzeit, ersetzen oder löschen"><span class="em">'+esc(r.e)+'</span><span><b>'+esc(r.name)+'</b><small>'+esc(sub.join(" · "))+'</small></span></button><button class="x" data-act="unplan" data-i="'+i+'" aria-label="'+esc(r.name)+' entfernen">✕</button></div>';
+}
+function dishMenu(i){
+  var p = S.plan[i]; if(!p || !RECIPES[p.rid]){ closeSheet(); return; }
+  var r = RECIPES[p.rid], d = p.day ? S.days.filter(function(x){ return x.id===p.day; })[0] : null;
+  var P = p.persons||S.persons;
+  var h = '<div class="sh-head"><span class="em big">'+esc(r.e)+'</span><div><h2>'+esc(r.name)+'</h2><div class="muted small">'+(d?esc(d.name)+' · '+esc(SLOT_BY[p.slot].l):'noch ohne Termin')+(p.who?' · 👤 '+esc(p.who):'')+'</div></div><button class="x" data-act="close" aria-label="Schließen">✕</button></div>';
+  h += '<div class="dm-box"><div class="dm-l">🍽️ Portionen <small>nur für dieses Gericht</small></div><div class="dm-pp"><button class="round" data-act="dmP" data-i="'+i+'" data-d="-1" aria-label="Portionen für dieses Gericht: eine weniger">−</button><b aria-live="polite">'+P+'</b><button class="round" data-act="dmP" data-i="'+i+'" data-d="1" aria-label="Portionen für dieses Gericht: eine mehr">+</button></div>'+(p.persons?'<button class="link small" data-act="dmP" data-i="'+i+'" data-d="all">Wieder für alle ('+S.persons+')</button>':'')+'</div>';
+  if(d) h += '<div class="dm-box dm-time"><label class="dm-l" for="dmT">🕐 Essen um <small>gilt fürs ganze '+esc(SLOT_BY[p.slot].l)+'</small></label><input id="dmT" type="time" value="'+esc(slotTime(d,p.slot))+'" data-act-change="dmTime" data-i="'+i+'"></div>';
+  h += '<div class="dm-box dm-who"><label class="dm-l" for="dmW">👤 Wer kümmert sich?</label><div class="whorow"><input id="dmW" data-i="'+i+'" list="whoList" maxlength="30" placeholder="Name" value="'+esc(p.who||"")+'" autocomplete="off">'+(myName()&&p.who!==myName()?'<button class="btn sm" data-act="dmMe" data-i="'+i+'">Ich</button>':'')+'</div><datalist id="whoList">'+whoNames().map(function(n){ return '<option value="'+esc(n)+'">'; }).join('')+'</datalist></div>';
+  h += '<div class="pmenu">';
+  h += '<button class="pmrow" data-act="dmRecipe" data-i="'+i+'"><span class="pm-ic">📖</span><span><b>Rezept & Zutaten</b><small>Mengen ändern, Notiz, Kochmodus</small></span><span class="chev">›</span></button>';
+  h += '<button class="pmrow" data-act="dmSwap" data-i="'+i+'"><span class="pm-ic">🔄</span><span><b>Anderes Gericht</b><small>'+(d?'für '+esc(SLOT_BY[p.slot].l)+' am '+esc(d.name):'statt '+esc(r.name))+'</small></span><span class="chev">›</span></button>';
+  if(S.days.length) h += '<button class="pmrow" data-act="when" data-i="'+i+'"><span class="pm-ic">📅</span><span><b>'+(d?'Anderer Tag oder Mahlzeit':'Tag und Mahlzeit wählen')+'</b><small>'+(d?'Gericht verschieben':'Wann gibt es das?')+'</small></span><span class="chev">›</span></button>';
+  h += '<button class="pmrow dm-del" data-act="dmDel" data-i="'+i+'"><span class="pm-ic">'+icon("trash",20)+'</span><span><b>Löschen</b><small>Kann rückgängig gemacht werden</small></span></button>';
+  h += '</div>';
+  showSheet(h);
+}
+function undoable(msg, fn){
+  var snap = JSON.stringify({plan:S.plan, days:S.days}), sid = S.id;
+  fn(); save(); pushSync();
+  setTimeout(function(){ undoToast(msg, function(){ if(!S || S.id!==sid) return; var o = JSON.parse(snap); S.plan = o.plan; S.days = o.days; save(); if(!sheetOpen()) renderKeepScroll(); toast("Wiederhergestellt"); pushSync(); }); }, 60);
+}
+function undoToast(msg, onUndo){
+  var el = $("toast"); if(!el) return;
+  el.innerHTML = '<span>'+esc(msg)+'</span><button class="tundo" type="button">Rückgängig</button>';
+  el.classList.add("show","act");
+  el.querySelector(".tundo").onclick = function(ev){ ev.stopPropagation(); el.classList.remove("show","act"); clearTimeout(toast._t); onUndo(); };
+  clearTimeout(toast._t); toast._t = setTimeout(function(){ el.classList.remove("show","act"); }, 8000);
+}
+function planDel(i){
+  var p = S.plan[i]; if(!p) return; var nm = RECIPES[p.rid] ? RECIPES[p.rid].name : "Gericht";
+  undoable(nm+" gelöscht", function(){ var rid = p.rid; S.plan.splice(i,1); S.plan.forEach(function(x){ if(x.with===rid && !S.plan.some(function(y){ return y.rid===rid; })) delete x.with; }); });
+  if(sheetOpen()) closeSheet(); renderKeepScroll();
 }
 var pick = null, pickFor = null;
 function slotPicker(day, slot){
@@ -2448,9 +2496,11 @@ function slotPicker(day, slot){
   renderPicker();
 }
 function renderPicker(){
-  var d = S.days.filter(function(x){ return x.id===pick.day; })[0]; if(!d) return;
-  var h = sheetHead(d.name+' · '+SLOT_BY[pick.slot].l);
-  h += '<div class="norec"><b>📝 Ohne Rezept</b><div class="dchips">'+["Reste essen","Grillen","Lunchpakete","Auswärts essen","Brotzeit"].map(function(x){ return '<button class="dchip" data-act="noteSet" data-v="'+esc(x)+'">'+esc(x)+'</button>'; }).join('')+'</div><div class="norow"><input id="noteTxt" maxlength="40" placeholder="oder eigener Text, z. B. Pizza bestellen" value="'+esc(slotNote(d, pick.slot))+'"><button class="btn sm" data-act="noteOwn">Übernehmen</button></div></div>';
+  var d = S.days.filter(function(x){ return x.id===pick.day; })[0]; if(!d && pick.swap==null) return;
+  var sw = pick.swap!=null && S.plan[pick.swap] ? RECIPES[S.plan[pick.swap].rid] : null;
+  var h = sheetHead(sw ? 'Statt '+sw.name : d.name+' · '+SLOT_BY[pick.slot].l);
+  if(sw) h += '<p class="muted small">Tag, Portionen und wer sich kümmert bleiben gleich.</p>';
+  if(!sw) h += '<div class="norec"><b>📝 Ohne Rezept</b><div class="dchips">'+["Reste essen","Grillen","Lunchpakete","Auswärts essen","Brotzeit"].map(function(x){ return '<button class="dchip" data-act="noteSet" data-v="'+esc(x)+'">'+esc(x)+'</button>'; }).join('')+'</div><div class="norow"><input id="noteTxt" maxlength="40" placeholder="oder eigener Text, z. B. Pizza bestellen" value="'+esc(slotNote(d, pick.slot))+'"><button class="btn sm" data-act="noteOwn">Übernehmen</button></div></div>';
   h += '<input id="pickQ" class="search" type="search" placeholder="Gericht suchen …" value="'+esc(pick.q)+'" aria-label="Gericht suchen" autocomplete="off">';
   var planned = {}; S.plan.forEach(function(p){ planned[p.rid] = 1; });
   var list = meatFilter(sortVeg(Object.keys(RECIPES).map(function(k){ return RECIPES[k]; })));
@@ -2460,6 +2510,12 @@ function renderPicker(){
   showSheet(h);
 }
 function pickDish(rid){
+  if(pick.swap!=null && S.plan[pick.swap]){
+    var sp0 = S.plan[pick.swap], oldRid = sp0.rid, si = pick.swap; pick = null;
+    if(oldRid===rid){ dishMenu(si); return; }
+    undoable(RECIPES[oldRid].name+" → "+RECIPES[rid].name, function(){ sp0.rid = rid; delete sp0.ov; delete sp0.label; S.plan.forEach(function(x){ if(x.with===oldRid) x.with = rid; }); if(sp0.with===rid) delete sp0.with; });
+    closeSheet(); renderKeepScroll(); return;
+  }
   var d = pick.day, k = pick.slot;
   var existing = S.plan.filter(function(p){ return p.day===d && p.slot===k && RECIPES[p.rid]; });
   S.plan.push(withWho({rid:rid, day:d, slot:k}));
@@ -2720,7 +2776,7 @@ function updateBadge(){
   }catch(e){}
 }
 function noteSave(day, k, v){ var d = S.days.filter(function(x){ return x.id===day; })[0]; if(!d) return; d.mn = d.mn||{}; d.mn[k] = String(v).slice(0,40); save(); closeSheet(); renderKeepScroll(); toast(SLOT_BY[k].l+": "+d.mn[k]); }
-function noteDel(day, k){ var d = S.days.filter(function(x){ return x.id===day; })[0]; if(!d || !d.mn) return; delete d.mn[k]; save(); renderKeepScroll(); toast("Entfernt"); }
+function noteDel(day, k){ var d = S.days.filter(function(x){ return x.id===day; })[0]; if(!d || !d.mn) return; undoable("„"+d.mn[k]+"“ entfernt", function(){ delete d.mn[k]; }); if(sheetOpen()) closeSheet(); renderKeepScroll(); }
 function mealDelMenu(di, id){
   var d = S.days[di], k = id.split(":")[1], rid = id.split(":")[2], sl = SLOT_BY[k];
   var pi = rid ? S.plan.filter(function(p){ return p.day===d.id && p.slot===k && p.rid===rid; })[0] : null;
@@ -3251,7 +3307,7 @@ function viewZeitplan(){
       if(it.cook){
         h += '<b class="zcook">🍳 Kochbeginn '+esc(SLOT_BY[it.slot].l)+'</b><small>Essen um '+esc(slotTime(d,it.slot))+' · '+esc(it.dishes.join(", "))+'</small>';
       } else if(it.k==="meal"){
-        h += mi ? '<button class="link zl" data-act="open" data-id="'+esc(mi.r.id)+'"'+(it.pi?' data-pi="'+S.plan.indexOf(it.pi)+'"':'')+'>'+esc(mi.r.e)+' '+esc(mi.r.name)+'</button>'+(it.pi&&it.pi.who?' <small class="muted zwho">👤 '+esc(it.pi.who)+'</small>':'') : (it.note?'<span class="zl">📝 '+esc(it.text)+'</span>':it.empty?'<button class="link zl muted" data-act="slotAdd" data-day="'+esc(d.id)+'" data-slot="'+esc(it.id.slice(3))+'">🍽️ '+esc(it.text)+' – wählen</button>':'<span>🍽️ '+esc(it.text||"Essen")+'</span>');
+        h += mi ? '<button class="link zl" '+(it.pi?'data-act="dishMenu" data-pi="'+S.plan.indexOf(it.pi)+'"':'data-act="open" data-id="'+esc(mi.r.id)+'"')+'>'+esc(mi.r.e)+' '+esc(mi.r.name)+'</button>'+(it.pi&&it.pi.who?' <small class="muted zwho">👤 '+esc(it.pi.who)+'</small>':'') : (it.note?'<span class="zl">📝 '+esc(it.text)+'</span>':it.empty?'<button class="link zl muted" data-act="slotAdd" data-day="'+esc(d.id)+'" data-slot="'+esc(it.id.slice(3))+'">🍽️ '+esc(it.text)+' – wählen</button>':'<span>🍽️ '+esc(it.text||"Essen")+'</span>');
         if(mi) h += '<small>'+esc(mi.P)+' Pers.'+(mi.main.length?' · '+esc(mi.main.join(" · ")):'')+'</small>';
         if(mi && mi.diets.length) h += '<small class="zal">⚠️ Extra beachten: '+esc(mi.diets.join(", "))+'</small>';
         if(mi) prepLines(it.rid, it.t).forEach(function(p){ h += '<small class="zprep">⏱ <b>'+esc(p.t)+'</b> '+esc(p.x)+'</small>'; });
@@ -3713,6 +3769,7 @@ function projForm(p){
   var h = '<div class="sh-head"><h2>'+(isNew?'Neue Freizeit':'Freizeit bearbeiten')+'</h2><button class="x" data-act="close">✕</button></div>';
   h += '<label class="fl">Name<input id="pfN" maxlength="60" placeholder="z. B. Konfifreizeit 2027" value="'+esc(p.name)+'"></label>';
   h += '<div class="two"><label class="fl">Von<input id="pfS" type="date" value="'+esc(p.start)+'"></label><label class="fl">Bis<input id="pfE" type="date" value="'+esc(p.end)+'"></label></div>';
+  if(!isNew) h += '<div class="pfpers"><p class="lab">👥 '+esc(p.persons)+' Personen</p><div class="tb2"><button class="btn" data-act="persGo">Für alle ändern</button>'+(p.plan.some(function(x){ return RECIPES[x.rid]; })?'<button class="btn" data-act="oneDish">Portionen nur für ein Gericht</button>':'')+'</div></div>';
   if(isNew) h += '<label class="fl">Wie viele essen ungefähr mit?<input id="pfP" type="number" inputmode="numeric" min="1" max="500" value="'+esc(p.persons)+'"></label>';
   h += (isNew?'<details class="how"><summary>Lager & Vorräte <span class="muted small">(freiwillig)</span></summary>':'')+'<label class="fl">Lager <span class="muted small">– wo eure Vorräte liegen, z. B. „Dekanat Freising“</span><select id="pfL">'+lagerOptions(p.lager)+'</select></label><input id="pfLn" class="hidden" maxlength="40" placeholder="Name des neuen Lagers"><label class="fl" id="pfAw">Welcher Bereich? <span class="muted small">(optional)</span><select id="pfA"></select></label>'+(isNew?'</details>':'');
   if(isNew && G.projects.length) h += '<label class="fl">Übernehmen von <span class="muted small">(optional: Gruppe & Gerichte)</span><select id="pfC"><option value="">– neu anfangen –</option>'+G.projects.map(function(x){ return '<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>'; }).join('')+'</select></label>';
@@ -4363,7 +4420,19 @@ document.addEventListener("click", function(e){
     case "addCust": var cn = $("custName").value.trim(); if(cn){ S.custom.push({name:cn, count:1}); save(); render(); } break;
     case "resetAll": ask("Gruppe, Gerichte, Zeitplan und Einkaufsliste dieser Freizeit leeren? Name, Datum und Lager bleiben.", "Leeren", function(){ ["persons","appetite","diets","custom","plan","checked","extra","days","inUse"].forEach(function(k){ S[k] = JSON.parse(JSON.stringify(PDEF[k])); }); save(); render(); }); break;
     case "plan": var pid = t.getAttribute("data-id"); if(S.days.length){ whenPicker(null, pid); break; } if(S.plan.some(function(p){return p.rid===pid;})){ S.plan = S.plan.filter(function(p){return p.rid!==pid;}); toast("Aus dem Plan entfernt"); } else { S.plan.push(withWho({rid:pid})); toast("In den Plan übernommen"); } save(); render(); break;
-    case "unplan": S.plan.splice(Number(t.getAttribute("data-i")),1); save(); render(); break;
+    case "unplan": planDel(Number(t.getAttribute("data-i"))); break;
+    case "persGo": closeSheet(); tab = "gruppe"; render(); setTimeout(function(){ var pe = $("persons"); if(pe){ pe.scrollIntoView({block:"center"}); pe.focus(); } }, 60); break;
+    case "oneDish": var odh = sheetHead("Welches Gericht?")+'<p class="muted small">Die Zahl oben gilt für alle. Hier änderst du die Portionen für ein einzelnes Gericht.</p><div class="picklist">';
+      S.plan.forEach(function(p, i){ var r = RECIPES[p.rid]; if(!r) return; var dd = p.day ? S.days.filter(function(x){ return x.id===p.day; })[0] : null; odh += '<button class="pickrow" data-act="dishMenu" data-pi="'+i+'"><span class="em">'+esc(r.e)+'</span><span><b>'+esc(r.name)+'</b><small>'+(dd?esc(dd.name)+' · '+esc(SLOT_BY[p.slot].l)+' · ':'')+(p.persons||S.persons)+' Pers.</small></span></button>'; });
+      showSheet(odh+'</div>'); break;
+    case "dishMenu": dishMenu(Number(t.getAttribute("data-pi"))); break;
+    case "dmP": var dmi = Number(t.getAttribute("data-i")), dmp = S.plan[dmi]; if(!dmp) break; var dmd = t.getAttribute("data-d");
+      if(dmd==="all") delete dmp.persons; else { dmp.persons = Math.max(1, Math.min(500, (dmp.persons||S.persons)+Number(dmd))); if(dmp.persons===S.persons) delete dmp.persons; }
+      save(); pushSync(); dishMenu(dmi); break;
+    case "dmMe": var dmei = Number(t.getAttribute("data-i")); if(S.plan[dmei]){ S.plan[dmei].who = myName(); save(); pushSync(); renderKeepScroll(); dishMenu(dmei); toast("Du kümmerst dich darum"); } break;
+    case "dmRecipe": var dri = Number(t.getAttribute("data-i")); openRecipe(S.plan[dri].rid, dri); break;
+    case "dmSwap": var dsi = Number(t.getAttribute("data-i")), dsp = S.plan[dsi]; pick = {day:dsp.day||"", slot:dsp.slot||"", q:"", swap:dsi}; renderPicker(); break;
+    case "dmDel": planDel(Number(t.getAttribute("data-i"))); break;
     case "open": var opi = t.getAttribute("data-pi"); if((opi==null||opi==="") && S){ var oid = t.getAttribute("data-id"); var fi = S.plan.map(function(x){ return x.rid; }).indexOf(oid); if(fi>=0) opi = String(fi); } openRecipe(t.getAttribute("data-id"), opi); break;
     case "close": readLabel(); if(cook) { closeCook(); break; } closeSheet(); draft = null; render(); break;
     case "sp":
@@ -4373,7 +4442,7 @@ document.addEventListener("click", function(e){
       else { openState.P = Math.max(1, (openState.P||S.persons) + d); }
       readLabel(); openRecipe(openState.id, openState.pi, openState.P); break;
     case "planFromSheet": if(S.days.length){ whenPicker(null, openState.id); break; } S.plan.push(withWho({rid:openState.id})); save(); toast("In den Plan übernommen"); var oi = openState.id; openRecipe(oi, S.plan.length-1); break;
-    case "newRecipe": pickFor = (pick && $("pickList")) ? {day:pick.day, slot:pick.slot} : null; newRecipe(); break;
+    case "newRecipe": pickFor = (pick && pick.swap==null && $("pickList")) ? {day:pick.day, slot:pick.slot} : null; newRecipe(); break;
     case "toggleNoAlt": readLabel(); toggleNoAlt(); break;
     case "whoMe": var wm = $("plWho"); if(wm){ wm.value = myName(); } readLabel(); openRecipe(S.plan[openState.pi].rid, openState.pi); toast("Du kümmerst dich um "+RECIPES[S.plan[openState.pi].rid].name); break;
     case "pairSet": readLabel(); pairSet(Number(t.getAttribute("data-i")), Number(t.getAttribute("data-j"))); openRecipe(S.plan[openState.pi].rid, openState.pi); break;
@@ -4458,9 +4527,9 @@ document.addEventListener("click", function(e){
     case "meatToggle": showMeat = !showMeat; if($("pickList")) renderPicker(); else renderKeepScroll(); break;
     case "mealDelMenu": mealDelMenu(Number(t.getAttribute("data-di")), t.getAttribute("data-id")); break;
     case "cookHide": var chd = S.days[Number(t.getAttribute("data-di"))]; chd.hc = (chd.hc||[]).concat([t.getAttribute("data-k")]); save(); closeSheet(); renderKeepScroll(); toast("Kochbeginn ausgeblendet – unter „Tag bearbeiten“ wieder einblenden"); pushSync(); break;
-    case "mealDishDel": var mdi = Number(t.getAttribute("data-pi")), mdr = RECIPES[S.plan[mdi].rid]; ask("„"+mdr.name+"“ aus dem Plan nehmen? Es fällt auch aus Einkaufsliste und Zutatenliste.", "Ja, entfernen", function(){ S.plan.forEach(function(p){ if(p.with===S.plan[mdi].rid) delete p.with; }); S.plan.splice(mdi,1); save(); closeSheet(); renderKeepScroll(); toast(mdr.name+" entfernt"); pushSync(); }); break;
-    case "mealDrop": var mdd = S.days[Number(t.getAttribute("data-di"))], mdk = t.getAttribute("data-k"); var mdn = slotItems(mdd, mdk).length;
-      ask(SLOT_BY[mdk].l+" am "+mdd.name+" fällt aus?"+(mdn?" Die Gerichte landen unter „Noch ohne Termin“ und können neu zugeordnet werden.":""), "Ja, fällt aus", function(){ mdd.slots = daySlots(mdd).filter(function(x){ return x!==mdk; }); if(mdd.mn) delete mdd.mn[mdk]; S.plan.forEach(function(p){ if(p.day===mdd.id && p.slot===mdk){ delete p.day; delete p.slot; } }); save(); closeSheet(); renderKeepScroll(); toast(SLOT_BY[mdk].l+" gestrichen – über „Tag bearbeiten“ wieder aktivierbar"); pushSync(); }); break;
+    case "mealDishDel": planDel(Number(t.getAttribute("data-pi"))); break;
+    case "mealDrop": var mdd = S.days[Number(t.getAttribute("data-di"))], mdk = t.getAttribute("data-k");
+      undoable(SLOT_BY[mdk].l+" am "+mdd.name+" gestrichen", function(){ mdd.slots = daySlots(mdd).filter(function(x){ return x!==mdk; }); if(mdd.mn) delete mdd.mn[mdk]; S.plan.forEach(function(p){ if(p.day===mdd.id && p.slot===mdk){ delete p.day; delete p.slot; } }); }); if(sheetOpen()) closeSheet(); renderKeepScroll(); break;
     case "zNew": zNew(Number(t.getAttribute("data-di"))); break;
     case "zNewSave": zNewSave(Number(t.getAttribute("data-di"))); break;
     case "zEdit": zEdit(Number(t.getAttribute("data-di")), t.getAttribute("data-id")); break;
@@ -4546,7 +4615,7 @@ document.addEventListener("click", function(e){
       if(zk==="meal" && !zr && !zx){ toast("Bitte ein Gericht wählen"); break; }
       S.days[zdi].items.push(zItem($("zt"+zdi).value||"", zk, zx.slice(0,80), zk==="meal"?zr:"", $("zw"+zdi).value.trim().slice(0,30)));
       save(); renderKeepScroll(); toast("Eingetragen"); pushSync(); break;
-    case "zDel": var zd = S.days[Number(t.getAttribute("data-di"))], zid = t.getAttribute("data-id"); zd.items = zd.items.filter(function(x){ return x.id!==zid; }); save(); closeSheet(); renderKeepScroll(); toast("Gelöscht"); break;
+    case "zDel": var zd = S.days[Number(t.getAttribute("data-di"))], zid = t.getAttribute("data-id"); var zdt = (zd.items.filter(function(x){ return x.id===zid; })[0]||{}).text||"Aufgabe"; undoable("„"+zdt+"“ gelöscht", function(){ zd.items = zd.items.filter(function(x){ return x.id!==zid; }); }); closeSheet(); renderKeepScroll(); break;
     case "zDone": buzz(); if(t.closest("#sheet")) closeSheet(); var zd2 = S.days[Number(t.getAttribute("data-di"))], zid2 = t.getAttribute("data-id");
       if(zid2.indexOf("pm:")===0 || zid2.indexOf("pc:")===0){ zd2.md = zd2.md||[]; var mdi = zd2.md.indexOf(zid2); if(mdi>=0) zd2.md.splice(mdi,1); else zd2.md.push(zid2); save(); renderKeepScroll(); break; }
       zd2.items.forEach(function(x){ if(x.id===zid2){ x.done = !x.done; if(x.done && myName()) x.by = myName(); else delete x.by; } }); save(); renderKeepScroll(); pushSync(); break;
@@ -4576,6 +4645,9 @@ function renderKeepScroll(){ var y = window.scrollY; render(); window.scrollTo(0
 document.addEventListener("change", function(e){
   if(e.target.id==="cookAuto"){ cookSpeak = e.target.checked; if(cookSpeak && cook) speak(RECIPES[cook.id].steps[cook.i]); else try{ speechSynthesis.cancel(); }catch(err){} }
   if(e.target.id==="zeT"){ var zsb = document.querySelector('#sheet [data-act="zeSave"]'); var zid = zsb && zsb.getAttribute("data-id"); if(zid && (zid.indexOf("pm:")===0 || zid.indexOf("pc:")===0) && !$("zeAll")) { zsb.click(); return; } }
+  if(e.target.id==="dmW"){ var dwi = Number(e.target.getAttribute("data-i")), dwp = S.plan[dwi]; if(dwp){ var dwv = e.target.value.trim().slice(0,30); if((dwp.who||"")!==dwv){ if(dwv) dwp.who = dwv; else delete dwp.who; save(); pushSync(); renderKeepScroll(); toast(dwv ? dwv+" kümmert sich" : "Niemand eingetragen"); } } }
+  if(e.target.id==="dmT"){ var dti = Number(e.target.getAttribute("data-i")), dtp = S.plan[dti], dtd = dtp && S.days.filter(function(x){ return x.id===dtp.day; })[0]; var dtv = e.target.value;
+    if(dtd && /^\d{2}:\d{2}$/.test(dtv)){ dtd.mt = dtd.mt||{}; if(dtv!==SLOT_BY[dtp.slot].t) dtd.mt[dtp.slot] = dtv; else delete dtd.mt[dtp.slot]; save(); pushSync(); renderKeepScroll(); dishMenu(dti); toast(SLOT_BY[dtp.slot].l+" jetzt um "+dtv); } }
   if(e.target.id==="persons"){ S.persons = Math.max(1, Math.min(500, parseInt(e.target.value,10)||1)); save(); render(); }
   if(e.target.matches && e.target.matches('.drow select[data-f="s"]') && draft){ readDraftFields(); renderDraft(); }
   if(e.target.id==="dPhoto" && e.target.files && e.target.files[0]){ importPhoto(e.target.files[0]); }
