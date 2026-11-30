@@ -830,7 +830,7 @@ function allergens(name){
   var nn = n.replace(/muskatnuss/g,"").replace(/kokosnuss/g,"kokos");
   if(has(nn,["haselnuss","walnuss","cashew","mandel","pistazie","pekan","macadamia","paranuss","nougat","nuss-nougat","nüsse"]) || /(^|[^a-zäöüß])nuss/.test(nn)) { if(nn.indexOf("erdnuss")<0 || has(nn,["haselnuss","walnuss","cashew","mandel"])) t.push("nuss"); }
   if(has(n,["erdnuss","erdnüsse","peanut"])) t.push("erdnuss");
-  if(!veganish && has(n,["hack","fleisch","wurst","würst","schinken","speck","salami","hähnchen","huhn","hühn","pute","rind","schwein","gulasch","lyoner","leberkäs","bacon","chorizo","frikadelle","cevapcici","kassler","geflügel"])) t.push("fleisch");
+  if(!veganish && has(n,["hack","fleisch","wurst","würst","schinken","speck","salami","hähnchen","huhn","hühn","pute","rind","schwein","gulasch","lyoner","leberkäs","bacon","chorizo","frikadelle","cevapcici","kassler","geflügel","gyros","döner","schnitzel","pulled pork","burger-patt","burgerpatt","patty","patties","lamm","ente","kalb","hirsch","wildschwein","gelatine","schweineschmalz","gänseschmalz","griebenschmalz"])) t.push("fleisch");
   if(!veganish && has(n,["schwein","speck","schinken","salami","wiener","lyoner","leberkäs","bacon","chorizo","kassler","gemischt","bratwurst","weißwurst","weisswurst"])) t.push("schwein");
   if(!veganish && has(n,["fisch","thunfisch","lachs","sardelle","sardine","garnele","shrimp","forelle","seelachs","kabeljau"])) { t.push("fisch"); }
   if(has(n,["honig"])) t.push("honig");
@@ -1013,22 +1013,33 @@ function packHint(name, q, u){
 }
 var ALTS = [
   [["kokosmilch","milchreis"],{}],
-  [["saure sahne","schmand","crème fraîche","creme fraiche"],{vegan:["Soja-/Haferjoghurt natur",1],laktosefrei:["laktosefreier Schmand",1]}],
+  [["buttermilch"],{vegan:["Pflanzendrink + 1 EL Apfelessig je 250 ml",1,"","10 Min. stehen lassen"],laktosefrei:["laktosefreie Buttermilch",1]}],
+  [["butterschmalz","schmalz"],{vegetarisch:["Pflanzenschmalz oder Rapsöl",1],vegan:["Pflanzenschmalz oder Rapsöl",1],laktosefrei:["Rapsöl",1]}],
+  [["schlagsahne","sahne zum aufschlagen"],{vegan:["aufschlagbare Pflanzensahne (Soja/Kokos)",1],laktosefrei:["laktosefreie Schlagsahne",1]}],
+  [["gyros","döner"],{vegetarisch:["Seitan- oder Soja-Gyros",1,"","grobe Soja-Schnetzel mit Gyros-Gewürz scharf anbraten"],vegan:["Seitan- oder Soja-Gyros",1,"","grobe Soja-Schnetzel mit Gyros-Gewürz scharf anbraten"]}],
+  [["pulled pork"],{vegetarisch:["Jackfruit (Dose, abgetropft)",1,"","zerzupfen, mit BBQ-Soße schmoren"],vegan:["Jackfruit (Dose, abgetropft)",1,"","zerzupfen, mit BBQ-Soße schmoren"]}],
+  [["schnitzel"],{vegetarisch:["vegetarische Schnitzel (Seitan/Soja)",1],vegan:["vegane Schnitzel (Seitan/Soja)",1],schwein:["Putenschnitzel",1]}],
+  [["patty","patties","burger-patt","burgerpatt"],{vegetarisch:["Veggie-Burger-Patties",1],vegan:["vegane Burger-Patties",1]}],
+  [["frikadelle","cevapcici"],{vegetarisch:["Veggie-Bratlinge oder Falafel",1],vegan:["vegane Bratlinge oder Falafel",1]}],
+  [["fischstäbchen"],{vegetarisch:["vegane Fischstäbchen",1],vegan:["vegane Fischstäbchen",1],fisch:["vegane Fischstäbchen",1]}],
+  [["lachs"],{vegetarisch:["Räuchertofu oder vegane Lachs-Alternative",1],vegan:["Räuchertofu oder vegane Lachs-Alternative",1],fisch:["Räuchertofu",1]}],
+  [["thunfisch"],{vegetarisch:["veganer Thunfisch-Ersatz oder zerdrückte Kichererbsen",1],vegan:["veganer Thunfisch-Ersatz oder zerdrückte Kichererbsen",1],fisch:["zerdrückte Kichererbsen",1]}],
+  [["saure sahne","schmand","crème fraîche","creme fraiche"],{vegan:["veganer Schmand oder Sojajoghurt natur",1],laktosefrei:["laktosefreier Schmand",1]}],
   [["wurstaufschnitt","wurst-aufschnitt","wurstscheiben"],{vegetarisch:["vegetarischer Aufschnitt (z. B. Veggie-Salami, -Lyoner)",1],vegan:["veganer Aufschnitt",1],schwein:["Geflügelwurst-Aufschnitt",1]}],
   [["käseaufschnitt","käsescheiben","scheibenkäse"],{vegan:["veganer Käse in Scheiben",1],laktosefrei:["laktosefreier Käse in Scheiben (Bergkäse/Emmentaler oft von Natur aus)",1]}],
   [["aufschnitt"],{vegetarisch:["vegetarischer Aufschnitt",1],vegan:["veganer Aufschnitt",1],laktosefrei:["laktosefreier Käse",1],schwein:["Geflügelwurst",1]}],
   [["leberkäse","fleischkäse"],{vegetarisch:["vegetarischer Leberkäse",1],vegan:["veganer Leberkäse",1],schwein:["Geflügel-Leberkäse",1]}],
   [["rinderbrühe","hühnerbrühe","fleischbrühe","rinderfond","geflügelfond","kalbsfond"],{vegetarisch:["Gemüsebrühe",1],vegan:["Gemüsebrühe",1]}],
   [["gelatine"],{vegetarisch:["Agar-Agar",0.3,"","statt 6 Blatt ≈ 1 TL – kurz aufkochen"],vegan:["Agar-Agar",0.3,"","statt 6 Blatt ≈ 1 TL – kurz aufkochen"]}],
-  [["milch"],{vegan:["Haferdrink",1],laktosefrei:["laktosefreie Milch",1]}],
-  [["sahne","schlagsahne","kochsahne"],{vegan:["Hafer-Cuisine",1],laktosefrei:["laktosefreie Sahne",1]}],
+  [["milch"],{vegan:["Hafer- oder Sojadrink",1],laktosefrei:["laktosefreie Milch",1]}],
+  [["sahne","kochsahne"],{vegan:["Hafer- oder Sojasahne zum Kochen",1],laktosefrei:["laktosefreie Sahne",1]}],
   [["butter"],{vegan:["Pflanzenmargarine",1],laktosefrei:["laktosefreie Butter",1]}],
   [["parmesan","grana"],{vegan:["Hefeflocken",0.3],laktosefrei:["Parmesan (ist von Natur aus fast laktosefrei – Etikett prüfen)",1]}],
   [["frischkäse"],{vegan:["veganer Frischkäse",1],laktosefrei:["laktosefreier Frischkäse",1]}],
   [["mozzarella"],{vegan:["vegane Mozzarella-Alternative",1],laktosefrei:["laktosefreier Mozzarella",1]}],
   [["reibekäse","gerieben","pizzakäse","bergkäse","emmentaler","gouda"],{vegan:["veganer Reibekäse",1],laktosefrei:["laktosefreier Käse (Bergkäse/Emmentaler oft von Natur aus laktosefrei)",1]}],
   [["käse","kaese"],{vegan:["veganer Käse",1],laktosefrei:["laktosefreier Käse (Bergkäse/Emmentaler oft von Natur aus laktosefrei)",1]}],
-  [["quark"],{vegan:["Sojajoghurt (Skyr-Art)",1],laktosefrei:["laktosefreier Quark",1]}],
+  [["quark"],{vegan:["veganer Quark (Soja)",1],laktosefrei:["laktosefreier Quark",1]}],
   [["joghurt","jogurt"],{vegan:["Hafer- oder Kokosjoghurt",1],laktosefrei:["laktosefreier Joghurt",1]}],
   [["nougat","nutella"],{vegan:["vegane Nuss-Nougat-Creme",1],nuss:["Marmelade",1],laktosefrei:["vegane Nuss-Nougat-Creme",1]}],
   [["spätzle"],{glutenfrei:["glutenfreie Nudeln (eigener Topf + Sieb!)",0.6],ei:["eifreie Nudeln",0.6],vegan:["eifreie Nudeln",0.6]}],
@@ -1039,15 +1050,15 @@ var ALTS = [
   [["müsli"],{glutenfrei:["glutenfreie Cornflakes/Haferflocken",1],nuss:["Müsli ohne Nüsse",1]}],
   [["mehl"],{glutenfrei:["glutenfreie Mehlmischung",1]}],
   [["paniermehl","semmelbrösel"],{glutenfrei:["glutenfreies Paniermehl / Maisgrieß",1]}],
-  [["ei","eier"],{vegan:["Ei-Ersatz: je Ei 1 EL Speisestärke + 3 EL Wasser",1],ei:["Ei-Ersatz: je Ei 1 EL Speisestärke + 3 EL Wasser",1]}],
-  [["hackfleisch","hack"],{vegetarisch:["Veggie-Hack (Soja oder Erbse)",1,"","sojafrei: rote Linsen (trocken, 45 % der Menge) mitkochen"],vegan:["veganes Hack (Soja oder Erbse)",1,"","sojafrei: rote Linsen (trocken, 45 % der Menge) mitkochen"],schwein:["Rinderhack",1]}],
+  [["ei","eier"],{vegan:["Ei-Ersatz (Pulver) oder je Ei 60 g Apfelmus",1,"","im Kuchen Apfelmus, für Quiche/Rührei je Ei 60 g Seidentofu"],ei:["Ei-Ersatz (Pulver) oder je Ei 60 g Apfelmus",1,"","im Kuchen Apfelmus, für Quiche/Rührei je Ei 60 g Seidentofu"]}],
+  [["hackfleisch","hack"],{vegetarisch:["Veggie-Hack (Soja oder Erbse)",1,"","sojafrei: Sonnenblumenhack oder rote Linsen (trocken, 45 % der Menge)"],vegan:["veganes Hack (Soja oder Erbse)",1,"","sojafrei: Sonnenblumenhack oder rote Linsen (trocken, 45 % der Menge)"],schwein:["Rinderhack",1]}],
   [["bratwurst","bratwürst","grillwurst","grillwürst","rostbratwürst"],{vegetarisch:["vegetarische Bratwürste",1,"","Etikett: oft Soja/Ei"],vegan:["vegane Bratwürste",1,"","Etikett: oft Soja"],schwein:["Geflügel-Bratwürste",1]}],
   [["würstchen","wiener","würste","wurst"],{vegetarisch:["vegetarische Würstchen",1,"","Etikett: oft Soja/Ei"],vegan:["vegane Würstchen",1,"","Etikett: oft Soja"],schwein:["Geflügelwürstchen",1]}],
   [["salami"],{vegetarisch:["vegetarische Salami",1],vegan:["vegane Salami",1],schwein:["Geflügelsalami",1]}],
   [["schinken"],{vegetarisch:["vegetarischer Schinken-Ersatz oder Räuchertofu-Würfel",1],vegan:["veganer Schinken-Ersatz oder Räuchertofu-Würfel",1],schwein:["Putenschinken",1]}],
   [["speck","bacon"],{vegetarisch:["Räuchertofu-Würfel",1,"","Soja – sonst weglassen"],vegan:["Räuchertofu-Würfel",1,"","Soja – sonst weglassen"],schwein:["Putenbrust gewürfelt",1]}],
-  [["hähnchen","huhn","hühnchen","pute","geflügel"],{vegetarisch:["Soja-Schnetzel oder Tofu",1,"","wie Hähnchen scharf anbraten; sojafrei: Kichererbsen"],vegan:["Soja-Schnetzel oder Tofu",1,"","wie Hähnchen scharf anbraten; sojafrei: Kichererbsen"]}],
-  [["rinderbraten","schweinebraten","braten","rind","schwein","gulasch","geschnetzeltes"],{vegetarisch:["Seitan oder grobe Soja-Schnetzel",1,"","gleich würzen und schmoren; glutenhaltig (Seitan)"],vegan:["Seitan oder grobe Soja-Schnetzel",1,"","gleich würzen und schmoren; glutenhaltig (Seitan)"]}],
+  [["hähnchen","huhn","hühnchen","pute","geflügel"],{vegetarisch:["Soja-Schnetzel oder Tofu",1,"","wie Hähnchen scharf anbraten; für Frikassee: Jackfruit; sojafrei: Kichererbsen"],vegan:["Soja-Schnetzel oder Tofu",1,"","wie Hähnchen scharf anbraten; für Frikassee: Jackfruit; sojafrei: Kichererbsen"]}],
+  [["rinderbraten","schweinebraten","braten","rind","schwein","gulasch","geschnetzeltes","lamm","kalb","ente","hirsch","wild"],{vegetarisch:["Seitan oder grobe Soja-Schnetzel",1,"","gleich würzen und schmoren; glutenhaltig (Seitan)"],vegan:["Seitan oder grobe Soja-Schnetzel",1,"","gleich würzen und schmoren; glutenhaltig (Seitan)"]}],
   [["fleisch"],{vegetarisch:["Soja-Schnetzel oder Seitan",1],vegan:["Soja-Schnetzel oder Seitan",1]}],
   [["sojasauce"],{soja:["Kokos-Aminos",1],glutenfrei:["Tamari (glutenfreie Sojasauce)",1]}],
   [["tofu"],{soja:["Kichererbsen (Dose)",1]}],
@@ -1608,7 +1619,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "2.8";
+var APP_VERSION = "2.9";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
