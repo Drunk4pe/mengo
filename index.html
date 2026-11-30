@@ -810,7 +810,23 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
 .toast.act{pointer-events:auto;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 8px 8px 16px;width:min(calc(100vw - 24px),440px)}
 .toast .tundo{background:#fff;color:var(--ink);border:0;border-radius:9px;padding:9px 14px;font-weight:700;font-size:14px;min-height:40px;cursor:pointer;white-space:nowrap}
 .pfpers{background:var(--bg);border-radius:14px;padding:10px 14px;margin:10px 0}.pfpers .lab{margin:0 0 8px}
-.dm-who{display:block}.dm-who .dm-l{margin-bottom:6px}</style>
+.dm-who{display:block}.dm-who .dm-l{margin-bottom:6px}
+.algbox{margin:6px 0 8px;padding:8px 10px;border-radius:12px;background:var(--bg);font-size:14px;line-height:1.4}
+.algtags{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:4px}
+.alg-l{font-weight:600;margin-right:2px}
+.algt{background:#fff;border:1px solid var(--line);border-radius:999px;padding:1px 9px;font-size:13px;white-space:nowrap}
+.algt.meat{background:var(--warnbg);border-color:#f0d9a8}
+.algw{padding:2px 0}
+.algw.bad{color:var(--red)}
+.algw.bad b{color:var(--red)}
+.algw.ok{color:var(--muted)}
+.algw.oth{color:var(--warn)}
+@media print{
+  .zalg{padding:3pt 6pt;font-size:8.5pt;line-height:1.35;border-bottom:.75pt solid #c9d2ca;background:#fffaf0}
+  .zalg .zw{color:#a11}
+  .zalg .zw.o{color:#7a4a00}
+  .zalg .zok{color:#444}
+}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -1139,6 +1155,8 @@ function prepRecipe(r){
   ing.forEach(function(i){ if(i.s==="l" && i.u==="ml" && i.q!=null && i.q/base>=150){ i.s = "m"; } }); // Suppe: Brühe ist das Gericht
   return {id:r.id, name:r.name, e:r.e||"🍽️", meal:r.meal||"", base:base, own:!!r.own, tip:r.tip||"", steps:r.steps||[], prep:r.prep||[], ing: ing};
 }
+function customTag(custom){ var w = lc(custom).trim(); var m = [["sellerie","sellerie"],["senf","senf"],["gluten","gluten"],["weizen","gluten"],["laktose","milch"],["milch","milch"],["erdnuss","erdnuss"],["nuss","nuss"],["nüsse","nuss"],["soja","soja"],["fisch","fisch"]]; for(var i=0;i<m.length;i++){ if(w.indexOf(m[i][0])>=0) return m[i][1]; } if(/^(ei|eier)$/.test(w)) return "ei"; return ""; }
+function customHitIng(ing, custom){ if(customHit(ing.n, custom)) return true; var t = customTag(custom); return !!(t && (ing.a||[]).indexOf(t)>=0); }
 function customHit(ingName, custom){
   var n = lc(ingName), w = lc(custom).trim();
   if(!w) return false;
@@ -1155,12 +1173,12 @@ function conflicts(ing, group){
     for(var i=0;i<d.t.length;i++){ if(ing.a.indexOf(d.t[i])>=0){ out.push({k:d.k, l:d.l, e:d.e, count:c}); return; } }
   });
   (group.custom||[]).forEach(function(cu, idx){
-    if(cu.count>0 && customHit(ing.n, cu.name)) out.push({k:"custom"+idx, l:"Ohne "+cu.name, e:"⚠️", count:cu.count, custom:true});
+    if(cu.count>0 && customHitIng(ing, cu.name)) out.push({k:"custom"+idx, l:"Ohne "+cu.name, e:"⚠️", count:cu.count, custom:true, tag:customTag(cu.name)});
   });
   return out;
 }
 function dietSafe(recipe, k){ var g = {diets:{}, custom:[]}; g.diets[k] = 1; return !recipe.ing.some(function(i){ return !i.opt && conflicts(i, g).length; }); }
-function customSafe(recipe, name){ return !recipe.ing.some(function(i){ return !i.opt && customHit(i.n, name); }); }
+function customSafe(recipe, name){ return !recipe.ing.some(function(i){ return !i.opt && customHitIng(i, name); }); }
 function mealOf(pi, plan, R){
   var out = [pi], q = [pi];
   while(q.length){
@@ -1218,7 +1236,7 @@ function compute(recipe, persons, group, ov){
     if(ovSet){ if(q!=null && q>0) of = ov[ing.n]/q; else of = ov[ing.n]>0 ? 1 : 0; if(q==null && ov[ing.n]>0){ q = ov[ing.n]; qM = q*(mainP/Math.max(1,persons)); of = 1; } else { q = q==null?null:q*of; qM = qM==null?null:qM*of; } }
     var row = {ing:ing, q:q, qMain:qM, mainP:mainP, cf:cf, alts:[], ov:ovSet, off:ovSet && ov[ing.n]===0};
     cf.forEach(function(c){
-      var a = c.custom ? null : (ing.alt && ing.alt[c.k] ? {n:ing.alt[c.k][0], f:ing.alt[c.k][1], u:ing.alt[c.k][2]||"", hint:ing.alt[c.k][3]||""} : altFor(ing.n, c.k));
+      var a = c.custom ? (c.tag ? altFor(ing.n, ({gluten:"glutenfrei",milch:"laktosefrei"})[c.tag]||c.tag) : null) : (ing.alt && ing.alt[c.k] ? {n:ing.alt[c.k][0], f:ing.alt[c.k][1], u:ing.alt[c.k][2]||"", hint:ing.alt[c.k][3]||""} : altFor(ing.n, c.k));
       var share = Math.min(c.count, persons);
       var aq = scaleQty(ing.q, se, recipe.base, share, appetite, ing.x, ing.na); if(aq!=null) aq*=rf*of;
       row.alts.push({c:c, alt:a, q: a && aq!=null ? aq*a.f : null, u: a && a.u ? a.u : ing.u});
@@ -1634,7 +1652,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "3.1";
+var APP_VERSION = "3.2";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -2865,7 +2883,7 @@ function zutatenData(){
     var dishes = items.map(function(x){
       var r = RECIPES[x.p.rid], P = x.p.persons||S.persons;
       var res = FK.compute(r, P, groupFor(x.p), x.p.ov);
-      return {r:r, P:P, rows:res.rows.filter(function(row){ return !row.off; }), who:x.p.who||""};
+      return {r:r, P:P, p:x.p, rows:res.rows.filter(function(row){ return !row.off; }), who:x.p.who||""};
     });
     if(dishes.length) out.push({title:title, dishes:dishes});
   }
@@ -2874,16 +2892,48 @@ function zutatenData(){
   block("Ohne Termin", loose);
   return out;
 }
+var ALG = {gluten:["🌾","Gluten"], milch:["🥛","Milch"], ei:["🥚","Ei"], soja:["🫘","Soja"], nuss:["🌰","Nüsse"], erdnuss:["🥜","Erdnuss"], fisch:["🐟","Fisch"], sellerie:["🥬","Sellerie"], senf:["🟡","Senf"], fleisch:["🍖","Fleisch"], schwein:["🐖","Schwein"], honig:["🍯","Honig"]};
+function dishAllergy(x){
+  var tags = [], seen = {};
+  x.rows.forEach(function(row){ if(row.ing.opt) return; (row.ing.a||[]).forEach(function(t){ if(ALG[t] && !seen[t]){ seen[t] = 1; tags.push(t); } }); });
+  var order = Object.keys(ALG); tags.sort(function(a,b){ return order.indexOf(a)-order.indexOf(b); });
+  var g = group(), gp = groupFor(x.p), who = [];
+  var partner = FK.mealOf(x.p, S.plan, RECIPES).slice(1).map(function(q){ return RECIPES[q.rid]; });
+  var check = function(key, label, e, count, one, covered){
+    var hit = x.rows.filter(function(row){ return !row.ing.opt && FK.conflicts(row.ing, one).length; });
+    if(!hit.length){ who.push({e:e, l:label, n:count, ok:true}); return; }
+    if(covered){ var pr = partner.filter(function(r){ return key.indexOf("custom")===0 ? true : FK.dietSafe(r, key); })[0]; who.push({e:e, l:label, n:count, other:pr ? pr.name : "das andere Gericht"}); return; }
+    var sw = hit.map(function(row){ var a = row.alts.filter(function(a){ return a.c.k===key; })[0]; return {n:row.ing.n, alt:a && a.alt ? a.alt.n : null}; });
+    who.push({e:e, l:label, n:count, sw:sw});
+  };
+  FK.DIETS.forEach(function(d){ var c = (g.diets||{})[d.k]||0; if(!c) return; var one = {diets:{}, custom:[]}; one.diets[d.k] = c; check(d.k, d.l, d.e, c, one, !((gp.diets||{})[d.k])); });
+  (g.custom||[]).forEach(function(cu, idx){ if(!(cu.count>0)) return; var one = {diets:{}, custom:[{name:cu.name, count:cu.count}]}; var gc = (gp.custom||[]).filter(function(z){ return z.name===cu.name; })[0];
+    var hit = x.rows.filter(function(row){ return !row.ing.opt && FK.conflicts(row.ing, one).length; });
+    if(!hit.length){ who.push({e:"⚠️", l:"Ohne "+cu.name, n:cu.count, ok:true}); return; }
+    if(gc && gc.count===0){ who.push({e:"⚠️", l:"Ohne "+cu.name, n:cu.count, other:(partner[0]||{}).name||"das andere Gericht"}); return; }
+    who.push({e:"⚠️", l:"Ohne "+cu.name, n:cu.count, sw:hit.map(function(row){ var a = row.alts.filter(function(a){ return a.c.custom; })[0]; return {n:row.ing.n, alt:a && a.alt ? a.alt.n : null}; })}); });
+  return {tags:tags, who:who};
+}
+function swTxt(w){ var nm = function(n){ return n.replace(/\s*\(.*?\)/g,"").replace(/ oder .*/,""); }; var ex = w.sw.filter(function(z){ return z.alt; }).map(function(z){ return nm(z.n); }), off = w.sw.filter(function(z){ return !z.alt; }).map(function(z){ return nm(z.n); });
+  return (ex.length ? "Extra statt "+ex.join(", ") : "")+(ex.length&&off.length ? "; " : "")+(off.length ? "ohne "+off.join(", ")+" – selbst klären" : ""); }
+function allergyHtml(x){
+  var a = dishAllergy(x), h = '<div class="algbox">';
+  h += '<div class="algtags"><span class="alg-l">Enthält:</span>'+(a.tags.length ? a.tags.map(function(t){ return '<span class="algt'+(t==="fleisch"||t==="schwein"?' meat':'')+'">'+ALG[t][0]+' '+ALG[t][1]+'</span>'; }).join('') : '<span class="muted">keine der erkannten Allergene</span>')+'</div>';
+  a.who.forEach(function(w){
+    h += '<div class="algw '+(w.ok?'ok':w.other?'oth':'bad')+'">'+w.e+' <b>'+w.n+'× '+esc(w.l)+'</b>: '+(w.ok ? '✓ passt' : w.other ? 'essen '+esc(w.other) : esc(swTxt(w))+' ↓')+'</div>';
+  });
+  return h+'</div>';
+}
 function viewZutaten(){
   var data = zutatenData();
   var h = '<div class="eph"><h2 class="h-l">Zutatenliste</h2><button class="btn sm" data-tab="gerichte">‹ Essensplan</button></div>';
-  h += '<p class="muted small">Für jede Mahlzeit: welches Gericht, für wie viele Personen und wie viel von jeder Zutat hineinkommt. Alternativen stehen eingerückt darunter.</p>';
+  h += '<p class="muted small">Für jede Mahlzeit: welches Gericht, für wie viele Personen, was drin ist und wer aufpassen muss. Alternativen stehen eingerückt darunter. Allergene werden automatisch erkannt – im Zweifel immer auf der Verpackung nachlesen.</p>';
   if(!data.length) return h+'<div class="empty"><p>Noch keine Gerichte eingeplant.</p><button class="btn primary" data-tab="gerichte">Zum Essensplan</button></div>';
   h += '<div class="tb"><button class="btn" data-act="zutShare">📤 Teilen</button><button class="btn" data-act="zutCopy">📋 Kopieren</button><button class="btn" data-act="zutPrint">🖨️ Drucken</button></div>';
   data.forEach(function(b){
     h += '<section class="card zut"><h3>'+esc(b.title)+'</h3>';
     b.dishes.forEach(function(x){
-      h += '<div class="zutd"><b>'+esc(x.r.e+' '+x.r.name)+'</b> <span class="muted">für '+x.P+' Pers.'+(x.who?' · 👤 '+esc(x.who):'')+'</span><table class="ing">';
+      h += '<div class="zutd"><b>'+esc(x.r.e+' '+x.r.name)+'</b> <span class="muted">für '+x.P+' Pers.'+(x.who?' · 👤 '+esc(x.who):'')+'</span>'+allergyHtml(x)+'<table class="ing">';
       x.rows.forEach(function(row){
         h += '<tr><td class="q">'+qHtml(row.ing.n, row.cf.length?row.qMain:row.q, row.ing.u)+'</td><td>'+esc(row.ing.n)+(row.ing.opt?' <span class="tag">optional</span>':'')+avoidTag(row.ing.n)+'</td></tr>';
         row.alts.forEach(function(a){ h += '<tr class="zalt"><td class="q">'+(a.alt&&a.q!=null?qHtml(a.alt.n, a.q, a.u):'')+'</td><td>↳ '+a.c.e+' '+a.c.count+'× '+esc(a.c.l)+': '+(a.alt?esc(a.alt.n):'weglassen')+'</td></tr>'; });
@@ -2900,6 +2950,8 @@ function zutatenText(){
     lines.push(""); lines.push("▶ "+b.title);
     b.dishes.forEach(function(x){
       lines.push("  "+x.r.name+" (für "+x.P+" Pers."+(x.who?", kümmert sich: "+x.who:"")+")");
+      var al = dishAllergy(x); lines.push("   Enthält: "+(al.tags.length ? al.tags.map(function(t){ return ALG[t][1]; }).join(", ") : "–"));
+      al.who.forEach(function(w){ lines.push("   "+w.e+" "+w.n+"× "+w.l+": "+(w.ok?"passt":w.other?"essen "+w.other:"ACHTUNG "+swTxt(w))); });
       x.rows.forEach(function(row){
         lines.push("   - "+qTxt(row.ing.n, row.cf.length?row.qMain:row.q, row.ing.u)+" "+row.ing.n+(row.ing.opt?" (optional)":""));
         row.alts.forEach(function(a){ lines.push("       ↳ "+a.c.count+"× "+a.c.l+": "+(a.alt?(a.q!=null?qTxt(a.alt.n,a.q,a.u)+" ":"")+a.alt.n:"weglassen")); });
@@ -2908,6 +2960,13 @@ function zutatenText(){
   });
   return lines.join("\n");
 }
+function zAlgPrint(x){
+  var a = dishAllergy(x), h = '<div class="zalg">'+(a.tags.length ? '<b>Enthält:</b> '+a.tags.map(function(t){ return ALG[t][0]+' '+ALG[t][1]; }).join(' · ') : '<b>Enthält:</b> –');
+  var bad = a.who.filter(function(w){ return !w.ok; }), ok = a.who.filter(function(w){ return w.ok; });
+  bad.forEach(function(w){ h += '<div class="zw'+(w.other?' o':'')+'">'+w.e+' <b>'+w.n+'× '+esc(w.l)+':</b> '+(w.other ? 'essen '+esc(w.other) : esc(swTxt(w)))+'</div>'; });
+  if(ok.length) h += '<div class="zok">✓ passt für: '+ok.map(function(w){ return esc(w.l)+' ('+w.n+')'; }).join(', ')+'</div>';
+  return h+'</div>';
+}
 function zutatenPrint(){
   var area = $("printArea");
   if(!area){ area = document.createElement("div"); area.id = "printArea"; document.body.appendChild(area); }
@@ -2915,7 +2974,7 @@ function zutatenPrint(){
   var h = '<div class="ppage zp"><div class="ph"><div><div class="pkick">Zutatenliste – was kommt wo rein</div><h1>'+esc(S.name)+'</h1><div class="pmeta">'+esc(S.persons)+' Personen'+activeDietsText()+'</div></div><div class="pdate">Mengo · Stand: '+esc(new Date().toLocaleDateString("de-DE"))+'</div></div><div class="zcols">';
   data.forEach(function(b){
     b.dishes.forEach(function(x){
-      h += '<section class="zblk"><div class="zwhen">'+esc(b.title)+'</div><div class="zname"><b>'+esc(x.r.name)+'</b><span>'+x.P+' Pers.'+(x.who?' · '+esc(x.who):'')+'</span></div><table class="zt">';
+      h += '<section class="zblk"><div class="zwhen">'+esc(b.title)+'</div><div class="zname"><b>'+esc(x.r.name)+'</b><span>'+x.P+' Pers.'+(x.who?' · '+esc(x.who):'')+'</span></div>'+zAlgPrint(x)+'<table class="zt">';
       x.rows.forEach(function(row){
         h += '<tr><td class="zc">☐</td><td class="zq">'+qHtml(row.ing.n, row.cf.length?row.qMain:row.q, row.ing.u)+'</td><td>'+esc(row.ing.n)+(row.ing.opt?' <i>(optional)</i>':'')+'</td></tr>';
         row.alts.forEach(function(a){ h += '<tr class="za"><td class="zc">☐</td><td class="zq">'+(a.alt&&a.q!=null?qHtml(a.alt.n,a.q,a.u):'')+'</td><td>↳ '+a.c.count+'× '+esc(a.c.l)+': '+(a.alt?esc(a.alt.n):'weglassen')+'</td></tr>'; });
@@ -2923,7 +2982,7 @@ function zutatenPrint(){
       h += '</table></section>';
     });
   });
-  area.innerHTML = h+'</div><div class="pleg">☐ = abhaken, wenn im Topf · ↳ = Extra-Portion für Allergien/Essgewohnheiten</div></div>';
+  area.innerHTML = h+'</div><div class="pleg">☐ = abhaken, wenn im Topf · ↳ = Extra-Portion für Allergien/Essgewohnheiten · Allergene automatisch erkannt – im Zweifel Verpackung prüfen</div></div>';
   document.body.classList.remove("print-big");
   try{ window.print(); }catch(e){ toast("Drucken geht in der installierten App bzw. im Browser."); }
 }
