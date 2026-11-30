@@ -1255,7 +1255,7 @@ var FK_RECIPES = [
  steps:["Hack mit Taco-Gewürz anbraten, Bohnen extra erwärmen.","Gemüse waschen und klein schneiden, alles in Schüsseln stellen.","Wraps kurz in der Pfanne oder im Ofen erwärmen.","Jeder füllt seinen Wrap selbst."]},
 {id:"fruehstueck", prep:[["v","Frühstückskiste packen, Semmeln bestellt?"],[-30,"Kaffee und Tee kochen, Buffet aufbauen"]], name:"Frühstück (Semmeln, Aufschnitt, Müsli)", e:"🥐", meal:"Frühstück", base:10,
  tip:"Wurst und Käse auf getrennte Platten legen und beschriften. Semmeln am Vortag beim Bäcker vorbestellen.",
- ing:[["Semmeln",25,"Stk"],["Butter",150,"g"],["Pflanzenmargarine",75,"g"],["Käseaufschnitt",300,"g"],["Wurstaufschnitt",300,"g"],["Marmelade",100,"g"],["Nuss-Nougat-Creme",80,"g"],["Honig",70,"g"],["Müsli",500,"g"],["Milch",2000,"ml"],["Naturjoghurt",600,"g"],["Obst (Äpfel, Bananen)",1500,"g"],["Salatgurke",1,"Stk"],["Tomaten",500,"g"],["Kaffee",150,"g"],["Tee",20,"Beutel"]],
+ ing:[["Semmeln",16,"Stk"],["Butter",120,"g"],["Pflanzenmargarine",50,"g"],["Käseaufschnitt",250,"g"],["Wurstaufschnitt",250,"g"],["Marmelade",100,"g"],["Nuss-Nougat-Creme",80,"g"],["Honig",60,"g"],["Müsli",400,"g"],["Milch",1500,"ml"],["Naturjoghurt",500,"g"],["Obst (Äpfel, Bananen)",1200,"g"],["Salatgurke",1,"Stk"],["Tomaten",400,"g"],["Kaffee",100,"g"],["Tee",15,"Beutel"]],
  steps:["Tische eindecken, Aufschnitt auf Platten legen.","Obst und Gemüse waschen und schneiden.","Kaffee und Tee kochen, Milch bereitstellen."]}
 ,
 {id:"grillabend", prep:[["v","Grillgut marinieren, Kohle und Anzünder prüfen"],[-90,"Salate machen, Grill anzünden"]], name:"Grillabend mit Salaten", e:"🔥", meal:"Abend", base:10,
@@ -1538,7 +1538,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "2.4";
+var APP_VERSION = "2.5";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -1597,8 +1597,9 @@ function sanitizeItem(x){
 }
 function sanitizeOwnList(arr){
   return (Array.isArray(arr)?arr:[]).slice(0,100).filter(function(r){ return r && /^[a-z0-9]{3,40}$/i.test(r.id||"") && Array.isArray(r.ing); }).map(function(r){
-    return {id:r.id, own:true, name:str(r.name,80), e:"🍽️", base:Math.max(1, Math.round(num0(r.base,500)) || 4), steps:(Array.isArray(r.steps)?r.steps:[]).slice(0,30).map(function(x){ return str(x,300); }),
-      ing:r.ing.slice(0,60).filter(function(x){ return x && str(x.n,80); }).map(function(x){ var ss = ["m","g","f","l","b","x"].indexOf(x.s)>=0 ? x.s : undefined; return {q: x.q==null||x.q==="" ? null : num0(x.q, 1e6), u: str(x.u,12).replace(/[^A-Za-zÄÖÜäöü]/g,""), n: str(x.n,80), s: ss, rf: ss==="x" ? Math.max(0.1,Math.min(5,num0(x.rf,1)||1)) : undefined}; })};
+    return {id:r.id, own:true, name:str(r.name,80), e:(typeof r.e==="string" && r.e.length<=4 && r.e.trim() ? r.e : "🍽️"), from:(/^[a-z0-9_]{2,40}$/i.test(r.from||"")?r.from:undefined), tip:str(r.tip,400)||undefined,
+      prep:(Array.isArray(r.prep)?r.prep:[]).slice(0,8).filter(function(x){ return Array.isArray(x) && (x[0]==="v" || typeof x[0]==="number") && str(x[1],120); }).map(function(x){ return [x[0]==="v"?"v":Math.max(-600,Math.min(0,Math.round(x[0]))), str(x[1],120)]; }), base:Math.max(1, Math.round(num0(r.base,500)) || 4), steps:(Array.isArray(r.steps)?r.steps:[]).slice(0,30).map(function(x){ return str(x,300); }),
+      ing:r.ing.slice(0,60).filter(function(x){ return x && str(x.n,80); }).map(function(x){ var ss = ["m","g","f","l","b","x"].indexOf(x.s)>=0 ? x.s : undefined; return {q: x.q==null||x.q==="" ? null : num0(x.q, 1e6), u: str(x.u,12).replace(/[^A-Za-zÄÖÜäöü]/g,""), n: str(x.n,80), s: ss, opt: x.opt ? true : undefined, rf: ss==="x" ? Math.max(0.1,Math.min(5,num0(x.rf,1)||1)) : undefined}; })};
   });
 }
 function mergeOwn(incoming){
@@ -1936,6 +1937,7 @@ function openRecipe(id, pi, tmpP){
   else if(openState.pi==null) h += '<button class="btn primary" data-act="planFromSheet">'+(S.days.length?(inPlan?'＋ Nochmal einplanen – wann?':'＋ Einplanen – wann?'):(inPlan?'＋ Nochmal einplanen':'＋ In den Plan'))+'</button>';
   else h += '<button class="btn primary" data-act="close">Fertig</button>';
   if(r.own) h += '<button class="btn" data-act="editOwn" data-id="'+esc(id)+'">Bearbeiten</button><button class="btn danger-o" data-act="delOwn" data-id="'+esc(id)+'">Löschen</button>';
+  else h += '<button class="btn" data-act="adapt" data-id="'+esc(id)+'">✏️ Mengen & Zutaten anpassen</button>';
   h += '</div>';
   if(S && openState.pi!=null && S.plan[openState.pi]) h += '<p class="center"><button class="link danger" data-act="mealDishDel" data-pi="'+openState.pi+'">Aus dem Plan nehmen</button></p>';
   showSheet(h);
@@ -1943,6 +1945,17 @@ function openRecipe(id, pi, tmpP){
 function showSheet(html){ $("sheet").innerHTML = html; $("sheetBg").classList.add("show"); document.body.style.overflow = "hidden"; setTimeout(function(){ livePresence(); applyPeerMarkers(); }, 0); }
 function closeSheet(){ $("sheetBg").classList.remove("show"); document.body.style.overflow = ""; openState = null; setTimeout(function(){ livePresence(); if(live.dirty && !sheetOpen()) refreshView(); }, 0); }
 var draft = null, importNote = "";
+function adaptBuiltin(rid){
+  var raw = FK_RECIPES.filter(function(r){ return r.id===rid; })[0]; if(!raw) return;
+  var have = (G.own||[]).filter(function(r){ return r.from===rid; })[0];
+  if(have){ newRecipe(have.id); adaptFrom = rid; toast("Du bearbeitest deine angepasste Version"); return; }
+  draft = {id:uid(), own:true, from:rid, name:raw.name, e:raw.e, base:raw.base, tip:raw.tip, prep:JSON.parse(JSON.stringify(raw.prep||[])), steps:(raw.steps||[]).slice(),
+    ing:raw.ing.map(function(a){ var o = {n:a[0], q:a[1], u:a[2]}; var x = a[3]||{}; if(x.opt) o.opt = true; if(x.s) o.s = x.s; return o; })};
+  adaptFrom = rid;
+  renderDraft();
+  toast("Vorlage kopiert – ändere Mengen oder Zutaten und speichere");
+}
+var adaptFrom = null;
 function newRecipe(editId){
   var ex = editId ? (G.own||[]).filter(function(r){ return r.id===editId; })[0] : null;
   draft = ex ? JSON.parse(JSON.stringify(ex)) : {id:uid(), own:true, name:"", e:"🍽️", base:4, ing:[], steps:[]};
@@ -2042,7 +2055,9 @@ function saveDraft(){
   G.own.unshift(draft);
   rebuildRecipes(); save();
   bookPublish([JSON.parse(JSON.stringify(draft))]);
-  var id = draft.id; draft = null;
+  var id = draft.id, from = draft.from; draft = null;
+  if(from && S){ var nrep = 0; S.plan.forEach(function(p){ if(p.rid===from){ p.rid = id; nrep++; } if(p.with===from) p.with = id; }); if(nrep){ save(); adaptFrom = null; renderKeepScroll(); openRecipe(id, S.plan.findIndex(function(p){ return p.rid===id; })); toast("Gespeichert – diese Freizeit nutzt jetzt deine Version"); return; } }
+  adaptFrom = null;
   if(S && pickFor && S.days.some(function(d){ return d.id===pickFor.day; })){
     var pf = pickFor; pickFor = null; tab = "gerichte"; pick = {day:pf.day, slot:pf.slot, q:""}; render(); pickDish(id);
     toast("Rezept gespeichert und eingeplant"); return;
@@ -4250,6 +4265,7 @@ document.addEventListener("click", function(e){
     case "pairNo": S.pairNo = (S.pairNo||[]).concat([t.getAttribute("data-k")]); save(); renderKeepScroll(); break;
     case "openBook": openBook(); break;
     case "bookAdd": bookAdd(t.getAttribute("data-id")); break;
+    case "adapt": closeSheet(); adaptBuiltin(t.getAttribute("data-id")); break;
     case "editOwn": newRecipe(t.getAttribute("data-id")); break;
     case "delOwn": var did = t.getAttribute("data-id"); ask("Eigenes Rezept löschen?", "Löschen", function(){ G.own = G.own.filter(function(r){return r.id!==did;}); S.plan = S.plan.filter(function(p){return p.rid!==did;}); rebuildRecipes(); save(); render(); }); break;
     case "parse": parseDraft(); break;
