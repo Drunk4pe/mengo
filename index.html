@@ -831,6 +831,7 @@ function allergens(name){
   if(has(nn,["haselnuss","walnuss","cashew","mandel","pistazie","pekan","macadamia","paranuss","nougat","nuss-nougat","nüsse"]) || /(^|[^a-zäöüß])nuss/.test(nn)) { if(nn.indexOf("erdnuss")<0 || has(nn,["haselnuss","walnuss","cashew","mandel"])) t.push("nuss"); }
   if(has(n,["erdnuss","erdnüsse","peanut"])) t.push("erdnuss");
   if(!veganish && has(n,["hack","fleisch","wurst","würst","schinken","speck","salami","hähnchen","huhn","hühn","pute","rind","schwein","gulasch","lyoner","leberkäs","bacon","chorizo","frikadelle","cevapcici","kassler","geflügel","gyros","döner","schnitzel","pulled pork","burger-patt","burgerpatt","patty","patties","lamm","ente","kalb","hirsch","wildschwein","gelatine","schweineschmalz","gänseschmalz","griebenschmalz"])) t.push("fleisch");
+  if(!veganish && has(n,["parmesan","grana","pecorino"]) && !has(n,["vegetarisch","ohne tierisch","hartkäse (veg"])) t.push("fleisch");
   if(!veganish && has(n,["schwein","speck","schinken","salami","wiener","lyoner","leberkäs","bacon","chorizo","kassler","gemischt","bratwurst","weißwurst","weisswurst"])) t.push("schwein");
   if(!veganish && has(n,["fisch","thunfisch","lachs","sardelle","sardine","garnele","shrimp","forelle","seelachs","kabeljau"])) { t.push("fisch"); }
   if(has(n,["honig"])) t.push("honig");
@@ -1034,7 +1035,7 @@ var ALTS = [
   [["milch"],{vegan:["Hafer- oder Sojadrink",1],laktosefrei:["laktosefreie Milch",1]}],
   [["sahne","kochsahne"],{vegan:["Hafer- oder Sojasahne zum Kochen",1],laktosefrei:["laktosefreie Sahne",1]}],
   [["butter"],{vegan:["Pflanzenmargarine",1],laktosefrei:["laktosefreie Butter",1]}],
-  [["parmesan","grana"],{vegan:["Hefeflocken",0.3],laktosefrei:["Parmesan (ist von Natur aus fast laktosefrei – Etikett prüfen)",1]}],
+  [["parmesan","grana","pecorino"],{vegetarisch:["vegetarischer Hartkäse (ohne tierisches Lab, z. B. „Italienischer Hartkäse vegetarisch“)",1],vegan:["Hefeflocken oder veganer Parmesan-Ersatz",0.3],laktosefrei:["Parmesan (ist von Natur aus fast laktosefrei – Etikett prüfen)",1]}],
   [["frischkäse"],{vegan:["veganer Frischkäse",1],laktosefrei:["laktosefreier Frischkäse",1]}],
   [["mozzarella"],{vegan:["vegane Mozzarella-Alternative",1],laktosefrei:["laktosefreier Mozzarella",1]}],
   [["reibekäse","gerieben","pizzakäse","bergkäse","emmentaler","gouda"],{vegan:["veganer Reibekäse",1],laktosefrei:["laktosefreier Käse (Bergkäse/Emmentaler oft von Natur aus laktosefrei)",1]}],
@@ -1619,7 +1620,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "2.9";
+var APP_VERSION = "3.0";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
