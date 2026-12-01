@@ -1698,7 +1698,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "3.5";
+var APP_VERSION = "3.5.1";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -4405,7 +4405,7 @@ function viewLager(){
     var groups = [{id:"", name:"Ohne Bereich"}].concat(l.areas);
     groups.forEach(function(g){ var gi = items.filter(function(x){ return (x.b||"")===g.id; }); if(!gi.length) return; h += '<div class="zblock">'+esc(g.name)+'</div>'+gi.map(invRow).join(''); });
   } else h += items.map(invRow).join('');
-  h += '<div class="tb lgscan"><button class="btn" data-act="lagerScanStart">📷 Barcode scannen</button><label class="btn">📸 Foto machen<input type="file" id="lagerPhotoFile" accept="image/*" capture="environment" class="hidden"></label><label class="btn">🖼️ Aus der Galerie<input type="file" id="lagerGalFile" accept="image/*" multiple class="hidden"></label></div>';
+  h += '<div class="tb lgscan"><button class="btn" data-act="lagerScanStart">📷 Barcode scannen</button><label class="btn">🖼️ Foto erkennen<input type="file" id="lagerPhotoFile" accept="image/*" multiple class="hidden"></label></div>';
   h += '<details class="how zadd"'+(items.length&&!keepInvOpen?'':' open')+'><summary>＋ Von Hand eintragen'+(curArea?' in „'+esc(areaName(l,curArea))+'“':'')+'</summary>'+itemForm(null, l)+'</details></div>';
   h += '<div class="card"><h3>Teilen mit deinem Team</h3><p class="muted small">Die Daten liegen nur auf diesem Handy. Eine Person ist für das Lager zuständig und schickt die Datei z. B. per Messenger an die anderen.</p><div class="tb"><button class="btn" data-act="lagerExport">📤 Lager als Datei teilen</button><label class="btn">📥 Datei laden<input type="file" id="lagerFile" accept=".json,application/json" class="hidden"></label></div></div>';
   return h;
