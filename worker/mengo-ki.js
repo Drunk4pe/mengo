@@ -5,7 +5,6 @@
   - Rezepte aus Text, Screenshot oder Link in saubere Zutaten + Zubereitung umwandeln
   - Lager-Fotos: erkennt sichtbare Lebensmittel und schlägt sie als Vorrat vor
   - Einkaufs-Check (v5): gleicht Einkaufsliste und Lager ab und gibt Mengo-Tipps
-  - Frag Mengo (v6): beantwortet Fragen zur Freizeit
 
   Version 2: zusätzlich Live-Räume (Durable Objects) für gemeinsames Planen.
   Wird automatisch per GitHub-Action aus dem Repo deployt (siehe wrangler.toml).
@@ -71,7 +70,10 @@ async function askClaude(env, system, content, maxTokens, model) {
     throw new Error("Anthropic " + r.status + ": " + t.slice(0, 300));
   }
   const data = await r.json();
-  return (data.content && data.content[0] && data.content[0].text) || "";
+  // alle Text-Blöcke zusammennehmen – nicht nur den ersten (der kann auch ein anderer Block-Typ sein)
+  const text = (Array.isArray(data.content) ? data.content : []).filter(b => b && b.type === "text" && typeof b.text === "string").map(b => b.text).join("\n").trim();
+  if (!text) throw new Error("leer (" + (data.stop_reason || "?") + ")");
+  return text;
 }
 
 // Bild-Data-URL in Anthropic-Bildblock umwandeln
@@ -247,24 +249,6 @@ async function handleShopCheck(env, body) {
   })).filter(m => m.ids.length);
   const tips = (Array.isArray(out.tips) ? out.tips : []).slice(0, 3).map(t => ({ t: txt(t && t.t, 200), k: (t && keys.has(t.k)) ? t.k : null })).filter(t => t.t.length > 5);
   return json({ matches, tips });
-}
-
-// ---- Frag Mengo: Fragen rund um die Freizeit ----
-const ASK_SYS =
-  "Du bist Mengo, eine freundliche Mango und KI-Küchenhelfer in der App 'Mengo' für Jugendfreizeiten der Evangelischen Jugend. " +
-  "Du bekommst den aktuellen Stand einer Freizeit (Gruppe, Essgewohnheiten, Essensplan, Einkaufsliste, Lager, Aufgaben) und eine Frage. " +
-  "Antworte auf Deutsch, in Du-Form, locker und freundlich, kurz und konkret: höchstens 5 Sätze oder eine kurze Liste. Nutze die Zahlen aus dem Stand. " +
-  "Du kannst in der App nichts selbst ändern – sag, wo man es in der App macht (Reiter Gruppe, Essen, Einkauf, Zeitplan, Lager). " +
-  "Bei Allergien immer: Zutatenliste auf der Packung prüfen. Keine medizinischen Ratschläge, keine Diäten, keine Marken- oder Preisangaben, die du nicht sicher weißt. " +
-  "Wenn du etwas nicht weißt oder es nicht im Stand steht, sag das ehrlich. Bleib beim Thema Freizeit, Kochen, Einkauf, Hygiene; bei anderen Themen freundlich zurückführen.";
-async function handleAsk(env, body) {
-  const q = txt(body.q, 500).trim();
-  if (!q) return json({ error: "no_question" }, 400);
-  const ctx = txt(body.ctx, 9000);
-  const hist = (Array.isArray(body.hist) ? body.hist : []).slice(-4).map(h => "Frage: " + txt(h && h.q, 300) + "\nMengo: " + txt(h && h.a, 600)).join("\n\n");
-  const content = "Stand der Freizeit:\n" + ctx + (hist ? "\n\nBisheriges Gespräch:\n" + hist : "") + "\n\nNeue Frage: " + q;
-  const a = (await askClaude(env, ASK_SYS, content, 600)).trim();
-  return json({ a: txt(a, 1500) });
 }
 
 // =====================================================================
@@ -657,7 +641,7 @@ export default {
       return roomStub(env, code).fetch(request);
     }
 
-    if (request.method === "GET") return json({ ok: true, service: "mengo-ki", v: 6, shopcheck: true, ask: true, live: !!env.ROOMS, push: !!env.ROOMS, feedback: !!env.ROOMS, admin: !!String(env.ADMIN_KEY || "").trim(), adminLen: String(env.ADMIN_KEY || "").trim().length >= 8 ? "ok" : "kurz" }, 200, ch);
+    if (request.method === "GET") return json({ ok: true, service: "mengo-ki", v: 7, shopcheck: true, live: !!env.ROOMS, push: !!env.ROOMS, feedback: !!env.ROOMS, admin: !!String(env.ADMIN_KEY || "").trim(), adminLen: String(env.ADMIN_KEY || "").trim().length >= 8 ? "ok" : "kurz" }, 200, ch);
     if (request.method !== "POST") return json({ error: "method" }, 405, ch);
 
     let body;
@@ -699,7 +683,6 @@ export default {
       const code = cleanCode(body.code);
       if (body.task === "pantry") res = await handlePantry(env, body);
       else if (body.task === "shopcheck") res = await handleShopCheck(env, body);
-      else if (body.task === "ask") res = await handleAsk(env, body);
       else if (body.task === "share_put") res = (env.ROOMS && code.length >= 6) ? await roomOp(env, code, "put", { data: body.data, by: body.by }) : await handleSharePut(env, body);
       else if (body.task === "share_get") res = (env.ROOMS && code.length >= 6) ? await roomOp(env, code, "get") : await handleShareGet(env, body);
       else if (body.task === "book_put") res = await handleBookPut(env, body);

@@ -200,11 +200,11 @@ details.card summary{cursor:pointer}
 .zform select[id^="zr"],.zform input[id^="zx"]{grid-column:1/3}
 .zt-title{width:100%;border:0;border-bottom:2px solid var(--line);font:inherit;font-size:19px;font-weight:700;padding:4px 0 6px;background:transparent;margin-bottom:10px}
 .zt-title:focus{outline:none;border-color:var(--acc)}
-.ztabs{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 10px;position:sticky;top:62px;z-index:3;background:var(--bg)}
+.ztabs{display:flex;gap:6px;overflow-x:auto;padding:8px 2px 10px;margin-top:-6px;position:sticky;top:var(--hdr,62px);z-index:4;background:var(--bg);box-shadow:0 6px 8px -6px rgba(22,35,28,.12)}
 .ztabs button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 16px;font:inherit;font-weight:600;font-size:15px}
 .ztabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
-.zcols{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:8px;margin-bottom:10px;scrollbar-width:thin}
-.zcol{flex:0 0 100%;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;min-width:0}
+.zcols{display:flex;align-items:flex-start;overflow-y:hidden;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:8px;margin-bottom:10px;scrollbar-width:thin}
+.zcol{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;min-width:0}
 .zcol .dayhead{background:var(--acc2);padding:8px 10px}
 .zcol .dayname{font-weight:700;font-size:17px}
 .zblock{font-size:13px;font-weight:700;color:var(--muted);padding:8px 12px 3px;border-top:1px solid var(--line);background:#faf8f4}
@@ -222,7 +222,7 @@ details.card summary{cursor:pointer}
 .zcol .zform select[id^="zr"],.zcol .zform input[id^="zx"]{grid-column:auto}
 @media(min-width:768px){
   .ztabs{display:none}
-  .zcols{width:min(1180px,calc(100vw - 24px));position:relative;left:50%;transform:translateX(-50%);overflow-x:auto;scroll-snap-type:none}
+  .zcols{width:min(1180px,calc(100vw - 24px));position:relative;left:50%;transform:translateX(-50%);overflow-x:auto;scroll-snap-type:none;align-items:stretch;height:auto!important}
   .zcol{flex:1 1 0;min-width:240px}
 }
 #printArea{display:none}
@@ -378,7 +378,7 @@ main .fl select,main .fl input{width:100%;border:1px solid var(--line);border-ra
 body{background:var(--bg);color:var(--ink)}
 h1,h2,.h-xl,.brand,.bignum,.big-step input,.sh-head h2,.proj b{font-family:var(--fd)}
 :focus-visible{outline:3px solid var(--mango);outline-offset:2px;border-radius:8px}
-header.phead,header.hhead{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.96);border-bottom:1px solid var(--line);backdrop-filter:saturate(1.4) blur(8px);-webkit-backdrop-filter:saturate(1.4) blur(8px)}
+header.phead,header.hhead{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
 .hd{display:flex;gap:10px;align-items:center;max-width:720px;margin:0 auto;padding:10px 14px}
 .back{border:0;background:var(--acc2);color:var(--acc);font-size:28px;line-height:1;width:42px;height:42px;border-radius:14px;flex:none;padding:0 0 4px;cursor:pointer}
 .hdt{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;border:0;background:none;padding:2px 0;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
@@ -880,16 +880,6 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
 .zform.gform > .btn,.zform.iform > .btn{width:100%;min-height:48px}</style>
 <style>
 /* Ladebildschirm: Mengo rollt, bis die App bereit ist */
-.mengo-fab{position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:11;width:58px;height:58px;border-radius:50%;border:2px solid var(--mango);background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.18);padding:4px;cursor:pointer;display:flex;align-items:center;justify-content:center}
-.mengo-fab .mg{width:42px;height:46px}
-.mengo-fab.news::after{content:"";position:absolute;top:4px;right:4px;width:12px;height:12px;border-radius:50%;background:#e8452c;border:2px solid #fff}
-body.has-nav main{padding-bottom:150px}
-.mchat{max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:10px;margin:6px 0 10px}
-.mmsg{display:flex;gap:8px;align-items:flex-start}.mmsg .mg{width:34px;height:38px;flex:none}
-.mmsg .bubble{border-radius:14px;padding:9px 12px;font-size:14.5px;line-height:1.45;max-width:85%}
-.mmsg.m .bubble{background:var(--mango2);border:1px solid #f4d08a}.mmsg.u{justify-content:flex-end}.mmsg.u .bubble{background:var(--acc);color:#fff}
-.mmsg ul{margin:6px 0 0;padding-left:18px}.mmsg li{margin:3px 0}
-.mq{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.mq .chip{cursor:pointer;border:1px solid var(--line);background:#fff;font:inherit;font-size:13px}
 .lh.ask{background:#fff4d0;color:var(--ink);border-left:3px solid var(--mango)}
 .lh.ok{background:#e7f4ec;color:var(--acc-d)}
 .lqb{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.lqb .btn{font-size:13px}
@@ -1808,7 +1798,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "4.2";
+var APP_VERSION = "4.3";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -1938,6 +1928,7 @@ var store = {mode:"local", ref:null, timer:null, busy:false, again:false};
 function saveLocal(){ try{ localStorage.setItem(LS, JSON.stringify(G)); }catch(e){} }
 function loadLocal(){ try{ var v = JSON.parse(localStorage.getItem(LS)||"null"); if(v && v.v) return v; }catch(e){} return null; }
 function save(){
+  LS_CACHE = {};
   saveLocal();
   schedulePush();
   if(store.mode!=="db" || !store.ref) return;
@@ -2018,6 +2009,7 @@ var IC = {
 function icon(k, sz){ return '<svg class="ic" viewBox="0 0 24 24" width="'+(sz||24)+'" height="'+(sz||24)+'" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+(IC[k]||"")+'</svg>'; }
 var TOOL_TITLES = {lager:"Lager & Vorräte", scan:"Produkt-Scanner", wissen:"Wissen & Hygiene", mehr:"Einstellungen & Hilfe", admin:"Admin-Bereich"};
 function render(){
+  LS_CACHE = {};
   try{ localStorage.setItem("fk-tab", tab); }catch(e){}
   var h = '';
   if(!S && PROJECT_TABS.indexOf(tab)>=0) tab = "home";
@@ -2034,7 +2026,6 @@ function render(){
   }
   var view = tab==="home"?viewHome():tab==="gruppe"?viewGruppe():tab==="gerichte"?viewGerichte():tab==="einkauf"?viewEinkauf():tab==="reste"?viewReste():tab==="zeitplan"?viewZeitplan():tab==="zutaten"?viewZutaten():tab==="utensilien"?viewUtensilien():tab==="lager"?viewLager():tab==="scan"?viewScan():tab==="wissen"?viewWissen():tab==="admin"?viewAdmin():viewMehr();
   h += '<main id="main" class="v-'+esc(tab)+'">'+view+'</main>';
-  if(S && aiOn() && !mengoMuted()) h += '<button class="mengo-fab'+(mengoHasNews()?' news':'')+'" data-act="mengoAsk" aria-label="Frag Mengo">'+mengoSvg()+'</button>';
   if(S) h += '<nav class="bottom">'+navBtn("gruppe","Gruppe")+navBtn("gerichte","Essen", "", tab==="zutaten")+navBtn("einkauf","Einkauf", "", tab==="reste"||tab==="utensilien")+navBtn("zeitplan","Zeitplan")+'</nav>';
   h += '<footer><span id="saveNote"></span></footer>';
   h += '<div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>';
@@ -2042,6 +2033,7 @@ function render(){
   var note = $("saveNote") ? $("saveNote").textContent : "";
   $("app").innerHTML = h;
   document.body.classList.toggle("has-nav", !!S);
+  var hdr = document.querySelector("header.phead,header.hhead"); document.documentElement.style.setProperty("--hdr", (hdr ? hdr.offsetHeight : 0)+"px");   // Tagesleiste sitzt direkt unter der Kopfzeile
   setSaveNote(note);
   if(tab==="zeitplan") bindZeitplanScroll();
   if(tab==="home") bindSwipe();
@@ -2221,8 +2213,13 @@ function multiNote(){
   return m.length ? '<div class="card lagernote">🔁 Mehrmals eingerechnet (laut Plan/Zeitplan): <b>'+esc(m.join(", "))+'</b></div>' : '';
 }
 // Wie steht ein Artikel zum Lager? ok = bestätigt/eindeutig (nichts oder weniger kaufen), ask = bitte bestätigen
+var LS_CACHE = {};
 function lagerState(lg, it){
   if(!lg || !S) return null;
+  var lk = lg.id+"|"+it.key+"|"+it.q; if(lk in LS_CACHE) return LS_CACHE[lk];
+  return (LS_CACHE[lk] = lagerState0(lg, it));
+}
+function lagerState0(lg, it){
   var fl = (S.fromLager||{})[it.key];
   if(fl){ var xs = (G.inv[lg.id]||[]).filter(function(x){ return fl.ids.indexOf(x.id)>=0; }); return {st:"ok", full:fl.full, inv:xs, label:xs.length ? xs.map(function(x){ return x.n+(x.q!=null?' ('+qText(x.q, x.u)+')':''); }).join(", ") : (fl.n||"Lagerware")}; }
   if(it.q==null) return null;
@@ -3811,7 +3808,16 @@ function viewZeitplan(){
 }
 function scrollToDay(i){
   var c = $("zcols"); if(!c) return;
-  var col = c.querySelectorAll(".zcol")[i]; if(col) c.scrollTo({left: col.offsetLeft - c.offsetLeft, behavior:"smooth"});
+  var col = c.querySelectorAll(".zcol")[i]; if(!col) return;
+  c.scrollLeft = col.offsetLeft - c.offsetLeft;   // sofort wechseln – kein halber alter Tag mehr im Bild
+  fitZ(c, i);
+  var bar = document.querySelector(".ztabs"), top = c.getBoundingClientRect().top + window.scrollY - (parseInt(getComputedStyle(document.documentElement).getPropertyValue("--hdr"),10)||0) - (bar ? bar.offsetHeight : 0) - 6;
+  if(window.scrollY > top) window.scrollTo(0, Math.max(0, top));   // beim neuen Tag oben anfangen
+}
+// Auf dem Handy liegt immer nur ein Tag im Bild: die Leiste so hoch machen wie dieser Tag (sonst leerer Platz vom längsten Tag)
+function fitZ(c, i){
+  var col = c.querySelectorAll(".zcol")[i];
+  if(col && col.offsetWidth >= c.clientWidth*0.9) c.style.height = (col.offsetHeight+10)+"px"; else c.style.height = "";
 }
 function bindZeitplanScroll(){
   var c = $("zcols"); if(!c || c._b) return; c._b = true;
@@ -3822,9 +3828,11 @@ function bindZeitplanScroll(){
       var cols = c.querySelectorAll(".zcol"), best = 0, bd = 1e9;
       cols.forEach(function(col, i){ var d = Math.abs(col.offsetLeft - c.offsetLeft - c.scrollLeft); if(d<bd){ bd = d; best = i; } });
       if(best!==zDay){ zDay = best; document.querySelectorAll(".ztabs button").forEach(function(b, i){ b.classList.toggle("on", i===zDay); }); }
+      fitZ(c, best);
     }, 80);
   });
   if(zDay){ var col0 = c.querySelectorAll(".zcol")[zDay]; if(col0) c.scrollLeft = col0.offsetLeft - c.offsetLeft; }
+  fitZ(c, zDay);
 }
 function printHtml(days, big){
   var head = '<div class="ph"><div><div class="pkick">Küchen-Zeitplan</div><h1>'+esc(S.name||"Küchen-Zeitplan")+'</h1><div class="pmeta">'+esc(S.persons)+' Personen'+activeDietsText()+'</div>'+(toolsWhoTxt()?'<div class="putnsil">🧰 Bringt mit: '+esc(toolsWhoTxt())+'</div>':'')+'</div><div class="pdate">Stand: '+new Date().toLocaleDateString("de-DE")+'</div></div>';
@@ -4662,7 +4670,7 @@ function shopAiSchedule(){
 }
 function shopAiRun(){
   if(!S || tab!=="einkauf" || shopAi.busy || shopAi.off || shopAi.pid!==S.id) return;
-  var pl = shopAiPayload(), h = hashStr(JSON.stringify([pl.items, pl.inv, pl.group]));
+  var pl = shopAiPayload(), h = hashStr("v43"+JSON.stringify([pl.items, pl.inv, pl.group]));   // v43: nach dem Server-Fix einmal neu prüfen
   if(h===shopAi.h) return;
   var pid = S.id; shopAi.busy = true;
   serverInfo().then(function(info){
@@ -4672,11 +4680,11 @@ function shopAiRun(){
     return aiCall(pl).then(function(r){
       shopAi.busy = false; shopAi.at = Date.now();
       if(!S || S.id!==pid) return;
-      shopAi.h = h; shopAi.res = {matches:(r&&r.matches)||[], tips:(r&&r.tips)||[]};
+      shopAi.h = h; shopAi.err = ""; shopAi.res = {matches:(r&&r.matches)||[], tips:(r&&r.tips)||[]};
       try{ localStorage.setItem("fk-shopai-"+pid, JSON.stringify({h:h, r:shopAi.res})); }catch(e){}
       if(tab==="einkauf") renderKeepScroll();
     });
-  }).catch(function(){ shopAi.busy = false; shopAi.at = Date.now(); shopAi.h = h; if(tab==="einkauf") renderKeepScroll(); });
+  }).catch(function(e){ shopAi.busy = false; shopAi.at = Date.now(); shopAi.h = h; shopAi.err = String(e && e.message || "").slice(0,60); if(tab==="einkauf") renderKeepScroll(); });
 }
 function shopAiMatch(key, lg){
   if(!S || shopAi.pid!==S.id || !shopAi.res || !lg) return null;
@@ -4691,68 +4699,6 @@ function aiLagerHint(it, ai){
 function mengoSvg(){
   return '<svg class="mg" viewBox="14 18 72 76" aria-hidden="true"><defs><linearGradient id="mgG" x1="0.85" y1="0.05" x2="0.2" y2="1"><stop offset="0" stop-color="#e8452c"/><stop offset=".32" stop-color="#f7862b"/><stop offset=".62" stop-color="#fcc83a"/><stop offset=".86" stop-color="#d9c02a"/><stop offset="1" stop-color="#7fb53a"/></linearGradient></defs><path d="M50 31c-1-6 1-10 5-13" stroke="#6b4423" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M55 22c5-6 13-6 17-4-3 6-11 8-17 4z" fill="#4caf50"/><ellipse cx="50" cy="58" rx="25" ry="29" transform="rotate(-12 50 58)" fill="url(#mgG)"/><ellipse cx="41" cy="44" rx="4.5" ry="8" transform="rotate(-8 41 44)" fill="#fff" opacity=".28"/><circle cx="43" cy="59" r="3.2" fill="#3a2418"/><circle cx="58" cy="59" r="3.2" fill="#3a2418"/><circle cx="44" cy="58" r="1" fill="#fff"/><circle cx="59" cy="58" r="1" fill="#fff"/><path d="M44 67q6.5 5 13 0" stroke="#3a2418" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>';
 }
-// ---- Frag Mengo: jederzeit in der Freizeit ----
-var mengoChat = {};   // pro Freizeit, nur in dieser Sitzung
-function mengoHasNews(){ if(!S || shopAi.pid!==S.id || !shopAi.res) return false; var hid = tipsHidden(); return (shopAi.res.tips||[]).some(function(t){ return hid.indexOf(hashStr(t.t))<0; }); }
-function freizeitCtx(){
-  var L = [], g = group(), d = [];
-  L.push("Heute ist "+today()+". Freizeit „"+S.name+"“"+(S.start?" vom "+S.start+" bis "+S.end:"")+", "+S.persons+" Personen, Hunger: "+S.appetite+".");
-  FK.DIETS.forEach(function(x){ var c = (g.diets||{})[x.k]||0; if(c) d.push(c+"× "+x.l); });
-  (g.custom||[]).forEach(function(c){ if(c.count) d.push(c.count+"× ohne "+c.name); });
-  L.push("Essgewohnheiten: "+(d.join(", ")||"keine besonderen"));
-  var plan = [];
-  (S.days||[]).forEach(function(day){ SLOTS.forEach(function(sl){ var ps = S.plan.filter(function(p){ return p.day===day.id && p.slot===sl.k; }); if(ps.length) plan.push(day.name+(day.date?" ("+day.date+")":"")+" "+sl.l+": "+ps.map(function(p){ return ((RECIPES[p.rid]||{}).name||"?")+(p.who?" [kocht: "+p.who+"]":""); }).join(" + ")); }); });
-  S.plan.filter(function(p){ return !p.day; }).forEach(function(p){ plan.push("ohne Tag: "+((RECIPES[p.rid]||{}).name||"?")); });
-  L.push("Essensplan:\n"+(plan.join("\n")||"noch leer"));
-  if(S.plan.length){
-    var lg = lagerById(S.lager), items = FK.shopping(effPlan(), RECIPES, group());
-    L.push("Einkaufsliste ("+items.length+" Artikel):\n"+items.slice(0,120).map(function(it){ var ls = lagerState(lg, it), ck = S.checked.indexOf(it.key)>=0; return "- "+it.n+": "+qTxt(it.n, it.q, it.u, true)+(it.alt?" [Sonderessen: "+it.from.join(", ")+"]":"")+(ck?" [erledigt]":"")+(ls&&ls.st!=="ask"&&ls.full?" [aus dem Lager]":""); }).join("\n"));
-  }
-  var lgv = lagerById(S.lager);
-  if(lgv) L.push("Lager „"+lgv.name+"“:\n"+(G.inv[lgv.id]||[]).slice(0,150).map(function(x){ var st = mhdState(x.mhd); return "- "+x.n+(x.q!=null?" "+qText(x.q, x.u):"")+(st==="exp"?" [abgelaufen]":st==="soon"?" [läuft bald ab]":""); }).join("\n"));
-  var tasks = [];
-  (S.days||[]).forEach(function(day){ (day.md||[]).forEach(function(m){ tasks.push(day.name+": "+m); }); });
-  if(tasks.length) L.push("Notizen/Aufgaben:\n"+tasks.slice(0,40).join("\n"));
-  return L.join("\n\n").slice(0,9000);
-}
-var MENGO_Q = {
-  gruppe:["Worauf muss ich bei unseren Allergien achten?","Was koche ich, wenn alle mitessen sollen?"],
-  gerichte:["Passt unser Essensplan für alle?","Idee für ein schnelles Mittagessen?","Was kann ich am Vortag vorbereiten?"],
-  einkauf:["Was kann ich zusammenlegen?","Was nehme ich aus dem Lager mit?","Haben wir was vergessen?"],
-  zeitplan:["Was steht heute an?","Wann muss ich mit dem Kochen anfangen?"]
-};
-function mengoAskAllowed(){
-  var d = today(), o = {}; try{ o = JSON.parse(localStorage.getItem("fk-ask-day")||"{}")||{}; }catch(e){}
-  if(o.d!==d) o = {d:d, n:0}; if(o.n>=30) return false; o.n++; try{ localStorage.setItem("fk-ask-day", JSON.stringify(o)); }catch(e){} return true;
-}
-function showMengo(){
-  if(!S) return;
-  var chat = mengoChat[S.id] = mengoChat[S.id]||[], hid = tipsHidden();
-  var tips = (shopAi.pid===S.id && shopAi.res ? shopAi.res.tips||[] : []).filter(function(t){ return hid.indexOf(hashStr(t.t))<0; });
-  var h = '<div class="sh-head"><h2>Frag Mengo</h2><button class="x" data-act="close">✕</button></div><div class="mchat">';
-  h += '<div class="mmsg m">'+mengoSvg()+'<div class="bubble">Hi! Ich kenne eure Freizeit – Gruppe, Essensplan, Einkauf und Lager. Frag mich einfach. 🥭'+(tips.length?'<ul>'+tips.map(function(t){ return '<li><span>'+esc(t.t)+'</span></li>'; }).join('')+'</ul>':'')+'</div></div>';
-  chat.forEach(function(c){
-    h += '<div class="mmsg u"><div class="bubble">'+esc(c.q)+'</div></div>';
-    h += '<div class="mmsg m">'+mengoSvg()+'<div class="bubble">'+(c.a==null ? '<span class="muted">Mengo denkt nach … 🤔</span>' : esc(c.a).replace(/\n/g,"<br>"))+'</div></div>';
-  });
-  h += '</div><div class="mq">'+(MENGO_Q[tab==="zutaten"?"gerichte":tab==="reste"||tab==="utensilien"?"einkauf":tab]||MENGO_Q.gerichte).map(function(q){ return '<button class="chip" data-act="mengoQ" data-q="'+esc(q)+'">'+esc(q)+'</button>'; }).join('')+'</div>';
-  h += '<div class="addrow"><input id="mengoIn" placeholder="Deine Frage an Mengo …" maxlength="500"><button class="btn primary" data-act="mengoSend">Fragen</button></div>';
-  h += '<p class="muted small">Mengo ist eine KI und kann sich irren – bei Allergien immer die Packung prüfen. Mengo ändert nichts in der App.</p>';
-  showSheet(h);
-  var mc = document.querySelector(".mchat"); if(mc) mc.scrollTop = mc.scrollHeight;
-  var mi = $("mengoIn"); if(mi) mi.onkeydown = function(e){ if(e.key==="Enter"){ e.preventDefault(); mengoSend(mi.value); } };
-}
-function mengoSend(q){
-  q = String(q||"").trim(); if(!q || !S) return;
-  var pid = S.id, chat = mengoChat[pid] = mengoChat[pid]||[];
-  if(chat.some(function(c){ return c.a==null; })) return;   // erst die Antwort abwarten
-  if(!mengoAskAllowed()){ toast("Mengo hat heute genug geredet – morgen wieder 🥭"); return; }
-  var entry = {q:q, a:null}; chat.push(entry); showMengo();
-  var hist = chat.filter(function(c){ return c!==entry && c.a; }).slice(-4);
-  aiCall({task:"ask", q:q, ctx:freizeitCtx(), hist:hist}).then(function(r){ entry.a = (r && r.a) || "Hm, da fällt mir gerade nichts ein."; })
-    .catch(function(e){ entry.a = /bad_task|no_question/.test(String(e&&e.message)) ? "Für Fragen braucht der Mengo-Server noch ein Update." : /limit/.test(String(e&&e.message)) ? "Für heute ist das KI-Limit erreicht – morgen wieder." : "Ich erreiche gerade den Server nicht – bist du online?"; })
-    .then(function(){ if(S && S.id===pid && sheetOpen() && document.querySelector(".mchat")) showMengo(); });
-}
 function tipsHidden(){ try{ return JSON.parse(localStorage.getItem("fk-tipsoff-"+S.id)||"[]")||[]; }catch(e){ return []; } }
 function mengoCard(){
   if(!aiOn() || !S) return '';
@@ -4762,14 +4708,20 @@ function mengoCard(){
   var hid = tipsHidden(), tips = ((shopAi.res||{}).tips||[]).filter(function(t){ return hid.indexOf(hashStr(t.t))<0; });
   var body = '';
   if(tips.length) body = tips.map(function(t){ return '<li><span>'+esc(t.t)+'</span><button class="x" data-act="tipOff" data-h="'+hashStr(t.t)+'" aria-label="Tipp ausblenden">✕</button></li>'; }).join('');
-  if(!body && !shopAi.busy) return '';
+  if(!body && !shopAi.busy) return shopAi.err ? '<p class="muted small mengo-off">'+mengoSvg()+' Mengo konnte gerade nicht über die Liste schauen'+(/limit/.test(shopAi.err)?' – KI-Limit für heute erreicht':'')+'.</p>' : '';
   return '<div class="card mengo">'+mengoSvg()+'<div class="bubble"><b>Mengo meint:</b>'+(body ? '<ul>'+body+'</ul>' : '')+(shopAi.busy ? '<p class="muted small mthink">Ich schau mir eure Liste mal an … 👀</p>' : '')+'<p class="muted small mfoot">Nur Tipps – Mengo ist eine KI und kann sich irren. <button class="link" data-act="mengoMute">Mengo stumm</button></p></div></div>';
 }
 // Namen vergleichen: alle wichtigen Wörter statt nur dem ersten („Rote Linsen“ ≠ „Rote Paprika“, „Tomaten passiert“ = „Passierte Tomaten“)
 var NAME_STOP = ["in","im","mit","und","oder","von","der","die","das","bio","frisch","frische","frischer","haltbar","haltbare","packung","packungen","dose","dosen","glas","stück","stk","ca","zb","groß","große","klein","kleine","für","zum"];
 var NAME_QUAL = ["vegan","vegetarisch","laktosefrei","glutenfrei","eifrei","sojafrei","nussfrei","halal","zuckerfrei","alkoholfrei"];
 var NAME_FORM = ["passiert","stückig","getrocknet","geschält","gehackt","gerieben","tiefgekühlt","gemahlen","geräuchert","gekocht"];
+var NT_CACHE = {}, NM_CACHE = {}, NT_N = 0;
 function nameToks(n){
+  var ck = String(n||""); if(NT_CACHE[ck]) return NT_CACHE[ck];
+  if(++NT_N>4000){ NT_CACHE = {}; NM_CACHE = {}; NT_N = 0; }
+  return (NT_CACHE[ck] = nameToks0(n));
+}
+function nameToks0(n){
   var out = [];
   String(n||"").toLowerCase().replace(/^\s*h-/,"").replace(/\(.*?\)/g," ").replace(/[^a-zäöüß ]/g," ").split(/\s+/).forEach(function(x){
     if(x==="tk") x = "tiefgekühlt";
@@ -4798,6 +4750,10 @@ function plantCands(lg, it){
   return (G.inv[lg.id]||[]).filter(function(x){ var n = String(x.n||"").toLowerCase(); return (!S.area || x.b===S.area) && mhdState(x.mhd)!=="exp" && /hafer|soja|kokos|mandel|reis|erbsen|pflanz|vegan/.test(n) && fam.some(function(w){ return n.indexOf(w)>=0; }); });
 }
 function nameMatch(invName, needName){
+  var mk = invName+"\u0001"+needName; if(mk in NM_CACHE) return NM_CACHE[mk];
+  return (NM_CACHE[mk] = nameMatch0(invName, needName));
+}
+function nameMatch0(invName, needName){
   var a = nameToks(invName), b = nameToks(needName); if(!a.length || !b.length) return false;
   var isQ = function(t){ return NAME_QUAL.some(function(q){ return t.indexOf(q)===0; }); }, isF = function(t){ return NAME_FORM.some(function(q){ return t.indexOf(q)===0; }); };
   var qa = a.filter(isQ).map(function(t){ return NAME_QUAL.filter(function(q){ return t.indexOf(q)===0; })[0]; }), qb = b.filter(isQ).map(function(t){ return NAME_QUAL.filter(function(q){ return t.indexOf(q)===0; })[0]; });
@@ -5153,9 +5109,6 @@ document.addEventListener("click", function(e){
       if(S.fromLager && S.fromLager[luk]) delete S.fromLager[luk];
       else if(t.getAttribute("data-auto")==="1"){ S.lagerNo = S.lagerNo||{}; S.lagerNo[luk] = (S.lagerNo[luk]||[]).concat(t.getAttribute("data-ids").split(",").filter(Boolean)).slice(-8); }
       save(); renderKeepScroll(); break;
-    case "mengoAsk": showMengo(); break;
-    case "mengoQ": mengoSend(t.getAttribute("data-q")); break;
-    case "mengoSend": mengoSend(($("mengoIn")||{}).value); break;
     case "tipOff": var th = t.getAttribute("data-h"), thl = tipsHidden(); if(thl.indexOf(th)<0) thl.push(th); try{ localStorage.setItem("fk-tipsoff-"+S.id, JSON.stringify(thl.slice(-60))); }catch(err){} renderKeepScroll(); break;
     case "mengoMute": try{ localStorage.setItem("fk-mengo-off","1"); }catch(err){} toast("Mengo ist still – du kannst ihn im Einkauf wieder einschalten"); renderKeepScroll(); break;
     case "mengoOn": try{ localStorage.removeItem("fk-mengo-off"); }catch(err){} shopAi.h = ""; renderKeepScroll(); break;
