@@ -872,7 +872,12 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
 .prbot select.pru{width:auto;flex:none}
 .prbot .prmw{flex:1;min-width:140px;display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}
 .prbot input.prm{width:auto;min-width:0;flex:1}
-.prtop input.prn{width:auto;flex:1}</style>
+.prtop input.prn{width:auto;flex:1}
+.zform.gform,.zform.iform{display:flex;flex-direction:column;gap:10px}
+.zform.gform .fl,.zform.iform .fl{margin:0;display:flex;flex-direction:column;gap:4px}
+.zform.gform .fl input,.zform.gform .fl select,.zform.iform .fl input,.zform.iform .fl select{width:100%;font-size:16px;padding:10px;min-height:46px}
+.zform.gform .two,.zform.iform .two{gap:10px;align-items:end}
+.zform.gform > .btn,.zform.iform > .btn{width:100%;min-height:48px}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -1698,7 +1703,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "3.6";
+var APP_VERSION = "3.6.1";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -2969,7 +2974,7 @@ function gearRow(x, l){
 function gearForm(x, l){ var P = x && x.id ? "e" : "";
   x = x || {n:"", cnt:1, note:"", b:curArea||""};
   return '<div class="zform gform"><label class="fl small">Was?<input id="'+P+'gN" maxlength="60" list="gList" placeholder="z. B. Gaskocher" value="'+esc(x.n)+'"></label><datalist id="gList">'+GEAR_PRESETS.map(function(n){ return '<option value="'+esc(n)+'">'; }).join('')+'</datalist>'+
-    '<div class="two"><label class="fl small">Wie viel? <span class="muted">(leer = 1×)</span><input id="'+P+'gC" type="text" maxlength="30" autocomplete="off" placeholder="z. B. 2, 1 Kiste" value="'+esc(x.id && (x.cnt!==1 || (x.u && x.u!=="Stk")) ? qtyIn(x.cnt, x.u) : "")+'"></label><label class="fl small">Größe / Notiz<input id="'+P+'gT" maxlength="60" placeholder="z. B. 20 l, Schlauch dabei" value="'+esc(x.note)+'"></label></div>'+
+    '<div class="two"><label class="fl small"><span>Wie viel? <span class="muted">(leer = 1×)</span></span><input id="'+P+'gC" type="text" maxlength="30" autocomplete="off" placeholder="z. B. 2, 1 Kiste" value="'+esc(x.id && (x.cnt!==1 || (x.u && x.u!=="Stk")) ? qtyIn(x.cnt, x.u) : "")+'"></label><label class="fl small">Größe / Notiz<input id="'+P+'gT" maxlength="60" placeholder="z. B. 20 l, Schlauch dabei" value="'+esc(x.note)+'"></label></div>'+
     (l.areas && l.areas.length ? '<label class="fl small">Wo liegt es?<select id="'+P+'gB">'+areaOptions(l, x.b||"", "– ohne Bereich –")+'</select></label>' : '')+
     '<button class="btn primary" data-act="'+(x.id?'gearSave" data-id="'+esc(x.id):'gearAdd')+'">'+(x.id?'Speichern':'Eintragen')+'</button></div>';
 }
@@ -4429,7 +4434,7 @@ function itemForm(x, l){
   x = x || {n:"", q:"", u:"g", mhd:"", open:false, b:curArea};
   var names = {}; Object.keys(RECIPES).forEach(function(k){ RECIPES[k].ing.forEach(function(i){ names[i.n.replace(/\s*\(.*?\)/g,"")] = 1; }); });
   return '<div class="zform iform"><label class="fl small">Was?<input id="ivN" list="ivList" maxlength="80" placeholder="z. B. Nudeln, H-Milch" value="'+esc(x.n)+'"></label><datalist id="ivList">'+Object.keys(names).sort().map(function(n){ return '<option value="'+esc(n)+'">'; }).join('')+'</datalist>'+
-    '<label class="fl small">Wie viel? <span class="muted">(leer = 1×)</span><input id="ivQ" type="text" maxlength="30" autocomplete="off" placeholder="z. B. 1 Kiste, 2 kg, 6 Dosen" value="'+esc(x.id ? qtyIn(x.q, x.u) : "")+'"></label>'+
+    '<label class="fl small"><span>Wie viel? <span class="muted">(leer = 1×)</span></span><input id="ivQ" type="text" maxlength="30" autocomplete="off" placeholder="z. B. 1 Kiste, 2 kg, 6 Dosen" value="'+esc(x.id ? qtyIn(x.q, x.u) : "")+'"></label>'+
     '<label class="fl small">📅 MHD – mindestens haltbar bis<input id="ivM" type="date" value="'+esc(x.mhd.length===7?x.mhd+"-01":x.mhd)+'"></label>'+
     (l && l.areas && l.areas.length ? '<label class="fl small">Bereich<select id="ivB">'+areaOptions(l, x.b||"", "– ohne Bereich –")+'</select></label>' : '')+
     '<label class="ckl"><input type="checkbox" id="ivO"'+(x.open?' checked':'')+'> angebrochen</label>'+
