@@ -845,7 +845,19 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
 .twho{flex:none;border:1px dashed var(--line);background:none;border-radius:999px;padding:6px 10px;font-size:13px;color:var(--muted);min-height:36px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .twho.on{border-style:solid;background:var(--acc2);color:var(--acc);font-weight:600}
 .trow .x{flex:none}
-.toff{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--line)}</style>
+.toff{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.lmode{margin:4px 0 12px}
+.grow{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:4px 0}
+.gmain{flex:1;display:flex;flex-direction:column;gap:2px;background:none;border:0;text-align:left;padding:10px 0;color:var(--ink);font:inherit;min-height:48px}
+.gmain small,.gtx small{color:var(--muted);font-size:13px}
+.gcnt{color:var(--acc);font-weight:700}
+.gmain .gfree{color:var(--ok)}
+.glent{color:var(--warn)!important;font-weight:600}
+.gtx{flex:1;display:flex;flex-direction:column;gap:1px;padding:8px 0}
+.gearadd{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
+.gsug{margin:4px 0 8px}
+.ghint{color:var(--acc)!important;font-weight:600}
+.trow.gtaken{background:var(--acc2);margin:0 -10px;padding:4px 10px;border-radius:10px}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -1671,7 +1683,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "3.3";
+var APP_VERSION = "3.4";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -1708,7 +1720,7 @@ function sanitizeProject(d, ids){
   o.lager = /^[a-z0-9]{3,30}$/i.test(d.lager||"") ? d.lager : "";
   o.area = /^[a-z0-9]{3,30}$/i.test(d.area||"") ? d.area : "";
   o.utensilien = str(d.utensilien,400);
-  if(Array.isArray(d.tools)) o.tools = d.tools.slice(0,120).filter(function(t){ return t && str(t.n,60); }).map(function(t){ var q = {n:str(t.n,60)}; if(t.who) q.who = str(t.who,30); if(t.done) q.done = true; if(t.own) q.own = true; if(t.off) q.off = true; return q; });
+  if(Array.isArray(d.tools)) o.tools = d.tools.slice(0,120).filter(function(t){ return t && str(t.n,60); }).map(function(t){ var q = {n:str(t.n,60)}; if(t.who) q.who = str(t.who,30); if(t.done) q.done = true; if(t.own) q.own = true; if(t.off) q.off = true; if(/^[a-z0-9]{3,30}$/i.test(t.gid||"")) q.gid = t.gid; return q; });
   o.share = (d.share && /^[A-Za-z0-9]{6,16}$/.test(d.share.code||"")) ? {code:d.share.code, rev:Math.round(num0(d.share.rev,1e9))} : null;
   o.created = Math.round(num0(d.created, 1e13));
   o.closed = !!d.closed;
@@ -1723,6 +1735,12 @@ function sanitizeProject(d, ids){
   o.mv = d.mv===2 ? 2 : 0;
   if(Array.isArray(d.pairNo)) o.pairNo = d.pairNo.slice(0,60).map(function(x){ return str(x,80); }).filter(Boolean);
   if(Array.isArray(d.inUse)) o.inUse = d.inUse.slice(0,300).map(function(x){ return str(x,30); }).filter(Boolean);
+  return o;
+}
+function sanitizeGear(x){
+  if(!x || !str(x.n,60)) return null;
+  var o = {id:/^[a-z0-9]{3,30}$/i.test(x.id||"")?x.id:dayId(), n:str(x.n,60), cnt:Math.max(1, Math.round(num0(x.cnt,99))||1), note:str(x.note,60), b:/^[a-z0-9]{3,30}$/i.test(x.b||"")?x.b:""};
+  if(x.lent && typeof x.lent==="object" && str(x.lent.pn,60)) o.lent = {pid:/^[a-z0-9]{3,30}$/i.test(x.lent.pid||"")?x.lent.pid:"", pn:str(x.lent.pn,60), date:Math.round(num0(x.lent.date,1e13))};
   return o;
 }
 function sanitizeItem(x){
@@ -1756,6 +1774,7 @@ function sanitize(d){
   if(Array.isArray(d.avoid)) o.avoid = d.avoid.slice(0,30).filter(function(a){ return a && str(a.name,80); }).map(function(a){ return {name:str(a.name,80), brands:(Array.isArray(a.brands)?a.brands:[]).slice(0,30).map(function(b){ return str(b,40); }).filter(Boolean), why:str(a.why,600), src:safeUrl(a.src), cats:(Array.isArray(a.cats)?a.cats:[]).slice(0,40).map(function(c){ return str(c,30).toLowerCase(); }).filter(Boolean)}; });
   if(d.hyg && typeof d.hyg==="object") Object.keys(d.hyg).slice(0,200).forEach(function(k){ if(/^[a-z]+:\d+$/.test(k) && d.hyg[k]) o.hyg[k] = true; });
   if(Array.isArray(d.lager)) o.lager = d.lager.slice(0,30).filter(function(l){ return l && /^[a-z0-9]{3,30}$/i.test(l.id||"") && str(l.name,40); }).map(function(l){ return {id:l.id, name:str(l.name,40), where:str(l.where,80), upd:Math.round(num0(l.upd,1e13)), areas:(Array.isArray(l.areas)?l.areas:[]).slice(0,30).filter(function(a){ return a && /^[a-z0-9]{3,30}$/i.test(a.id||"") && str(a.name,40); }).map(function(a){ return {id:a.id, name:str(a.name,40)}; })}; });
+  if(d.gear && typeof d.gear==="object") o.lager.forEach(function(l){ if(Array.isArray(d.gear[l.id])) o.gear[l.id] = d.gear[l.id].slice(0,300).map(sanitizeGear).filter(Boolean); });
   if(d.inv && typeof d.inv==="object") o.lager.forEach(function(l){ if(Array.isArray(d.inv[l.id])) o.inv[l.id] = d.inv[l.id].slice(0,400).map(sanitizeItem).filter(Boolean); });
   if(Array.isArray(d.projects)) o.projects = d.projects.slice(0,100).map(function(x){ return sanitizeProject(x, ids); });
   else if(d.plan || d.days){ // alte Version 1: alles war eine Freizeit
@@ -1768,7 +1787,7 @@ function sanitize(d){
 }
 function uid(){ return "r"+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
 var PDEF = {id:"", name:"", start:"", end:"", lager:"", area:"", utensilien:"", tools:[], share:null, created:0, closed:false, persons:20, appetite:"normal", diets:{}, custom:[], plan:[], checked:[], extra:[], days:[], inUse:[], pairNo:[], mv:2};
-var RDEF = {v:2, cur:"", projects:[], own:[], avoid:[], hyg:{}, seenIntro:false, hints:{}, lager:[], inv:{}, aiProxy:"", adminServer:""};
+var RDEF = {v:2, cur:"", projects:[], own:[], avoid:[], hyg:{}, seenIntro:false, hints:{}, lager:[], inv:{}, gear:{}, aiProxy:"", adminServer:""};
 var G = JSON.parse(JSON.stringify(RDEF));  // alles (Freizeiten, Lager, eigene Rezepte)
 var S = null;                              // die gerade geöffnete Freizeit
 var tab = "home";
@@ -2513,9 +2532,9 @@ function dishMenu(i){
   showSheet(h);
 }
 function undoable(msg, fn){
-  var snap = JSON.stringify({plan:S.plan, days:S.days}), sid = S.id;
+  var snap = JSON.stringify({plan:S.plan, days:S.days, tools:S.tools||[], gear:S.lager?gearOf(S.lager):null}), sid = S.id, glid = S.lager;
   fn(); save(); pushSync();
-  setTimeout(function(){ undoToast(msg, function(){ if(!S || S.id!==sid) return; var o = JSON.parse(snap); S.plan = o.plan; S.days = o.days; save(); if(!sheetOpen()) renderKeepScroll(); toast("Wiederhergestellt"); pushSync(); }); }, 60);
+  setTimeout(function(){ undoToast(msg, function(){ if(!S || S.id!==sid) return; var o = JSON.parse(snap); S.plan = o.plan; S.days = o.days; S.tools = o.tools; if(o.gear && glid) G.gear[glid] = o.gear; save(); if(!sheetOpen()) renderKeepScroll(); toast("Wiederhergestellt"); pushSync(); }); }, 60);
 }
 function undoToast(msg, onUndo){
   var el = $("toast"); if(!el) return;
@@ -2913,6 +2932,54 @@ function zutatenData(){
   block("Ohne Termin", loose);
   return out;
 }
+var GEAR_PRESETS = ["Gaskocher / Hockerkocher","Gasflasche","Großer Topf 20 l","Großer Topf 50 l","Große Pfanne","Thermobox / Warmhaltebox","Kühlbox","Kaffeemaschine (groß)","Wasserkanister","Spätzlehobel","Grill","Bierzeltgarnitur","Pavillon","Großes Schneidbrett"];
+function gearOf(lid){ G.gear = G.gear||{}; return G.gear[lid] = G.gear[lid]||[]; }
+function gearReturn(pid){ var n = 0; Object.keys(G.gear||{}).forEach(function(k){ (G.gear[k]||[]).forEach(function(g){ if(g.lent && g.lent.pid===pid){ delete g.lent; n++; } }); }); return n; }
+function viewGear(l){
+  var list = gearOf(l.id).slice().sort(function(a,b){ return a.n.localeCompare(b.n,"de"); });
+  var h = '<div class="card list"><div class="lhead"><div><h3>🧰 Geräte & Utensilien</h3><small class="muted">Was '+esc(l.name)+' zum Ausleihen hat – z. B. Gaskocher, große Töpfe, Thermoboxen.</small></div><button class="x" data-act="editLager" title="Lager bearbeiten">✏️</button></div>';
+  if(!list.length) h += '<p class="muted pad">Noch nichts eingetragen. Tippe unten auf einen Vorschlag oder trag selbst etwas ein.</p>';
+  var groups = [{id:"", name:""}].concat(l.areas||[]);
+  groups.forEach(function(g){ var gi = list.filter(function(x){ return (x.b||"")===g.id; }); if(!gi.length) return; if(g.id || (l.areas||[]).length) h += '<div class="zblock">'+esc(g.name||"Ohne Bereich")+'</div>'; h += gi.map(function(x){ return gearRow(x, l); }).join(''); });
+  var have = list.map(function(x){ return x.n.toLowerCase(); });
+  var sug = GEAR_PRESETS.filter(function(n){ return have.indexOf(n.toLowerCase())<0; });
+  h += '<div class="gearadd"><p class="lab">＋ Antippen zum Eintragen</p>'+(sug.length?'<div class="chips gsug">'+sug.slice(0,10).map(function(n){ return '<button class="chip" data-act="gearQuick" data-n="'+esc(n)+'">'+esc(n)+'</button>'; }).join('')+'</div>':'')+'<details class="how"'+(list.length?'':' open')+'><summary>Etwas anderes eintragen</summary>'+gearForm(null, l)+'</details></div></div>';
+  h += '<p class="muted small center">Bei einer Freizeit mit diesem Lager siehst du unter <b>Einkauf → Küchenutensilien</b>, was ihr ausleihen könnt.</p>';
+  return h;
+}
+function gearRow(x, l){
+  return '<div class="grow"><button class="gmain" data-act="gearEdit" data-id="'+esc(x.id)+'"><b>'+esc(x.n)+(x.cnt>1?' <span class="gcnt">'+x.cnt+'×</span>':'')+'</b>'+(x.note?'<small>'+esc(x.note)+'</small>':'')+(x.lent?'<small class="glent">📤 ausgeliehen: '+esc(x.lent.pn)+(x.lent.date?' (seit '+new Date(x.lent.date).toLocaleDateString("de-DE")+')':'')+'</small>':'<small class="gfree">✓ da</small>')+'</button>'+(x.lent?'<button class="btn sm" data-act="gearBack" data-id="'+esc(x.id)+'">Zurück</button>':'')+'</div>';
+}
+function gearForm(x, l){ var P = x && x.id ? "e" : "";
+  x = x || {n:"", cnt:1, note:"", b:curArea||""};
+  return '<div class="zform gform"><label class="fl small">Was?<input id="'+P+'gN" maxlength="60" list="gList" placeholder="z. B. Gaskocher" value="'+esc(x.n)+'"></label><datalist id="gList">'+GEAR_PRESETS.map(function(n){ return '<option value="'+esc(n)+'">'; }).join('')+'</datalist>'+
+    '<div class="two"><label class="fl small">Anzahl<input id="'+P+'gC" type="number" inputmode="numeric" min="1" max="99" value="'+x.cnt+'"></label><label class="fl small">Größe / Notiz<input id="'+P+'gT" maxlength="60" placeholder="z. B. 20 l, Schlauch dabei" value="'+esc(x.note)+'"></label></div>'+
+    (l.areas && l.areas.length ? '<label class="fl small">Wo liegt es?<select id="'+P+'gB">'+areaOptions(l, x.b||"", "– ohne Bereich –")+'</select></label>' : '')+
+    '<button class="btn primary" data-act="'+(x.id?'gearSave" data-id="'+esc(x.id):'gearAdd')+'">'+(x.id?'Speichern':'Eintragen')+'</button></div>';
+}
+function readGear(P){ P = P||""; var n = (($(P+"gN")||{}).value||"").trim().slice(0,60); if(!n){ toast("Bitte eintragen, was es ist"); var f = $(P+"gN"); if(f) f.focus(); return null; } return {n:n, cnt:Math.max(1, Math.min(99, parseInt(($(P+"gC")||{}).value,10)||1)), note:(($(P+"gT")||{}).value||"").trim().slice(0,60), b:$(P+"gB")?$(P+"gB").value:""}; }
+var GEAR_KEYS = [[/topf/i,/topf|kessel/i],[/pfanne/i,/pfanne/i],[/grill/i,/grill/i],[/kaffee|wasserkocher/i,/kaffee|wasserkocher|thermoskanne/i],[/warmhalte|thermobox/i,/thermobox|warmhalte|isobox|thermo-?port/i],[/spätzle/i,/spätzle/i],[/auflauf|blech/i,/auflauf|blech|gastro/i],[/schneidbrett/i,/schneidbrett/i],[/kühl/i,/kühl/i],[/kocher|herd/i,/kocher|herd/i]];
+function gearFor(toolName){
+  if(!S || !S.lager) return [];
+  var g = gearOf(S.lager), out = [];
+  GEAR_KEYS.forEach(function(k){ if(k[0].test(toolName)) g.forEach(function(x){ if(k[1].test(x.n) && out.indexOf(x)<0) out.push(x); }); });
+  return out;
+}
+function gearTaken(x){ return x.lent && x.lent.pid===S.id; }
+function gearSection(){
+  var l = S && S.lager ? lagerById(S.lager) : null;
+  if(!l) return '<section class="card"><h3>📦 Aus dem Lager ausleihen</h3><p class="muted small">Habt ihr ein Lager im Jugendwerk oder in der Gemeinde (Gaskocher, große Töpfe …)? Wähle es für diese Freizeit aus, dann siehst du hier, was ihr mitnehmen könnt.</p><button class="btn" data-act="editProj">Lager auswählen</button></section>';
+  var g = gearOf(l.id).slice().sort(function(a,b){ return a.n.localeCompare(b.n,"de"); });
+  var h = '<section class="card toolcard"><h3>📦 Aus dem Lager „'+esc(l.name)+'“</h3>';
+  if(!g.length) return h+'<p class="muted small">Im Lager sind noch keine Geräte eingetragen.</p><button class="btn" data-act="gearGo">Geräte im Lager eintragen</button></section>';
+  h += '<p class="muted small">Tippe auf „Mitnehmen“ – dann steht es auf eurer Liste und im Lager als ausgeliehen.</p>';
+  g.forEach(function(x){
+    var mine = gearTaken(x), other = x.lent && !mine;
+    h += '<div class="trow'+(mine?' gtaken':'')+'"><span class="ttx gtx"><b>'+esc(x.n)+(x.cnt>1?' ('+x.cnt+'×)':'')+'</b>'+(x.note?'<small>'+esc(x.note)+'</small>':'')+(other?'<small class="glent">📤 ausgeliehen: '+esc(x.lent.pn)+'</small>':'')+(x.b?'<small>'+esc(areaName(l,x.b))+'</small>':'')+'</span>'+
+      (mine?'<button class="btn sm on" data-act="gearTake" data-id="'+esc(x.id)+'" aria-pressed="true">✓ Nehmen wir mit</button>':other?'<button class="btn sm" data-act="gearTake" data-id="'+esc(x.id)+'">Trotzdem</button>':'<button class="btn sm" data-act="gearTake" data-id="'+esc(x.id)+'">Mitnehmen</button>')+'</div>';
+  });
+  return h+'<button class="link small" data-act="gearGo">Lager bearbeiten</button></section>';
+}
 var TOOL_BASE = [["Scharfe Messer + Brotmesser"],["Schneidbretter","farbig: rot = Fleisch, grün = Gemüse"],["Kochlöffel, Schöpfkellen, Pfannenwender"],["Nudelsieb / großes Sieb"],["Große Schüsseln"],["Messbecher + Küchenwaage"],["Sparschäler, Reibe, Dosenöffner"],["Thermometer","Kühlschrank und Kerntemperatur prüfen"],["Frischhaltefolie, Alufolie, Gefrierbeutel"],["Geschirrtücher, Spülmittel, Schwämme"],["Erste-Hilfe-Kasten Küche","Pflaster blau, Brandgel"]];
 var TOOL_DISH = {
   pfanne:["Große Pfannen (2–3 Stück)","für Pfannkuchen & Co. – mehrere gleichzeitig spart Zeit"],
@@ -2972,14 +3039,16 @@ function viewUtensilien(){
   h += '<section class="card shopbar"><div class="shophead"><div><b class="bignum">'+d+'<small> von '+l.length+'</small></b><span class="muted small">eingepackt oder vor Ort geprüft</span></div><button class="btn sm" data-act="toolShare">📤 Teilen</button></div><div class="prog" role="progressbar" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100"><span style="width:'+pct+'%"></span></div><p class="muted small">Tippe auf eine Zeile zum Abhaken. Bei 👤 trägst du ein, wer es mitbringt.</p></section>';
   var sec = function(title, sub, items){ if(!items.length) return ''; var o = '<section class="card toolcard"><h3>'+title+'</h3>'+(sub?'<p class="muted small">'+sub+'</p>':''); items.forEach(function(x){ o += toolRow(x, all.indexOf(x)); }); return o+'</section>'; };
   h += sec("🍳 Für eure Gerichte", S.plan.length ? "Aus dem Essensplan berechnet – Topfgrößen passen zur Personenzahl." : "Plane Gerichte ein, dann schlägt Mengo passende Töpfe und Geräte vor.", l.filter(function(x){ return x.sec==="dish"; }));
+  h += gearSection();
   h += sec("➕ Eigene", "", l.filter(function(x){ return x.sec==="own"; }));
   h += '<section class="card"><div class="norow"><input id="toolN" maxlength="60" placeholder="z. B. Pizzaofen (Steve), Mixer, Bierbänke"><button class="btn sm" data-act="toolAdd">Hinzufügen</button></div></section>';
   h += sec("🏠 Grundausstattung", "Ist oft im Haus – kurz prüfen, ob es da ist und reicht.", l.filter(function(x){ return x.sec==="base"; }));
   if(off.length) h += '<details class="how"><summary>Ausgeblendet ('+off.length+')</summary>'+off.map(function(x){ return '<div class="toff"><span>'+esc(x.n)+'</span><button class="link" data-act="toolOn" data-n="'+esc(x.n)+'">wieder zeigen</button></div>'; }).join('')+'</details>';
   return h;
 }
+function gearHint(n){ var g = gearFor(n); if(!g.length) return ''; var mine = g.filter(gearTaken); return '<small class="ghint">📦 '+(mine.length ? 'aus dem Lager: '+esc(mine.map(function(x){ return x.n; }).join(", ")) : 'im Lager: '+esc(g.map(function(x){ return x.n+(x.lent?' (ausgeliehen)':''); }).join(", ")))+'</small>'; }
 function toolRow(x){
-  return '<div class="trow'+(x.done?' done':'')+'"><button class="tmain" data-act="toolDone" data-n="'+esc(x.n)+'" role="checkbox" aria-checked="'+(x.done?'true':'false')+'"><span class="tck">'+(x.done?'✓':'')+'</span><span class="ttx"><b>'+esc(x.n)+'</b>'+(x.d?'<small>'+esc(x.d)+'</small>':'')+(x.why.length?'<small class="twhy">für '+esc(x.why.join(", "))+'</small>':'')+'</span></button><button class="twho'+(x.who?' on':'')+'" data-act="toolWho" data-n="'+esc(x.n)+'" aria-label="Wer bringt '+esc(x.n)+' mit?">👤'+(x.who?' '+esc(x.who):'')+'</button><button class="x" data-act="toolOff" data-n="'+esc(x.n)+'" aria-label="'+esc(x.n)+(x.sec==="own"?' löschen':' ausblenden')+'">✕</button></div>';
+  return '<div class="trow'+(x.done?' done':'')+'"><button class="tmain" data-act="toolDone" data-n="'+esc(x.n)+'" role="checkbox" aria-checked="'+(x.done?'true':'false')+'"><span class="tck">'+(x.done?'✓':'')+'</span><span class="ttx"><b>'+esc(x.n)+'</b>'+(x.d?'<small>'+esc(x.d)+'</small>':'')+(x.why.length?'<small class="twhy">für '+esc(x.why.join(", "))+'</small>':'')+(x.sec!=="own"?gearHint(x.n):'')+'</span></button><button class="twho'+(x.who?' on':'')+'" data-act="toolWho" data-n="'+esc(x.n)+'" aria-label="Wer bringt '+esc(x.n)+' mit?">👤'+(x.who?' '+esc(x.who):'')+'</button><button class="x" data-act="toolOff" data-n="'+esc(x.n)+'" aria-label="'+esc(x.n)+(x.sec==="own"?' löschen':' ausblenden')+'">✕</button></div>';
 }
 function toolsText(){
   var l = toolList().filter(function(x){ return !x.off; });
@@ -3907,7 +3976,7 @@ function viewHome(){
   h += '<button class="joinlink" data-act="joinPrompt">Einladung bekommen? <u>Hier beitreten</u></button>';
   if(past.length) h += '<details class="past"><summary>Vergangene Freizeiten ('+past.length+')</summary><div class="projs">'+past.map(projCard).join('')+'</div></details>';
   h += '<h3 class="h-s">Werkzeuge</h3><div class="tools">';
-  h += tool("book","openBook","Kochbuch","Rezepte vom Team")+tool("lager","","Lager","Was ihr schon habt",G.lager.length?G.lager.length:"")+tool("scan","","Scanner","Allergene prüfen")+tool("wissen","","Wissen","Hygiene & Tipps");
+  h += tool("book","openBook","Kochbuch","Rezepte vom Team")+tool("lager","","Lager","Vorräte & Geräte",G.lager.length?G.lager.length:"")+tool("scan","","Scanner","Allergene prüfen")+tool("wissen","","Wissen","Hygiene & Tipps");
   if(adminKey()) h += tool("admin","","Admin",adm.tickets?(adminNewCount()?adminNewCount()+" neue Tickets":"Keine neuen Tickets"):"Tickets & Server", adminNewCount()||"");
   h += '</div>';
   return h;
@@ -4291,7 +4360,7 @@ function lagerHas(lid, name, unit, area){
 function numIn(v){ var n = parseFloat(String(v).replace(/\s/g,"").replace(",",".")); return isFinite(n) && n>0 ? Math.min(n, 1e6) : 0; }
 function qText(q, u){ if(q==null) return ""; var b = baseQ(q, u); return FK.fmt(b.q, b.u); }
 function invText(x){ return (x.q!=null ? qText(x.q, x.u) : "")+(x.open?" · angebrochen":"")+(x.mhd?" · MHD "+fDate(x.mhd)+x.mhd.slice(0,4):""); }
-var curLager = "", keepInvOpen = false;
+var curLager = "", keepInvOpen = false, lagerMode = "food";
 function areaName(l, aid){ var a = l && (l.areas||[]).filter(function(x){ return x.id===aid; })[0]; return a ? a.name : ""; }
 function lagerLabel(p){ var l = lagerById(p.lager); if(!l) return ""; var a = areaName(l, p.area); return l.name+(a?" › "+a:""); }
 function areaOptions(l, sel, allLabel){ return '<option value="">'+esc(allLabel)+'</option>'+((l&&l.areas)||[]).map(function(a){ return '<option value="'+esc(a.id)+'"'+(a.id===sel?' selected':'')+'>'+esc(a.name)+'</option>'; }).join(''); }
@@ -4309,6 +4378,9 @@ function viewLager(){
   if(!l) return h + '<p class="muted center">Noch kein Lager angelegt.</p>';
   l.areas = l.areas || [];
   if(curArea && !areaName(l, curArea)) curArea = "";
+  var gearN = ((G.gear||{})[l.id]||[]).length;
+  h += '<div class="seg lmode" role="tablist"><button role="tab" class="'+(lagerMode!=="gear"?'on':'')+'" aria-selected="'+(lagerMode!=="gear")+'"'+(lagerMode==="gear"?' data-act="lagerMode" data-m="food"':'')+'>🍲 Vorräte ('+(G.inv[l.id]||[]).length+')</button><button role="tab" class="'+(lagerMode==="gear"?'on':'')+'" aria-selected="'+(lagerMode==="gear")+'"'+(lagerMode!=="gear"?' data-act="lagerMode" data-m="gear"':'')+'>🧰 Geräte & Utensilien ('+gearN+')</button></div>';
+  if(lagerMode==="gear") return h + viewGear(l);
   var all = (G.inv[l.id]||[]).slice().sort(function(a,b){ return a.n.localeCompare(b.n,"de"); });
   h += '<div class="card list"><div class="lhead"><div><h3>'+esc(l.name)+'</h3><small class="muted">'+(l.where?esc(l.where)+' · ':'')+(l.upd?'Stand vom '+new Date(l.upd).toLocaleDateString("de-DE"):'noch leer')+'</small></div><button class="x" data-act="editLager" title="Lager bearbeiten">✏️</button></div>';
   h += '<div class="achips"><button class="chip'+(!curArea?' on':'')+'" data-act="pickArea" data-id="">Alles ('+all.length+')</button>'+l.areas.map(function(a){ var n = all.filter(function(x){ return x.b===a.id; }).length; return '<button class="chip'+(curArea===a.id?' on':'')+'" data-act="pickArea" data-id="'+esc(a.id)+'">'+esc(a.name)+' ('+n+')</button>'; }).join('')+'<button class="chip add" data-act="addArea">＋ Bereich</button></div>';
@@ -4351,7 +4423,7 @@ function addToLager(lid, it){
 }
 function exportLager(){
   var l = lagerById(curLager); if(!l) return;
-  var data = JSON.stringify({type:"freizeitkueche-lager", v:1, name:l.name, where:l.where||"", areas:l.areas||[], date:Date.now(), items:G.inv[l.id]||[]}, null, 1);
+  var data = JSON.stringify({type:"freizeitkueche-lager", v:1, name:l.name, where:l.where||"", areas:l.areas||[], date:Date.now(), items:G.inv[l.id]||[], gear:(G.gear||{})[l.id]||[]}, null, 1);
   var fname = "Lager-"+l.name.replace(/[^A-Za-z0-9ÄÖÜäöüß-]+/g,"_")+".json";
   try{
     var file = new File([data], fname, {type:"application/json"});
@@ -4373,7 +4445,7 @@ function importLager(file){
       var apply = function(){
         var l = ex; if(!l){ l = {id:dayId(), name:name, where:str(d.where,80), upd:0, areas:[]}; G.lager.push(l); }
         l.areas = (Array.isArray(d.areas)?d.areas:[]).slice(0,30).filter(function(a){ return a && /^[a-z0-9]{3,30}$/i.test(a.id||"") && str(a.name,40); }).map(function(a){ return {id:a.id, name:str(a.name,40)}; });
-        G.inv[l.id] = items; l.upd = Math.round(num0(d.date,1e13)) || Date.now(); curLager = l.id; save(); closeSheet(); render(); toast("Lager „"+l.name+"“ geladen ("+items.length+" Sachen)");
+        G.gear = G.gear||{}; if(Array.isArray(d.gear)) G.gear[l.id] = d.gear.slice(0,300).map(sanitizeGear).filter(Boolean); G.inv[l.id] = items; l.upd = Math.round(num0(d.date,1e13)) || Date.now(); curLager = l.id; save(); closeSheet(); render(); toast("Lager „"+l.name+"“ geladen ("+items.length+" Sachen)");
       };
       if(ex) ask("Lager „"+ex.name+"“ gibt es schon. Mit dem Stand aus der Datei ("+items.length+" Sachen, "+new Date(num0(d.date,1e13)).toLocaleDateString("de-DE")+") ersetzen?", "Ersetzen", apply);
       else apply();
@@ -4454,7 +4526,7 @@ function resteSave(){
         else { it.q = x.q; it.u = x.u; it.open = x.open; it.mhd = x.mhd; it.date = Date.now(); }
       } else { if(x.cold && x.open) coldOpen++; addToLager(l.id, {n:x.n, q:x.q, u:x.u, open:x.open, mhd:x.mhd, b:x.b, c:FK.category?FK.category(x.n):"", from:S.name}); }
     });
-    touchLager(l.id); S.closed = true; S.inUse = [];
+    touchLager(l.id); gearReturn(S.id); S.closed = true; S.inUse = [];
     var nm = S.name, n = keep.length; save(); closeProj();
     toast("„"+nm+"“ abgeschlossen · "+n+(n===1?" Eintrag":" Einträge")+" im Lager"+(coldOpen?" · 🧊 angebrochene Kühlware in den Kühlschrank!":""));
   });
@@ -4577,8 +4649,20 @@ document.addEventListener("click", function(e){
     case "oneDish": var odh = sheetHead("Welches Gericht?")+'<p class="muted small">Die Zahl oben gilt für alle. Hier änderst du die Portionen für ein einzelnes Gericht.</p><div class="picklist">';
       S.plan.forEach(function(p, i){ var r = RECIPES[p.rid]; if(!r) return; var dd = p.day ? S.days.filter(function(x){ return x.id===p.day; })[0] : null; odh += '<button class="pickrow" data-act="dishMenu" data-pi="'+i+'"><span class="em">'+esc(r.e)+'</span><span><b>'+esc(r.name)+'</b><small>'+(dd?esc(dd.name)+' · '+esc(SLOT_BY[p.slot].l)+' · ':'')+(p.persons||S.persons)+' Pers.</small></span></button>'; });
       showSheet(odh+'</div>'); break;
+    case "lagerMode": lagerMode = t.getAttribute("data-m"); render(); break;
+    case "gearQuick": var gqn = t.getAttribute("data-n"); gearOf(curLager).push(sanitizeGear({id:dayId(), n:gqn, cnt:1, b:curArea||""})); touchLager(curLager); save(); render(); toast(gqn+" eingetragen – antippen für Anzahl und Größe"); break;
+    case "gearAdd": var ga = readGear(); if(!ga) break; ga.id = dayId(); gearOf(curLager).push(sanitizeGear(ga)); touchLager(curLager); save(); render(); toast(ga.n+" eingetragen"); break;
+    case "gearEdit": var gel = lagerById(curLager) || lagerById(S&&S.lager), gex = gel && gearOf(gel.id).filter(function(x){ return x.id===t.getAttribute("data-id"); })[0]; if(!gex) break; showSheet(sheetHead(gex.n)+gearForm(gex, gel)+(gex.lent?'<p class="muted small">📤 ausgeliehen: '+esc(gex.lent.pn)+' <button class="link" data-act="gearBack" data-id="'+esc(gex.id)+'">zurückgegeben</button></p>':'')+'<div class="sh-foot"><button class="btn danger-o" data-act="gearDel" data-id="'+esc(gex.id)+'">Löschen</button></div>'); break;
+    case "gearSave": var gsl = lagerById(curLager), gsx = gsl && gearOf(gsl.id).filter(function(x){ return x.id===t.getAttribute("data-id"); })[0], gsr = readGear("e"); if(!gsx || !gsr) break; gsx.n = gsr.n; gsx.cnt = gsr.cnt; gsx.note = gsr.note; gsx.b = gsr.b; touchLager(gsl.id); save(); closeSheet(); render(); toast("Gespeichert"); break;
+    case "gearDel": var gdl = curLager, gdi = t.getAttribute("data-id"), gdx = gearOf(gdl).filter(function(x){ return x.id===gdi; })[0]; if(!gdx) break; var gdsnap = JSON.stringify(gearOf(gdl)); G.gear[gdl] = gearOf(gdl).filter(function(x){ return x.id!==gdi; }); save(); closeSheet(); render(); setTimeout(function(){ undoToast(gdx.n+" gelöscht", function(){ G.gear[gdl] = JSON.parse(gdsnap); save(); render(); }); }, 60); break;
+    case "gearBack": var gbi = t.getAttribute("data-id"); Object.keys(G.gear||{}).forEach(function(k){ G.gear[k].forEach(function(x){ if(x.id===gbi) delete x.lent; }); }); save(); if(sheetOpen()) closeSheet(); render(); toast("Wieder im Lager"); break;
+    case "gearGo": if(S && S.lager) curLager = S.lager; lagerMode = "gear"; tab = "lager"; render(); window.scrollTo(0,0); break;
+    case "gearTake": var gtl = S.lager, gtx = gearOf(gtl).filter(function(x){ return x.id===t.getAttribute("data-id"); })[0]; if(!gtx) break; var gln = lagerById(gtl).name;
+      if(gearTaken(gtx)){ delete gtx.lent; S.tools = (S.tools||[]).filter(function(x){ return !(x.own && x.gid===gtx.id); }); toast(gtx.n+" bleibt im Lager"); }
+      else { gtx.lent = {pid:S.id, pn:S.name, date:Date.now()}; S.tools = S.tools||[]; if(!S.tools.some(function(x){ return x.gid===gtx.id; })) S.tools.push({n:gtx.n+(gtx.cnt>1?" ("+gtx.cnt+"×)":""), own:true, who:"Lager "+gln, gid:gtx.id}); toast(gtx.n+" kommt mit – im Lager als ausgeliehen markiert"); }
+      touchLager(gtl); save(); pushSync(); renderKeepScroll(); break;
     case "toolDone": buzz(); var tdn = t.getAttribute("data-n"), tds = toolState(tdn); tds.done = !tds.done; if(!tds.done) delete tds.done; save(); pushSync(); renderKeepScroll(); break;
-    case "toolOff": var ton = t.getAttribute("data-n"); undoable("„"+ton+"“ "+((S.tools||[]).some(function(x){ return x.n===ton && x.own; })?"gelöscht":"ausgeblendet"), function(){ var tos = toolState(ton); if(tos.own) S.tools = S.tools.filter(function(x){ return x!==tos; }); else tos.off = true; }); renderKeepScroll(); break;
+    case "toolOff": var ton = t.getAttribute("data-n"); undoable("„"+ton+"“ "+((S.tools||[]).some(function(x){ return x.n===ton && x.own; })?"gelöscht":"ausgeblendet"), function(){ var tos = toolState(ton); if(tos.own){ S.tools = S.tools.filter(function(x){ return x!==tos; }); if(tos.gid && S.lager) gearOf(S.lager).forEach(function(g){ if(g.id===tos.gid && gearTaken(g)) delete g.lent; }); } else tos.off = true; }); renderKeepScroll(); break;
     case "toolOn": var tonn = toolState(t.getAttribute("data-n")); delete tonn.off; save(); pushSync(); renderKeepScroll(); break;
     case "toolAdd": var tan = (($("toolN")||{}).value||"").trim().slice(0,60); if(!tan){ toast("Bitte eintragen, was mit soll"); var tf = $("toolN"); if(tf) tf.focus(); break; } var tex = toolState(tan); if(!toolList().some(function(x){ return x.n===tan && x.sec!=="own"; })) tex.own = true; delete tex.off; save(); pushSync(); renderKeepScroll(); toast(tan+" hinzugefügt"); break;
     case "toolWho": var twn = t.getAttribute("data-n"), tws = toolState(twn); showSheet(sheetHead("Wer bringt das mit?")+'<p><b>'+esc(twn)+'</b></p><div class="whorow"><input id="toolW" list="whoList" maxlength="30" placeholder="Name" value="'+esc(tws.who||"")+'" autocomplete="off">'+(myName()?'<button class="btn sm" data-act="toolWhoMe" data-n="'+esc(twn)+'">Ich</button>':'')+'</div><datalist id="whoList">'+whoNames().map(function(n){ return '<option value="'+esc(n)+'">'; }).join('')+'</datalist><div class="sh-foot">'+(tws.who?'<button class="btn" data-act="toolWhoSet" data-n="'+esc(twn)+'" data-v="">Niemand</button>':'')+'<button class="btn primary" data-act="toolWhoSet" data-n="'+esc(twn)+'">Speichern</button></div>'); setTimeout(function(){ var w = $("toolW"); if(w) w.focus(); }, 60); break;
@@ -4662,7 +4746,7 @@ document.addEventListener("click", function(e){
     case "createProj": createProj(); break;
     case "editProj": projForm(S); break;
     case "saveProj": saveProj(); break;
-    case "delProj": var dpn = S.name; ask("Freizeit „"+dpn+"“ mit Plan und Zeitplan löschen? Das Lager bleibt.", "Löschen", function(){ var id = S.id; G.projects = G.projects.filter(function(x){ return x.id!==id; }); closeProj(); toast("Gelöscht"); }); break;
+    case "delProj": var dpn = S.name; ask("Freizeit „"+dpn+"“ mit Plan und Zeitplan löschen? Das Lager bleibt.", "Löschen", function(){ var id = S.id; gearReturn(id); G.projects = G.projects.filter(function(x){ return x.id!==id; }); closeProj(); toast("Gelöscht"); }); break;
     case "swipeDel": var sdp = G.projects.filter(function(x){ return x.id===t.getAttribute("data-id"); })[0]; if(!sdp) break; ask("Freizeit „"+sdp.name+"“ löschen? Plan und Zeitplan gehen weg, das Lager bleibt.", "Löschen", function(){ var id = sdp.id; G.projects = G.projects.filter(function(x){ return x.id!==id; }); if(G.cur===id){ G.cur=""; S=null; } save(); render(); toast("„"+sdp.name+"“ gelöscht"); }); break;
     case "nlSave": var nln=($("nlN").value||"").trim().slice(0,40); if(!nln){ toast("Bitte einen Namen eingeben"); break; } var nlg={id:dayId(),name:nln,where:"",upd:0,areas:[]}; G.lager.push(nlg); G.inv[nlg.id]=[]; S.lager=nlg.id; S.area=""; curLager=nlg.id; save(); closeSheet(); render(); toast("Lager „"+nln+"“ angelegt und verknüpft"); break;
     case "aiTest": var au=safeUrl(($("aiUrl")||{}).value); var aout=$("aiTestOut"); if(!au){ if(aout) aout.textContent="Bitte eine Adresse (https://…workers.dev) einfügen."; break; } if(aout) aout.textContent="Teste …"; fetch(au).then(function(r){ return r.json(); }).then(function(d){ if(d&&d.service==="mengo-ki"){ G.adminServer=au.replace(/\/+$/,""); save(); if(S&&S.share) liveConnect(); toast("Server-Adresse übernommen"+(d.live?" · Live aktiv":"")); render(); } else { var o2=$("aiTestOut"); if(o2) o2.textContent="Antwort unerwartet – ist das der Mengo-Server?"; } }).catch(function(){ var o3=$("aiTestOut"); if(o3) o3.textContent="Nicht erreichbar – Adresse prüfen."; }); break;
@@ -4748,7 +4832,7 @@ document.addEventListener("click", function(e){
     case "addLager": var ln = ($("lgN").value||"").trim().slice(0,40); if(!ln){ toast("Bitte einen Namen eingeben"); break; } var nl = {id:dayId(), name:ln, where:"", upd:0, areas:[]}; G.lager.push(nl); G.inv[nl.id] = []; curLager = nl.id; if(S && !S.lager) S.lager = nl.id; save(); render(); toast("Lager angelegt"); break;
     case "editLager": var el = lagerById(curLager); if(!el) break; showSheet('<div class="sh-head"><h2>Lager bearbeiten</h2><button class="x" data-act="close">✕</button></div><label class="fl">Name<input id="elN" maxlength="40" value="'+esc(el.name)+'"></label><label class="fl">Wo / wer ist zuständig? <span class="muted small">(optional)</span><input id="elW" maxlength="80" placeholder="z. B. Keller Gemeindehaus · Steve" value="'+esc(el.where||"")+'"></label>'+((el.areas||[]).length?'<h3>Bereiche</h3>'+el.areas.map(function(a){ return '<div class="arow"><input class="arn" data-id="'+esc(a.id)+'" maxlength="40" value="'+esc(a.name)+'"><button class="x" data-act="delArea" data-id="'+esc(a.id)+'">🗑</button></div>'; }).join(''):'')+'<div class="sh-foot"><button class="btn primary" data-act="saveLagerMeta">Speichern</button><button class="btn danger-o" data-act="delLager">Lager löschen</button></div>'); break;
     case "saveLagerMeta": var el2 = lagerById(curLager); if(el2){ el2.name = ($("elN").value.trim()||el2.name).slice(0,40); el2.where = $("elW").value.trim().slice(0,80); document.querySelectorAll(".arn").forEach(function(inp){ (el2.areas||[]).forEach(function(a){ if(a.id===inp.getAttribute("data-id") && inp.value.trim()) a.name = inp.value.trim().slice(0,40); }); }); save(); } closeSheet(); render(); break;
-    case "delLager": var el3 = lagerById(curLager); if(!el3) break; ask("Lager „"+el3.name+"“ mit allen Vorräten löschen?", "Löschen", function(){ G.lager = G.lager.filter(function(l){ return l.id!==el3.id; }); delete G.inv[el3.id]; G.projects.forEach(function(p){ if(p.lager===el3.id) p.lager = ""; }); curLager = ""; save(); render(); }); break;
+    case "delLager": var el3 = lagerById(curLager); if(!el3) break; ask("Lager „"+el3.name+"“ mit allen Vorräten löschen?", "Löschen", function(){ G.lager = G.lager.filter(function(l){ return l.id!==el3.id; }); delete G.inv[el3.id]; if(G.gear) delete G.gear[el3.id]; G.projects.forEach(function(p){ if(p.lager===el3.id) p.lager = ""; }); curLager = ""; save(); render(); }); break;
     case "addItem": var ni = readItem(); if(!ni) break; addToLager(curLager, ni); keepInvOpen = true; save(); renderKeepScroll(); var f = $("ivN"); if(f) f.focus(); toast("„"+ni.n+"“ eingetragen – nächstes?"); break;
     case "editItem": var ei = (G.inv[curLager]||[]).filter(function(x){ return x.id===t.getAttribute("data-id"); })[0]; if(ei) showSheet('<div class="sh-head"><h2>Vorrat ändern</h2><button class="x" data-act="close">✕</button></div>'+itemForm(ei, lagerById(curLager))); break;
     case "saveItem": var si = readItem(); if(!si) break; var sid = t.getAttribute("data-id"); (G.inv[curLager]||[]).forEach(function(x){ if(x.id===sid){ x.n = si.n; x.q = si.q; x.u = si.u; x.mhd = si.mhd; x.open = si.open; x.c = si.c; x.b = si.b||""; x.date = Date.now(); } }); touchLager(curLager); save(); closeSheet(); render(); break;
