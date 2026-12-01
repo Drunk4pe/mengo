@@ -880,6 +880,17 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
 .zform.gform > .btn,.zform.iform > .btn{width:100%;min-height:48px}</style>
 <style>
 /* Ladebildschirm: Mengo rollt, bis die App bereit ist */
+.card.mengo{display:flex;gap:10px;align-items:flex-start;background:transparent;box-shadow:none;border:0;padding:4px 0}
+.mengo .mg{width:52px;height:56px;flex:none;margin-top:4px;animation:mgBob 3s ease-in-out infinite}
+@keyframes mgBob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-3px) rotate(3deg)}}
+.mengo .bubble{position:relative;flex:1;background:var(--mango2);border:2px solid var(--mango);border-radius:16px;padding:10px 12px;font-size:14px;line-height:1.4}
+.mengo .bubble::before{content:"";position:absolute;left:-9px;top:18px;border:8px solid transparent;border-right-color:var(--mango);border-left:0}
+.mengo ul{margin:6px 0 4px;padding:0;list-style:none}.mengo li{display:flex;gap:6px;align-items:flex-start;padding:5px 0;border-top:1px dashed #f2d39a}.mengo li:first-child{border-top:0}.mengo li span{flex:1}
+.mengo li .x{flex:none;background:none;border:0;color:var(--muted);font-size:14px;padding:2px 4px;cursor:pointer}
+.mengo .mfoot{margin:4px 0 0}.mengo .mthink{margin:4px 0}
+.mengo-off{display:flex;align-items:center;gap:6px}.mengo-off .mg{width:26px;height:28px}
+.lh.ai{background:#fff7e6;border-left:3px solid var(--mango)}
+@media (prefers-reduced-motion:reduce){.mengo .mg{animation:none}}
 .vartip{background:var(--mango2);border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px;line-height:1.4}
 .card.list.sonder{border:2px dashed #7fb53a}
 .noob ul{margin:6px 0 2px;padding-left:20px}.noob li{margin:4px 0;font-size:14px}
@@ -1782,7 +1793,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "4.0";
+var APP_VERSION = "4.1";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -2139,6 +2150,7 @@ function viewEinkauf(){
   h += '<div class="tb"><button class="btn sm'+(hideDone?' on':'')+'" data-act="hideDone" aria-pressed="'+(hideDone?'true':'false')+'">'+(hideDone?'Erledigte zeigen':'Erledigte ausblenden')+'</button><button class="btn sm" data-tab="zutaten">📋 Zutaten pro Gericht</button><button class="btn sm" data-act="exGo">＋ Artikel</button><button class="btn sm more" data-act="shopMore" aria-label="Weitere Optionen">⋯</button></div>';
   if((G.avoid||[]).length) h += '<p class="avoidnote">🚫 Ihr meidet: '+G.avoid.map(function(a){ return esc(a.name); }).join(", ")+'. Betroffene Artikel sind markiert – beim Einkauf auf die Marke achten oder scannen.</p>';
   h += '</section>';
+  h += mengoCard();
   h += toolsEntry();
   h += multiNote();
   var cur = null;
@@ -2164,6 +2176,7 @@ function viewEinkauf(){
   h += '</div>';
   h += '<button class="btn primary wide" data-tab="zeitplan">Weiter zum Zeitplan</button>';
   h += '<button class="btn wide ghost" data-tab="reste">Nach der Freizeit: Reste ins Lager</button>';
+  shopAiSchedule();
   return h;
 }
 function lagerPickOpts(sel){
@@ -2188,7 +2201,10 @@ function multiNote(){
 }
 function lagerHint(lg, it){
   if(!lg || it.q==null) return '';
-  var m = lagerHas(lg.id, it.n, it.u, S.area); if(!m) return '';
+  var m = lagerHas(lg.id, it.n, it.u, S.area), ai = shopAiMatch(it.key, lg);
+  if(!m && ai) return aiLagerHint(it, ai);
+  if(!m) return '';
+  if(ai && (!m.ok || m.u!==baseQ(1,it.u).u)) return aiLagerHint(it, ai);
   var ids = m.items.map(function(x){ return x.id; }), taken = ids.some(function(id){ return S.inUse.indexOf(id)>=0; });
   var txt;
   if(!m.ok || m.u!==baseQ(1,it.u).u) txt = 'Im Lager: <b>'+esc(m.items.map(invText).join(", "))+'</b> – ihr braucht '+FK.fmt(it.q, it.u, it.n)+'. Reicht das? Dann einfach abhaken.';
@@ -4563,8 +4579,109 @@ var SYN = {spaghetti:"nudel",penne:"nudel",fusilli:"nudel",makkaroni:"nudel",far
 function stem(n){ var x = stem0(n); return SYN[x] || x; }
 function stem0(n){ var w = String(n||"").toLowerCase().replace(/^\s*h-|haltbare\s+/,"").replace(/\(.*?\)/g,"").replace(/[^a-zäöüß ]/g," ").trim().split(/\s+/); var x = w[0]||""; if(x.length>5) x = x.replace(/(en|n|e|s)$/,""); return x; }
 function mhdState(m){ if(!m) return ""; var d = m.length===7 ? m+"-28" : m, t = today(); if(d < t) return "exp"; var soon = new Date(); soon.setDate(soon.getDate()+30); return d <= soon.toISOString().slice(0,10) ? "soon" : ""; }
+// ---- Mengo schaut im Hintergrund über die Einkaufsliste (KI) ----
+var srvInfoP = null;
+function serverInfo(){ if(!aiOn()) return Promise.resolve({}); if(!srvInfoP) srvInfoP = fetch(serverUrl(), {cache:"no-store"}).then(function(r){ return r.json(); }).catch(function(){ srvInfoP = null; return {}; }); return srvInfoP; }
+var shopAi = {pid:"", h:"", res:null, busy:false, at:0, off:false, tm:0};
+function mengoMuted(){ try{ return localStorage.getItem("fk-mengo-off")==="1"; }catch(e){ return false; } }
+function shopAiLoad(){
+  if(!S || shopAi.pid===S.id) return;
+  clearTimeout(shopAi.tm); shopAi = {pid:S.id, h:"", res:null, busy:false, at:0, off:false, tm:0};
+  try{ var c = JSON.parse(localStorage.getItem("fk-shopai-"+S.id)||"null"); if(c && c.r){ shopAi.h = c.h; shopAi.res = c.r; } }catch(e){}
+}
+function hashStr(x){ var h = 5381; for(var i=0;i<x.length;i++) h = ((h<<5)+h+x.charCodeAt(i))|0; return String(h>>>0); }
+function shopAiPayload(){
+  var items = FK.shopping(effPlan(), RECIPES, group()), lg = lagerById(S.lager), gd = group(), diets = [];
+  FK.DIETS.forEach(function(d){ var c = (gd.diets||{})[d.k]||0; if(c) diets.push(c+"× "+d.l); });
+  (gd.custom||[]).forEach(function(c){ if(c.count) diets.push(c.count+"× ohne "+c.name); });
+  var inv = lg ? (G.inv[lg.id]||[]).filter(function(x){ return !S.area || x.b===S.area; }).slice(0,250).map(function(x){ var st = mhdState(x.mhd); return {id:x.id, n:x.n, q:x.q, u:x.u, soon:st==="soon", exp:st==="exp", open:!!x.open}; }) : [];
+  return {task:"shopcheck",
+    items:items.slice(0,150).map(function(it){ return {k:it.key, n:it.n, q:it.q==null?null:Math.round(it.q*10)/10, u:it.u, alt:!!it.alt, for:it.alt ? (it.from||[]).join(", ").slice(0,80) : ""}; }),
+    inv:inv,
+    group:{persons:S.persons, diets:diets.join(", "), dishes:S.plan.map(function(p){ return (RECIPES[p.rid]||{}).name; }).filter(Boolean).join(", ").slice(0,400)}};
+}
+function shopAiDayOk(){
+  // höchstens 20 Prüfungen pro Tag und Gerät – das KI-Tageslimit teilen sich alle
+  var d = today(), o = {}; try{ o = JSON.parse(localStorage.getItem("fk-shopai-day")||"{}")||{}; }catch(e){}
+  if(o.d!==d) o = {d:d, n:0}; if(o.n>=20) return false;
+  o.n++; try{ localStorage.setItem("fk-shopai-day", JSON.stringify(o)); }catch(e){} return true;
+}
+function shopAiSchedule(){
+  if(!S || !aiOn() || mengoMuted() || !S.plan.length) return;
+  shopAiLoad(); if(shopAi.tm) return;   // schon eingeplant – die Prüfung nimmt dann den neuesten Stand
+  shopAi.tm = setTimeout(function(){ shopAi.tm = 0; shopAiRun(); }, Math.max(2500, 30000-(Date.now()-shopAi.at)));   // kurz warten, höchstens alle 30 s
+}
+function shopAiRun(){
+  if(!S || tab!=="einkauf" || shopAi.busy || shopAi.off || shopAi.pid!==S.id) return;
+  var pl = shopAiPayload(), h = hashStr(JSON.stringify([pl.items, pl.inv, pl.group]));
+  if(h===shopAi.h) return;
+  var pid = S.id; shopAi.busy = true;
+  serverInfo().then(function(info){
+    if(!info || !info.shopcheck){ shopAi.busy = false; shopAi.off = true; return; }   // Server noch alt → still bleiben
+    if(!shopAiDayOk()){ shopAi.busy = false; return; }
+    if(tab==="einkauf") renderKeepScroll();
+    return aiCall(pl).then(function(r){
+      shopAi.busy = false; shopAi.at = Date.now();
+      if(!S || S.id!==pid) return;
+      shopAi.h = h; shopAi.res = {matches:(r&&r.matches)||[], tips:(r&&r.tips)||[]};
+      try{ localStorage.setItem("fk-shopai-"+pid, JSON.stringify({h:h, r:shopAi.res})); }catch(e){}
+      if(tab==="einkauf") renderKeepScroll();
+    });
+  }).catch(function(){ shopAi.busy = false; shopAi.at = Date.now(); shopAi.h = h; if(tab==="einkauf") renderKeepScroll(); });
+}
+function shopAiMatch(key, lg){
+  if(!S || shopAi.pid!==S.id || !shopAi.res || !lg) return null;
+  var m = (shopAi.res.matches||[]).filter(function(x){ return x.k===key; })[0]; if(!m) return null;
+  var inv = (G.inv[lg.id]||[]).filter(function(x){ return m.ids.indexOf(x.id)>=0 && mhdState(x.mhd)!=="exp"; });
+  return inv.length ? {m:m, inv:inv} : null;
+}
+function aiLagerHint(it, ai){
+  var v = ai.m.fit==="reicht" ? ' → reicht wohl, nichts kaufen' : ai.m.fit==="teilweise" ? ' → reicht nicht ganz, Rest kaufen' : ' – ihr braucht '+FK.fmt(it.q, it.u, it.n)+'. Reicht das? Dann abhaken.';
+  return '<span class="lh ai">✨ Im Lager: <b>'+esc(ai.inv.map(function(x){ return x.n+(x.q!=null?' ('+qText(x.q, x.u)+')':''); }).join(", "))+'</b>'+v+(ai.m.why?'<br><small>Mengo: '+esc(ai.m.why)+'</small>':'')+'</span>';
+}
+function mengoSvg(){
+  return '<svg class="mg" viewBox="14 18 72 76" aria-hidden="true"><defs><linearGradient id="mgG" x1="0.85" y1="0.05" x2="0.2" y2="1"><stop offset="0" stop-color="#e8452c"/><stop offset=".32" stop-color="#f7862b"/><stop offset=".62" stop-color="#fcc83a"/><stop offset=".86" stop-color="#d9c02a"/><stop offset="1" stop-color="#7fb53a"/></linearGradient></defs><path d="M50 31c-1-6 1-10 5-13" stroke="#6b4423" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M55 22c5-6 13-6 17-4-3 6-11 8-17 4z" fill="#4caf50"/><ellipse cx="50" cy="58" rx="25" ry="29" transform="rotate(-12 50 58)" fill="url(#mgG)"/><ellipse cx="41" cy="44" rx="4.5" ry="8" transform="rotate(-8 41 44)" fill="#fff" opacity=".28"/><circle cx="43" cy="59" r="3.2" fill="#3a2418"/><circle cx="58" cy="59" r="3.2" fill="#3a2418"/><circle cx="44" cy="58" r="1" fill="#fff"/><circle cx="59" cy="58" r="1" fill="#fff"/><path d="M44 67q6.5 5 13 0" stroke="#3a2418" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>';
+}
+function tipsHidden(){ try{ return JSON.parse(localStorage.getItem("fk-tipsoff-"+S.id)||"[]")||[]; }catch(e){ return []; } }
+function mengoCard(){
+  if(!aiOn() || !S) return '';
+  shopAiLoad();
+  if(mengoMuted()) return '<p class="mengo-off muted small">'+mengoSvg()+' Mengo ist stumm. <button class="link" data-act="mengoOn">Wieder Tipps zeigen</button></p>';
+  if(shopAi.off) return '';
+  var hid = tipsHidden(), tips = ((shopAi.res||{}).tips||[]).filter(function(t){ return hid.indexOf(hashStr(t.t))<0; });
+  var body = '';
+  if(tips.length) body = tips.map(function(t){ return '<li><span>'+esc(t.t)+'</span><button class="x" data-act="tipOff" data-h="'+hashStr(t.t)+'" aria-label="Tipp ausblenden">✕</button></li>'; }).join('');
+  if(!body && !shopAi.busy) return '';
+  return '<div class="card mengo">'+mengoSvg()+'<div class="bubble"><b>Mengo meint:</b>'+(body ? '<ul>'+body+'</ul>' : '')+(shopAi.busy ? '<p class="muted small mthink">Ich schau mir eure Liste mal an … 👀</p>' : '')+'<p class="muted small mfoot">Nur Tipps – Mengo ist eine KI und kann sich irren. <button class="link" data-act="mengoMute">Mengo stumm</button></p></div></div>';
+}
+// Namen vergleichen: alle wichtigen Wörter statt nur dem ersten („Rote Linsen“ ≠ „Rote Paprika“, „Tomaten passiert“ = „Passierte Tomaten“)
+var NAME_STOP = ["in","im","mit","und","oder","von","der","die","das","bio","frisch","frische","frischer","haltbar","haltbare","packung","packungen","dose","dosen","glas","stück","stk","ca","zb","groß","große","klein","kleine","für","zum"];
+var NAME_QUAL = ["vegan","vegetarisch","laktosefrei","glutenfrei","eifrei","sojafrei","nussfrei","halal","zuckerfrei","alkoholfrei"];
+var NAME_FORM = ["passiert","stückig","getrocknet","geschält","gehackt","gerieben","tiefgekühlt","gemahlen","geräuchert","gekocht"];
+function nameToks(n){
+  var out = [];
+  String(n||"").toLowerCase().replace(/^\s*h-/,"").replace(/\(.*?\)/g," ").replace(/[^a-zäöüß ]/g," ").split(/\s+/).forEach(function(x){
+    if(x==="tk") x = "tiefgekühlt";
+    if(x.length<3 || NAME_STOP.indexOf(x)>=0) return;
+    if(x.length>5) x = x.replace(/(en|er|es|e|n|s)$/,"");
+    x = SYN[x]||x; if(out.indexOf(x)<0) out.push(x);
+  });
+  return out;
+}
+function nameMatch(invName, needName){
+  var a = nameToks(invName), b = nameToks(needName); if(!a.length || !b.length) return false;
+  var isQ = function(t){ return NAME_QUAL.some(function(q){ return t.indexOf(q)===0; }); }, isF = function(t){ return NAME_FORM.some(function(q){ return t.indexOf(q)===0; }); };
+  var qa = a.filter(isQ).map(function(t){ return NAME_QUAL.filter(function(q){ return t.indexOf(q)===0; })[0]; }), qb = b.filter(isQ).map(function(t){ return NAME_QUAL.filter(function(q){ return t.indexOf(q)===0; })[0]; });
+  // was die Liste ausdrücklich verlangt (laktosefrei, vegan …), muss die Lagerware auch sein – vegan reicht für vegetarisch
+  if(qb.some(function(q){ return qa.indexOf(q)<0 && !(q==="vegetarisch" && qa.indexOf("vegan")>=0); })) return false;
+  var fa = a.filter(isF).join(" "), fb = b.filter(isF).join(" "); if(fa!==fb) return false;   // passiert ≠ stückig ≠ frisch
+  var ca = a.filter(function(t){ return !isQ(t) && !isF(t); }), cb = b.filter(function(t){ return !isQ(t) && !isF(t); });
+  if(!ca.length || !cb.length) return false;
+  var small = ca.length<=cb.length ? ca : cb, big = small===ca ? cb : ca;
+  return small.every(function(t){ return big.indexOf(t)>=0; });
+}
 function lagerHas(lid, name, unit, area){
-  var items = (G.inv[lid]||[]).filter(function(x){ return stem(x.n)===stem(name) && (!area || x.b===area); });
+  var items = (G.inv[lid]||[]).filter(function(x){ return nameMatch(x.n, name) && (!area || x.b===area); });
   if(!items.length) return null;
   var bu = baseQ(1, unit).u, have = 0, ok = true, soon = false, exp = false;
   items.forEach(function(x){
@@ -4882,6 +4999,9 @@ document.addEventListener("click", function(e){
     case "appetite": S.appetite = t.getAttribute("data-k"); save(); render(); break;
     case "diet": var k = t.getAttribute("data-k"); S.diets[k] = Math.max(0, Math.min(S.persons, (S.diets[k]||0) + Number(t.getAttribute("data-d")))); save(); render(); break;
     case "cust": var ci = Number(t.getAttribute("data-i")); S.custom[ci].count += Number(t.getAttribute("data-d")); if(S.custom[ci].count<=0) S.custom.splice(ci,1); save(); render(); break;
+    case "tipOff": var th = t.getAttribute("data-h"), thl = tipsHidden(); if(thl.indexOf(th)<0) thl.push(th); try{ localStorage.setItem("fk-tipsoff-"+S.id, JSON.stringify(thl.slice(-60))); }catch(err){} renderKeepScroll(); break;
+    case "mengoMute": try{ localStorage.setItem("fk-mengo-off","1"); }catch(err){} toast("Mengo ist still – du kannst ihn im Einkauf wieder einschalten"); renderKeepScroll(); break;
+    case "mengoOn": try{ localStorage.removeItem("fk-mengo-off"); }catch(err){} shopAi.h = ""; renderKeepScroll(); break;
     case "scanDiet": var sdk = t.getAttribute("data-k"), sdd = scanDiets(); if(sdd[sdk]) delete sdd[sdk]; else sdd[sdk] = 1; try{ localStorage.setItem("fk-scan-diets", JSON.stringify(sdd)); }catch(err){} renderKeepScroll(); break;
     case "addCust": var cn = $("custName").value.trim(); if(cn){ var dk = custToDiet(cn);
       if(dk){ var dd = FK.DIETS.filter(function(x){ return x.k===dk; })[0]; S.diets[dk] = Math.min(S.persons, (S.diets[dk]||0)+1); save(); render(); toast("„"+cn+"“ gibt es schon als Knopf: "+dd.e+" "+dd.l+" – dort mitgezählt"); }

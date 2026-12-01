@@ -4,6 +4,7 @@
   Hält deinen Anthropic-API-Schlüssel sicher und lässt Claude für die App arbeiten:
   - Rezepte aus Text, Screenshot oder Link in saubere Zutaten + Zubereitung umwandeln
   - Lager-Fotos: erkennt sichtbare Lebensmittel und schlägt sie als Vorrat vor
+  - Einkaufs-Check (v5): gleicht Einkaufsliste und Lager ab und gibt Mengo-Tipps
 
   Version 2: zusätzlich Live-Räume (Durable Objects) für gemeinsames Planen.
   Wird automatisch per GitHub-Action aus dem Repo deployt (siehe wrangler.toml).
@@ -202,6 +203,47 @@ async function handlePantry(env, body) {
   const out = extractJson(txt);
   if (!out) return json({ error: "parse_failed" }, 502);
   return json(out);
+}
+
+// ---- Einkaufs-Check: Lager ↔ Einkaufsliste + Tipps von Mengo ----
+const SHOP_SYS =
+  "Du bist Mengo, eine freundliche Mango und Küchenhelfer für Jugendfreizeiten (Evangelische Jugend). " +
+  "Du bekommst die Einkaufsliste einer Freizeit (items), das Vorratslager (inv) und die Gruppe (Personen, Essgewohnheiten). " +
+  "AUFGABE 1 – matches: Finde für Einkaufsartikel passende Vorräte im Lager, auch wenn sie anders heißen " +
+  "(z. B. 'Spaghetti' für 'Nudeln', 'Tomaten passiert' für 'Passierte Tomaten', 'veganer Aufschnitt' für 'vegetarischer Aufschnitt'). " +
+  "Regeln: vegan passt für vegetarisch, aber nicht umgekehrt. Laktosefrei passt für normal, nicht umgekehrt. Glutenfrei passt für normal, nicht umgekehrt. " +
+  "Artikel mit alt=true sind Sonderessen (Allergie/Essgewohnheit, steht in 'for'): dafür nur Vorräte, die diese Bedingung sicher erfüllen. " +
+  "Nur echte Treffer, lieber keinen als einen falschen. Nichts Abgelaufenes (exp=true). " +
+  "fit: 'reicht' wenn die Lagermenge sicher reicht, 'teilweise' wenn sicher zu wenig, sonst 'unklar'. why: max. 80 Zeichen, z. B. 'veganer Aufschnitt passt auch für Vegetarier'. " +
+  "AUFGABE 2 – tips: höchstens 3 kurze, konkrete Tipps zur Liste, Du-Form, locker und freundlich, je max. 160 Zeichen. " +
+  "Gute Tipps: Varianten zusammenlegen (z. B. statt vegetarischem UND veganem Aufschnitt gleich nur veganen für alle), Lagerware nutzen, die bald abläuft (soon=true), " +
+  "passende Lagerware statt neu kaufen, große Packungen statt vieler kleiner, auffällige Lücken (z. B. keine Getränke). " +
+  "Verboten: Marken, Preise, erfundene Fakten, Gesundheits- oder Diättipps, alles was Allergien gefährdet, Tipps zu Dingen, die nicht auf der Liste oder im Lager stehen. " +
+  "Wenn dir nichts Sinnvolles einfällt, gib weniger oder keine Tipps. " +
+  "k = key des Artikels, um den es geht (oder null). " +
+  "Gib NUR gültiges JSON zurück: {\"matches\":[{\"k\":string,\"ids\":[string],\"fit\":\"reicht\"|\"teilweise\"|\"unklar\",\"why\":string}],\"tips\":[{\"t\":string,\"k\":string|null}]}";
+
+async function handleShopCheck(env, body) {
+  const items = (Array.isArray(body.items) ? body.items : []).slice(0, 150).map(x => ({
+    k: txt(x.k, 80), n: txt(x.n, 80), q: (typeof x.q === "number" && isFinite(x.q)) ? Math.round(x.q * 10) / 10 : null, u: txt(x.u, 12),
+    alt: !!x.alt, for: txt(x.for, 80)
+  })).filter(x => x.k && x.n);
+  const inv = (Array.isArray(body.inv) ? body.inv : []).slice(0, 250).map(x => ({
+    id: txt(x.id, 40), n: txt(x.n, 80), q: (typeof x.q === "number" && isFinite(x.q)) ? Math.round(x.q * 10) / 10 : null, u: txt(x.u, 16),
+    soon: !!x.soon, exp: !!x.exp, open: !!x.open
+  })).filter(x => x.id && x.n);
+  if (!items.length) return json({ matches: [], tips: [] });
+  const g = body.group || {};
+  const info = { persons: Math.min(500, Math.max(1, parseInt(g.persons, 10) || 1)), diets: txt(g.diets, 300), dishes: txt(g.dishes, 400) };
+  const content = "Gruppe: " + JSON.stringify(info) + "\nEinkaufsliste (items): " + JSON.stringify(items) + "\nLager (inv): " + JSON.stringify(inv) + "\nGib das JSON zurück.";
+  const out = extractJson(await askClaude(env, SHOP_SYS, content, 1500)) || {};
+  const keys = new Set(items.map(x => x.k)), ids = new Set(inv.map(x => x.id));
+  const matches = (Array.isArray(out.matches) ? out.matches : []).filter(m => m && keys.has(m.k)).map(m => ({
+    k: m.k, ids: (Array.isArray(m.ids) ? m.ids : []).filter(id => ids.has(id)).slice(0, 6),
+    fit: ["reicht", "teilweise", "unklar"].indexOf(m.fit) >= 0 ? m.fit : "unklar", why: txt(m.why, 120)
+  })).filter(m => m.ids.length);
+  const tips = (Array.isArray(out.tips) ? out.tips : []).slice(0, 3).map(t => ({ t: txt(t && t.t, 200), k: (t && keys.has(t.k)) ? t.k : null })).filter(t => t.t.length > 5);
+  return json({ matches, tips });
 }
 
 // =====================================================================
@@ -594,7 +636,7 @@ export default {
       return roomStub(env, code).fetch(request);
     }
 
-    if (request.method === "GET") return json({ ok: true, service: "mengo-ki", v: 4, live: !!env.ROOMS, push: !!env.ROOMS, feedback: !!env.ROOMS, admin: !!String(env.ADMIN_KEY || "").trim(), adminLen: String(env.ADMIN_KEY || "").trim().length >= 8 ? "ok" : "kurz" }, 200, ch);
+    if (request.method === "GET") return json({ ok: true, service: "mengo-ki", v: 5, shopcheck: true, live: !!env.ROOMS, push: !!env.ROOMS, feedback: !!env.ROOMS, admin: !!String(env.ADMIN_KEY || "").trim(), adminLen: String(env.ADMIN_KEY || "").trim().length >= 8 ? "ok" : "kurz" }, 200, ch);
     if (request.method !== "POST") return json({ error: "method" }, 405, ch);
 
     let body;
@@ -635,6 +677,7 @@ export default {
       let res;
       const code = cleanCode(body.code);
       if (body.task === "pantry") res = await handlePantry(env, body);
+      else if (body.task === "shopcheck") res = await handleShopCheck(env, body);
       else if (body.task === "share_put") res = (env.ROOMS && code.length >= 6) ? await roomOp(env, code, "put", { data: body.data, by: body.by }) : await handleSharePut(env, body);
       else if (body.task === "share_get") res = (env.ROOMS && code.length >= 6) ? await roomOp(env, code, "get") : await handleShareGet(env, body);
       else if (body.task === "book_put") res = await handleBookPut(env, body);
