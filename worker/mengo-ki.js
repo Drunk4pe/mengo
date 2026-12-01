@@ -21,6 +21,7 @@ const DEFAULT_ALLOW = [
   "http://localhost:8765"
 ];
 const MODEL = "claude-haiku-5-5"; // bei Bedarf hier ein anderes Modell eintragen
+const VISION_MODEL = "claude-sonnet-5-5"; // Fotos von Vorräten: genauer lesen und zählen
 
 function cors(origin, allow) {
   const ok = allow.includes(origin);
@@ -48,7 +49,7 @@ function extractJson(txt) {
   return null;
 }
 
-async function askClaude(env, system, content, maxTokens) {
+async function askClaude(env, system, content, maxTokens, model) {
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -57,7 +58,7 @@ async function askClaude(env, system, content, maxTokens) {
       "content-type": "application/json"
     },
     body: JSON.stringify({
-      model: env.MODEL || MODEL,
+      model: model || env.MODEL || MODEL,
       max_tokens: maxTokens || 1200,
       system: system,
       messages: [{ role: "user", content: content }]
@@ -87,12 +88,15 @@ const RECIPE_SYS =
   "steps: die Zubereitungsschritte als kurze Sätze. Fehlt etwas, nimm null bzw. leere Liste.";
 
 const PANTRY_SYS =
-  "Du erkennst Lebensmittel-Vorräte auf einem Foto (z. B. in einer Kiste, im Regal, auf dem Tisch) " +
-  "und gibst NUR gültiges JSON zurück, ohne Erklärtext. " +
-  "Schema: {\"items\": [{\"name\": string, \"amount\": number|null, \"unit\": string|null}]}. " +
-  "name: kurzer, allgemeiner deutscher Name (z. B. 'Nudeln', 'Tomaten', 'Milch') – kein Markenname. " +
-  "amount/unit nur wenn klar erkennbar (z. B. aus der Packung), sonst null. " +
-  "Nur eindeutig erkennbare Lebensmittel aufnehmen, im Zweifel weglassen.";
+  "Du hilfst einer Jugendfreizeit, ihr Vorratslager zu erfassen (Regal, Kiste, Kühlschrank, Tisch). " +
+  "Schau dir das Foto genau an: lies Packungstexte, Mengenangaben (z. B. '500 g', '1 l', '6 x 1,5 l') und, wenn lesbar, das Mindesthaltbarkeitsdatum. " +
+  "Zähle gleiche Packungen. Gib NUR gültiges JSON zurück, ohne Erklärtext. " +
+  "Schema: {\"items\": [{\"name\": string, \"count\": number, \"size\": number|null, \"unit\": \"g\"|\"kg\"|\"ml\"|\"l\"|\"Stk\"|null, \"pack\": string|null, \"mhd\": string|null, \"open\": boolean, \"sure\": boolean}]}. " +
+  "name: allgemeiner deutscher Lebensmittelname, so genau wie nötig, ohne Marke (z. B. 'Spaghetti', 'Passierte Tomaten', 'H-Milch 3,5 %', 'Haferflocken', 'Sonnenblumenöl'). " +
+  "count: Anzahl gleicher Packungen/Stücke (mind. 1). size+unit: Inhalt EINER Packung, wenn auf der Packung lesbar oder sehr typisch (z. B. Nudeln 500 g), sonst null. " +
+  "pack: Gebinde in einem Wort, z. B. 'Packung', 'Dose', 'Glas', 'Flasche', 'Tüte', 'Becher', 'Netz', sonst null. " +
+  "mhd: nur wenn lesbar, Format 'JJJJ-MM-TT' oder 'JJJJ-MM'. open: true nur wenn sichtbar angebrochen. " +
+  "sure: false, wenn du dir beim Produkt unsicher bist. Keine Nicht-Lebensmittel (Spülmittel, Geschirr) aufnehmen. Höchstens 40 Einträge.";
 
 async function handleRecipe(env, body) {
   let content;
@@ -192,7 +196,9 @@ async function handlePantry(env, body) {
   const img = imageBlock(body.image);
   if (!img) return json({ error: "bad_image" }, 400);
   const content = [img, { type: "text", text: "Welche Lebensmittel sind hier zu sehen? Gib das JSON zurück." }];
-  const txt = await askClaude(env, PANTRY_SYS, content, 900);
+  let txt;
+  try { txt = await askClaude(env, PANTRY_SYS, content, 2000, env.VISION_MODEL || VISION_MODEL); }
+  catch (e) { txt = await askClaude(env, PANTRY_SYS, content, 2000); }
   const out = extractJson(txt);
   if (!out) return json({ error: "parse_failed" }, 502);
   return json(out);
