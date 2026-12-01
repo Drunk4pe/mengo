@@ -131,7 +131,7 @@ table.ing td.q{width:34%;text-align:right;padding-right:12px}
 .drow .dn{flex:1 1 100%;order:-1;font-weight:600}.drow .dq{width:64px}.drow .du{width:70px}.drow select{flex:1;min-width:0}
 .ask p{font-size:17px;margin:6px 0 4px}
 .copyta{width:100%;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:8px}
-.toast{position:fixed;left:50%;top:14px;transform:translateX(-50%) translateY(-20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:30}
+.toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);max-width:calc(100vw - 24px);text-align:center;background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:30}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .sep{font-size:12.5px;color:var(--muted)}
 .adj{color:#5b6b8a;font-weight:600}
@@ -1749,7 +1749,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "3.7";
+var APP_VERSION = "3.8";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -2796,6 +2796,8 @@ function handleOpenLink(){
 function notifAsk(){
   if(!S || !("Notification" in window) || Notification.permission!=="default") return "";
   if(!(S.share || S.start)) return "";
+  if(!S.days.length || !S.plan.length) return "";            // noch nichts geplant → nichts zu erinnern
+  if(TAB_HINTS.zeitplan && !(G.hints||{}).zeitplan) return ""; // erst den Erklär-Hinweis lesen lassen
   var until = 0; try{ until = Number(localStorage.getItem("fk-notif-later")||0); }catch(e){}
   if(Date.now()<until) return "";
   return '<div class="notifask"><span class="na-ic">🔔</span><div><b>Erinnerungen aufs Handy?</b><small>Dann weißt du, wenn deine Aufgabe startet oder das Essen verschoben wird.</small></div><div class="na-b"><button class="btn primary sm" data-act="notifYes">Erlauben</button><button class="link" data-act="notifLater">Später</button></div></div>';
@@ -2975,7 +2977,7 @@ function zeSave(di, id){
   save(); closeSheet(); renderKeepScroll(); toast("Geändert"); pushSync();
 }
 var TAB_HINTS = {
-  gerichte:"Hier legst du fest, was es wann gibt: erst die Tage anlegen, dann bei jeder Mahlzeit auf „＋ Gericht wählen“. Die Mengen rechnet Mengo selbst.",
+  gerichte:"Hier legst du fest, was es wann gibt: bei jeder Mahlzeit auf „＋ Gericht wählen“ tippen. Die Mengen rechnet Mengo selbst.",
   einkauf:"Alles, was ihr kaufen müsst – schon zusammengerechnet. Beim Einkaufen einfach abhaken. Unter „Zutaten pro Gericht“ siehst du, was wo hineinkommt.",
   zeitplan:"Euer Tagesablauf in der Küche. Essen kommt automatisch aus dem Essensplan. Uhrzeit antippen = ändern, Kreis = erledigt, 🗑 = löschen."
 };
@@ -3425,13 +3427,33 @@ function viewAdmin(){
 function adminServerCard(){
   return '<details class="card how admin"><summary><b>Team-Server-Adresse</b></summary><p class="muted small">Normalerweise kommt die Adresse automatisch aus <b>config.json</b> im Repo. Hier nur für Tests auf diesem Gerät überschreiben.</p><p class="small">Aktiv: <b>'+esc(serverUrl()||"keiner")+'</b>'+(G.adminServer?' <span class="tag">überschrieben</span>':'')+'</p><label class="fl">Andere Adresse<input id="aiUrl" placeholder="https://…workers.dev" value="'+esc(G.adminServer||"")+'" autocapitalize="off"></label><div class="tb"><button class="btn primary" data-act="aiTest">Prüfen & übernehmen</button>'+(G.adminServer?'<button class="btn" data-act="aiClear">Standard verwenden</button>':'')+'</div><div id="aiTestOut" class="muted small" role="status"></div></details>';
 }
+function backupDone(){ try{ localStorage.setItem("fk-backup", String(Date.now())); localStorage.removeItem("fk-backup-later"); }catch(e){} }
+function backupNudge(){
+  // nur Freizeiten, die nicht geteilt sind, liegen allein auf diesem Gerät
+  var solo = G.projects.filter(function(x){ return !x.share; });
+  if(!solo.length) return "";
+  var last = 0, later = 0, first = Math.min.apply(null, solo.map(function(x){ return x.created||Date.now(); }));
+  try{ last = Number(localStorage.getItem("fk-backup")||0); later = Number(localStorage.getItem("fk-backup-later")||0); }catch(e){}
+  if(Date.now()<later) return "";
+  if(last ? Date.now()-last < 30*864e5 : Date.now()-first < 3*864e5) return "";
+  return '<div class="notifask"><span class="na-ic">💾</span><div><b>Zeit für eine Sicherung?</b><small>'+(last?'Die letzte ist über einen Monat her. ':'')+'Deine Freizeiten liegen nur auf diesem Handy. Wird die App gelöscht, sind sie weg.</small></div><div class="na-b"><button class="btn primary sm" data-act="exportData">Sichern</button><button class="link" data-act="backupLater">Später</button></div></div>';
+}
 function showBackup(){
   var txt = JSON.stringify(G);
-  showSheet('<div class="sh-head"><h2>Sicherung</h2><button class="x" data-act="close">✕</button></div><p class="muted small">Diesen Text kopieren und auf dem anderen Gerät unter „Sicherung einfügen“ einfügen. Die Sicherung enthält eure Allergie-Angaben – nur an Leute aus deinem Team weitergeben.</p><textarea class="copyta" rows="8" readonly>'+esc(txt)+'</textarea>');
-  try{ navigator.clipboard.writeText(txt).then(function(){ toast("Sicherung kopiert"); }, function(){}); }catch(e){}
+  showSheet('<div class="sh-head"><h2>Sicherung</h2><button class="x" data-act="close">✕</button></div><p class="muted small">Am einfachsten als Datei speichern (z. B. in Downloads oder Google Drive). Wiederherstellen geht unter „Sicherung einfügen“. Die Sicherung enthält eure Allergie-Angaben – nur an Leute aus deinem Team weitergeben.</p><button class="btn primary wide" id="bkFile" style="margin:6px 0 12px">💾 Als Datei speichern</button><details class="how"><summary>Oder als Text kopieren</summary><textarea class="copyta" rows="6" readonly>'+esc(txt)+'</textarea></details>');
+  backupDone();
+  $("bkFile").onclick = function(){
+    try{
+      var blob = new Blob([txt], {type:"application/json"}), url = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = url; a.download = "mengo-sicherung-"+new Date().toISOString().slice(0,10)+".json"; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 4000); toast("Sicherung gespeichert");
+    }catch(e){ toast("Speichern ging nicht – nimm „Als Text kopieren“"); }
+  };
+  try{ navigator.clipboard.writeText(txt).then(function(){}, function(){}); }catch(e){}
 }
 function doImport(){
-  showSheet('<div class="sh-head"><h2>Sicherung einfügen</h2><button class="x" data-act="close">✕</button></div><textarea id="impTxt" class="copyta" rows="8" placeholder="Sicherungstext hier einfügen"></textarea><div class="sh-foot"><button class="btn primary" id="impOk">Übernehmen</button></div>');
+  showSheet('<div class="sh-head"><h2>Sicherung einfügen</h2><button class="x" data-act="close">✕</button></div><label class="btn wide" style="text-align:center;margin-bottom:10px">📂 Sicherungsdatei wählen<input type="file" id="impFile" accept=".json,application/json,text/plain" hidden></label><textarea id="impTxt" class="copyta" rows="6" placeholder="… oder den Sicherungstext hier einfügen"></textarea><div class="sh-foot"><button class="btn primary" id="impOk">Übernehmen</button></div>');
+  $("impFile").onchange = function(){ var f = this.files && this.files[0]; if(!f) return; var rd = new FileReader(); rd.onload = function(){ $("impTxt").value = String(rd.result||""); toast("Datei geladen – jetzt „Übernehmen“"); }; rd.readAsText(f); };
   $("impOk").onclick = function(){
     try{
       var d = JSON.parse($("impTxt").value);
@@ -4039,6 +4061,7 @@ function viewHome(){
   }
   if(act.length) h += '<div class="projs">'+act.map(projCard).join('')+'</div>';
   else if(G.projects.length) h += '<p class="muted">Gerade läuft keine Freizeit.</p>';
+  h += backupNudge();
   h += '<button class="btn primary wide" data-act="newProj">Neue Freizeit anlegen</button>';
   h += '<button class="joinlink" data-act="joinPrompt">Einladung bekommen? <u>Hier beitreten</u></button>';
   if(past.length) h += '<details class="past"><summary>Vergangene Freizeiten ('+past.length+')</summary><div class="projs">'+past.map(projCard).join('')+'</div></details>';
@@ -4082,13 +4105,17 @@ function createProj(){
   if(src) p.days.forEach(function(d){ d.id = dayId(); d.items.forEach(function(it){ it.done = false; }); });
   p.id = dayId(); p.name = n; p.start = $("pfS").value||""; p.end = $("pfE").value||""; p.created = Date.now(); p.lager = lg; p.area = $("pfA") ? $("pfA").value : "";
   if(!src) p.persons = Math.max(1, Math.min(500, parseInt($("pfP").value,10)||20));
-  G.projects.push(p); openProj(p.id); closeSheet(); toast("Freizeit angelegt – jetzt Schritt 1: die Gruppe");
+  G.projects.push(p);
+  var auto = !src && p.start && p.end && p.end>=p.start;
+  if(auto){ G.cur = p.id; setRoot(G); makeDays(); }
+  openProj(p.id); closeSheet(); toast(auto ? "Freizeit mit "+S.days.length+" Tagen angelegt – jetzt Schritt 1: die Gruppe" : "Freizeit angelegt – jetzt Schritt 1: die Gruppe");
 }
 function saveProj(){
   var n = $("pfN").value.trim().slice(0,60); if(n) S.name = n;
   var lg = readLagerChoice(); if(lg===null){ toast("Bitte einen Namen für das Lager eingeben"); return; }
   S.start = $("pfS").value||""; S.end = $("pfE").value||""; S.lager = lg; S.area = lg && $("pfA") ? $("pfA").value : "";
-  save(); closeSheet(); render(); toast("Gespeichert");
+  var mk = !S.days.length && S.start && S.end && S.end>=S.start; if(mk) makeDays();
+  save(); closeSheet(); render(); toast(mk ? "Gespeichert – "+S.days.length+" Tage angelegt" : "Gespeichert");
 }
 function openProj(id){
   G.cur = id; setRoot(G); zDay = -1; tab = S && S.days.length && S.plan.length ? "zeitplan" : "gruppe";
@@ -4106,7 +4133,7 @@ function myColor(){ try{ var c=localStorage.getItem("fk-color"); if(!c){ c=PEER_
 function setMyName(n){ n=String(n||"").trim().slice(0,24); try{ localStorage.setItem("fk-name", n); }catch(e){} if(live.ws && live.open){ try{ live.ws.send(JSON.stringify({t:"hello", name:n, color:myColor()})); }catch(e){} } }
 function deviceLabel(){ return myName() || "Jemand"; }
 function initials(n){ var p=String(n||"?").trim().split(/\s+/).filter(Boolean); if(!p.length) return "?"; if(p.length>1) return (p[0][0]+p[1][0]).toUpperCase(); return p[0].charAt(0).toUpperCase()+p[0].charAt(1).toLowerCase(); }
-function genCode(){ var a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789", s=""; for(var i=0;i<8;i++) s+=a[Math.floor(Math.random()*a.length)]; return s; }
+function genCode(){ var a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789", s="", r=new Uint8Array(8); try{ crypto.getRandomValues(r); }catch(e){ for(var j=0;j<8;j++) r[j]=Math.floor(Math.random()*256); } for(var i=0;i<8;i++) s+=a[r[i]%32]; return s; }
 function allRecipeIds(){ return FK_RECIPES.map(function(x){return x.id;}).concat((G.own||[]).map(function(x){return x.id;})); }
 function projPayload(p){ var o=JSON.parse(JSON.stringify(p)); delete o.share; o._recipes=JSON.parse(JSON.stringify(G.own||[])); return o; }
 function normPayload(d){ var p=sanitizeProject(d, allRecipeIds()); var o=JSON.parse(JSON.stringify(p)); delete o.share; o._recipes=sanitizeOwnList(d && d._recipes); return o; }
@@ -4972,6 +4999,7 @@ document.addEventListener("click", function(e){
       if(zid2.indexOf("pm:")===0 || zid2.indexOf("pc:")===0){ zd2.md = zd2.md||[]; var mdi = zd2.md.indexOf(zid2); if(mdi>=0) zd2.md.splice(mdi,1); else zd2.md.push(zid2); save(); renderKeepScroll(); break; }
       zd2.items.forEach(function(x){ if(x.id===zid2){ x.done = !x.done; if(x.done && myName()) x.by = myName(); else delete x.by; } }); save(); renderKeepScroll(); pushSync(); break;
     case "notifYes": notifyPermission(function(ok){ renderKeepScroll(); toast(ok ? "🔔 Erinnerungen sind an" : "Benachrichtigungen sind blockiert – in den Handy-Einstellungen bei Mengo erlauben"); pushSync(); }); break;
+    case "backupLater": try{ localStorage.setItem("fk-backup-later", String(Date.now()+14*864e5)); }catch(err){} render(); break;
     case "notifLater": try{ localStorage.setItem("fk-notif-later", String(Date.now()+3*864e5)); }catch(err){} renderKeepScroll(); break;
     case "shiftOpen": shiftSheet(Number(t.getAttribute("data-di")), t.getAttribute("data-k")); break;
     case "shiftGo": shiftGo(Number(t.getAttribute("data-di")), t.getAttribute("data-k"), Number(t.getAttribute("data-m"))); break;
