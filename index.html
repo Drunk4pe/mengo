@@ -878,8 +878,54 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
 .zform.gform .fl input,.zform.gform .fl select,.zform.iform .fl input,.zform.iform .fl select{width:100%;font-size:16px;padding:10px;min-height:46px}
 .zform.gform .two,.zform.iform .two{gap:10px;align-items:end}
 .zform.gform > .btn,.zform.iform > .btn{width:100%;min-height:48px}</style>
+<style>
+/* Ladebildschirm: Mengo rollt, bis die App bereit ist */
+#splash{position:fixed;inset:0;z-index:9999;background:#f4f6f1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:opacity .35s ease;font-family:"Poppins",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#splash.sp-out{opacity:0;pointer-events:none}
+.sp-stage{position:relative;width:220px;height:118px}
+.sp-roll{position:absolute;left:50%;top:16px;width:88px;height:88px;margin-left:-44px;animation:spRoll 1.5s ease-in-out infinite alternate}
+.sp-roll svg{width:100%;height:100%;overflow:visible}
+.sp-shadow{position:absolute;left:50%;bottom:6px;width:64px;height:10px;margin-left:-32px;border-radius:50%;background:rgba(22,35,28,.13);animation:spShadow 1.5s ease-in-out infinite alternate}
+.sp-ground{position:absolute;left:10px;right:10px;bottom:10px;height:2px;border-radius:1px;background:#dce3d8}
+.sp-name{font-size:28px;font-weight:700;color:#1e6b47;letter-spacing:.3px}
+.sp-say{font-size:15px;color:#5c6a62;min-height:22px}
+@keyframes spRoll{from{transform:translateX(-62px) rotate(-200deg)}to{transform:translateX(62px) rotate(200deg)}}
+@keyframes spShadow{from{transform:translateX(-62px)}to{transform:translateX(62px)}}
+@media (prefers-reduced-motion:reduce){.sp-roll,.sp-shadow{animation:none!important}}
+</style>
 </head>
 <body>
+<div id="splash" role="status" aria-live="polite">
+  <div class="sp-stage" aria-hidden="true">
+    <div class="sp-ground"></div><div class="sp-shadow"></div>
+    <div class="sp-roll"><svg viewBox="14 22 72 72">
+      <defs>
+        <linearGradient id="spG" x1="0.85" y1="0.05" x2="0.2" y2="1"><stop offset="0" stop-color="#e8452c"/><stop offset=".32" stop-color="#f7862b"/><stop offset=".62" stop-color="#fcc83a"/><stop offset=".86" stop-color="#d9c02a"/><stop offset="1" stop-color="#7fb53a"/></linearGradient>
+      </defs>
+      <path d="M50 31c-1-6 1-10 5-13" stroke="#6b4423" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <path d="M55 22c5-6 13-6 17-4-3 6-11 8-17 4z" fill="#4caf50"/>
+      <ellipse cx="50" cy="58" rx="25" ry="29" transform="rotate(-12 50 58)" fill="url(#spG)"/>
+      <ellipse cx="41" cy="44" rx="4.5" ry="8" transform="rotate(-8 41 44)" fill="#fff" opacity=".28"/>
+      <circle cx="43" cy="59" r="3.2" fill="#3a2418"/><circle cx="58" cy="59" r="3.2" fill="#3a2418"/>
+      <circle cx="44" cy="58" r="1" fill="#fff"/><circle cx="59" cy="58" r="1" fill="#fff"/>
+      <path d="M44 67q6.5 5 13 0" stroke="#3a2418" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    </svg></div>
+  </div>
+  <div class="sp-name">Mengo</div>
+  <div class="sp-say" id="spSay">Lädt …</div>
+</div>
+<script>(function(){
+  var el = document.getElementById("splash"), say = document.getElementById("spSay"), t0 = Date.now(), gone = false;
+  var says = ["Schnippelt Zwiebeln …","Rechnet Nudeln hoch …","Zählt die Semmeln …","Rührt die Soße um …","Sortiert den Einkauf …","Schaut ins Lager …","Deckt den Tisch …"];
+  var i = Math.floor(Math.random()*says.length); say.textContent = says[i];
+  var iv = setInterval(function(){ i = (i+1)%says.length; say.textContent = says[i]; }, 1200);
+  // Ausblenden, sobald die App bereit ist – kurz sichtbar lassen, damit es nicht nur aufblitzt
+  window.mengoSplashHide = function(){
+    if(gone) return; gone = true;
+    setTimeout(function(){ el.classList.add("sp-out"); setTimeout(function(){ clearInterval(iv); if(el.parentNode) el.parentNode.removeChild(el); }, 400); }, Math.max(0, 450-(Date.now()-t0)));
+  };
+  setTimeout(window.mengoSplashHide, 6000);   // Sicherheitsnetz, falls etwas hängt
+})();</script>
 <div id="app"></div>
 <script>var FK = (function(){
 var DIETS = [
@@ -1703,7 +1749,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "3.6.1";
+var APP_VERSION = "3.7";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -4104,6 +4150,7 @@ function applyPatchC(base, p){
   if(isObj(p.srem)) Object.keys(p.srem).forEach(function(k){ if(BAD_KEYS[k]||!Array.isArray(p.srem[k])||!Array.isArray(o[k])) return; o[k]=o[k].filter(function(v){ return p.srem[k].indexOf(v)<0; }); });
   return o;
 }
+var liveFirstSync = null;   // beim Start: Ladebildschirm wartet auf die ersten Daten vom Team
 var live = {ws:null, open:false, everOpen:false, code:"", id:"", base:null, rev:0, people:[], retry:0, timer:null, ping:null, sendT:null, mode:"", poll:null, lastPres:"", dirty:false};
 function liveUrl(){ var s=serverUrl(); return s ? s.replace(/^http/,"ws")+"/room" : ""; }
 function liveConnect(){
@@ -4135,6 +4182,7 @@ function liveRetry(){
 function liveSend(o){ if(live.ws && live.open){ try{ live.ws.send(JSON.stringify(o)); return true; }catch(e){} } return false; }
 function liveMsg(m){
   if(!S || !S.share) return;
+  if(liveFirstSync && (m.t==="welcome" || m.t==="state" || m.t==="error")) setTimeout(liveFirstSync, 0);
   if(m.t==="welcome"){
     live.id = m.id; live.people = (m.people||[]).filter(function(p){ return p.id!==m.id; });
     if(m.data==null){ live.base = {data:{}}; live.rev = 0; liveSend({t:"patch", init:true, patch:{set:projPayload(S)}}); }
@@ -4200,7 +4248,7 @@ function schedulePush(){ liveSchedule(); }
 function liveFallback(){ live.mode = "http"; clearInterval(live.poll); live.poll = setInterval(httpPull, 4000); httpPull(); renderLiveBits(); }
 function httpPull(){
   if(!S || !S.share) return; var code = S.share.code;
-  aiCall({task:"share_get", code:code}).then(function(r){ if(!S || !S.share || S.share.code!==code) return; lastSyncErr = false; lastSyncAt = Date.now(); if(r && r.data && r.rev > (S.share.rev||0)) receiveState(r.data, r.rev, r.by||"", "http", null, false); renderLiveBits(); }).catch(function(){ lastSyncErr = true; renderLiveBits(); });
+  aiCall({task:"share_get", code:code}).then(function(r){ if(!S || !S.share || S.share.code!==code) return; lastSyncErr = false; lastSyncAt = Date.now(); if(r && r.data && r.rev > (S.share.rev||0)) receiveState(r.data, r.rev, r.by||"", "http", null, false); renderLiveBits(); if(liveFirstSync) liveFirstSync(); }).catch(function(){ lastSyncErr = true; renderLiveBits(); if(liveFirstSync) liveFirstSync(); });
 }
 function httpPush(){
   if(!S || !S.share) return; var code = S.share.code;
@@ -4988,6 +5036,15 @@ handleShare();
 handleJoinLink();
 handleOpenLink();
 timersLoad();
+(function(){
+  function hide(){ liveFirstSync = null; if(window.mengoSplashHide) window.mengoSplashHide(); }
+  // Geteilte Freizeit offen? Dann gleich verbinden und den Ladebildschirm stehen lassen, bis die aktuellen Daten da sind (höchstens 3 s)
+  if(S && S.share && aiOn()){
+    liveFirstSync = hide;
+    if(!live.ws && live.mode!=="http") liveConnect();
+    setTimeout(function(){ if(liveFirstSync) hide(); }, 3000);
+  } else hide();
+})();
 setTimeout(pushSync, 2500);
 setTimeout(function(){ fbRefresh(function(){ if(fbUnread() && tab==='home' && !S) render(); }); if(adminKey()) adminLoad(); }, 1500);
 })();</script>
