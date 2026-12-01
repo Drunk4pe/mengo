@@ -896,6 +896,19 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
 .mengo-off{display:flex;align-items:center;gap:6px}.mengo-off .mg{width:26px;height:28px}
 .lh.ai{background:#fff7e6;border-left:3px solid var(--mango)}
 @media (prefers-reduced-motion:reduce){.mengo .mg{animation:none}}
+/* schmale Handys (320–360 px): nichts darf seitlich überstehen */
+.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:620px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.dish{min-width:0;overflow-wrap:anywhere}
+.booktile-row{flex-wrap:wrap}.booktile{min-width:170px}
+.chip{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.it,.card h3,.card b,.lh{overflow-wrap:anywhere}
+body{overflow-x:clip}
+/* Tippflächen mindestens ~36 px (Finger) */
+.epsdel{min-width:36px;min-height:36px}
+.zcol .x,.zcol [data-act="cookFrom"],.zcol [data-act="dayEdit"]{min-width:36px;min-height:36px}
+.diet .dl{min-width:0;flex:1;overflow-wrap:anywhere}
+.diet .mini{flex:none}
 .vartip{background:var(--mango2);border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px;line-height:1.4}
 .card.list.sonder{border:2px dashed #7fb53a}
 .noob ul{margin:6px 0 2px;padding-left:20px}.noob li{margin:4px 0;font-size:14px}
@@ -1798,7 +1811,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "4.3";
+var APP_VERSION = "4.4";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -1851,7 +1864,7 @@ function sanitizeProject(d, ids){
   if(Array.isArray(d.pairNo)) o.pairNo = d.pairNo.slice(0,60).map(function(x){ return str(x,80); }).filter(Boolean);
   if(Array.isArray(d.inUse)) o.inUse = d.inUse.slice(0,300).map(function(x){ return str(x,30); }).filter(Boolean);
   var idl = function(a){ return (Array.isArray(a)?a:[]).slice(0,8).filter(function(x){ return /^[a-z0-9]{3,30}$/i.test(x||""); }); };
-  if(d.fromLager && typeof d.fromLager==="object") Object.keys(d.fromLager).slice(0,300).forEach(function(k){ var v = d.fromLager[k]; if(!v || /^(__proto__|constructor|prototype)$/.test(k) || k.length>120) return; var ids = idl(v.ids); if(ids.length) o.fromLager[k] = {ids:ids, full:!!v.full, n:str(v.n,120)}; });
+  if(d.fromLager && typeof d.fromLager==="object") Object.keys(d.fromLager).slice(0,300).forEach(function(k){ var v = d.fromLager[k]; if(!v || /^(__proto__|constructor|prototype)$/.test(k) || k.length>120) return; var ids = idl(v.ids); if(ids.length){ o.fromLager[k] = {ids:ids, full:!!v.full, n:str(v.n,120)}; var vq = Number(v.q); if(isFinite(vq) && vq>0 && vq<1e7) o.fromLager[k].q = vq; } });
   if(d.lagerNo && typeof d.lagerNo==="object") Object.keys(d.lagerNo).slice(0,300).forEach(function(k){ if(/^(__proto__|constructor|prototype)$/.test(k) || k.length>120) return; var ids = idl(d.lagerNo[k]); if(ids.length) o.lagerNo[k] = ids; });
   return o;
 }
@@ -2159,7 +2172,7 @@ function viewEinkauf(){
   var pct = total ? Math.round(done/total*100) : 0;
   var lg = lagerById(S.lager);
   h += '<section class="card shopbar"><div class="shophead"><div><b class="bignum">'+done+'<small> von '+total+'</small></b><span class="muted small">erledigt</span></div><button class="btn sm" data-tab="scan">'+icon("scan",18)+' Scannen</button></div><div class="prog" role="progressbar" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+pct+'%"></i></div>';
-  h += '<div class="lgrow"><span>📦 Lager</span><select id="einkLager" aria-label="Lager wählen">'+lagerPickOpts(S.lager)+'</select>'+(lg?'<button class="link" data-tab="lager">ansehen</button>':'')+'</div>'+(lg?'<p class="muted small">📦 = liegt im Lager. Mitnehmen nicht vergessen – nach der Freizeit fragt die App, was übrig ist.</p>':'')+(askN?'<p class="asknote">📦 Bei <b>'+askN+'</b> '+(askN>1?'Artikeln':'Artikel')+' liegt vielleicht schon etwas Passendes im Lager – bitte kurz bestätigen (gelb markiert).</p>':'');
+  h += '<div class="lgrow"><span>📦 Lager</span><select id="einkLager" aria-label="Lager wählen">'+lagerPickOpts(S.lager)+'</select>'+(lg?'<button class="link" data-tab="lager">ansehen</button>':'')+'</div>'+(lg?'<p class="muted small">📦 = liegt im Lager. Mitnehmen nicht vergessen – nach der Freizeit fragt die App, was übrig ist.</p>':'')+(askN?'<p class="asknote">📦 Bei <b>'+askN+'</b> '+(askN>1?'Artikeln':'Artikel')+' liegt vielleicht schon etwas Passendes im Lager – bitte kurz bestätigen. <button class="link" data-act="askJump">Zeigen ↓</button></p>':'');
   h += '<div class="tb"><button class="btn sm'+(hideDone?' on':'')+'" data-act="hideDone" aria-pressed="'+(hideDone?'true':'false')+'">'+(hideDone?'Erledigte zeigen':'Erledigte ausblenden')+'</button><button class="btn sm" data-tab="zutaten">📋 Zutaten pro Gericht</button><button class="btn sm" data-act="exGo">＋ Artikel</button><button class="btn sm more" data-act="shopMore" aria-label="Weitere Optionen">⋯</button></div>';
   if((G.avoid||[]).length) h += '<p class="avoidnote">🚫 Ihr meidet: '+G.avoid.map(function(a){ return esc(a.name); }).join(", ")+'. Betroffene Artikel sind markiert – beim Einkauf auf die Marke achten oder scannen.</p>';
   h += '</section>';
@@ -2185,7 +2198,7 @@ function viewEinkauf(){
   extra.forEach(function(e, i){
     h += '<div class="it'+(e.done?' done':'')+'" data-act="checkExtra" data-i="'+i+'"><span class="cb"></span><span class="itx"><span><b>'+esc(e.n)+'</b>'+(e.q?' <span class="q">'+esc(e.q)+'</span>':'')+'</span></span><button class="x" data-act="delExtra" data-i="'+i+'">✕</button></div>';
   });
-  h += '<div class="addrow"><input id="exN" placeholder="z. B. Spülmittel"><input id="exQ" placeholder="Menge" class="short"><button class="btn" data-act="addExtra">＋</button></div></div>';
+  h += '<div class="addrow"><input id="exN" placeholder="z. B. Spülmittel" aria-label="Eigener Artikel"><input id="exQ" placeholder="Menge" class="short" aria-label="Menge"><button class="btn" data-act="addExtra">＋</button></div></div>';
   h += '</div>';
   h += '<button class="btn primary wide" data-tab="zeitplan">Weiter zum Zeitplan</button>';
   h += '<button class="btn wide ghost" data-tab="reste">Nach der Freizeit: Reste ins Lager</button>';
@@ -2221,6 +2234,10 @@ function lagerState(lg, it){
 }
 function lagerState0(lg, it){
   var fl = (S.fromLager||{})[it.key];
+  if(fl && fl.full && fl.q && it.q!=null && it.q > fl.q*1.15){   // z. B. Leute nachgemeldet: reicht die Lagerware noch?
+    var xg = (G.inv[lg.id]||[]).filter(function(x){ return fl.ids.indexOf(x.id)>=0; });
+    if(xg.length) return {st:"ask", inv:xg, why:"Ihr braucht jetzt mehr als beim Bestätigen ("+FK.fmt(fl.q, it.u, it.n)+" → "+FK.fmt(it.q, it.u, it.n)+") – reicht es noch?", fit:"unklar", again:true};
+  }
   if(fl){ var xs = (G.inv[lg.id]||[]).filter(function(x){ return fl.ids.indexOf(x.id)>=0; }); return {st:"ok", full:fl.full, inv:xs, label:xs.length ? xs.map(function(x){ return x.n+(x.q!=null?' ('+qText(x.q, x.u)+')':''); }).join(", ") : (fl.n||"Lagerware")}; }
   if(it.q==null) return null;
   var no = (S.lagerNo||{})[it.key]||[], fresh = function(xs){ return xs.filter(function(x){ return no.indexOf(x.id)<0; }); };
@@ -2244,7 +2261,7 @@ function lagerHint(lg, it){
   if(ls && ls.st==="ask"){
     var ids = ls.inv.map(function(x){ return x.id; }).join(",");
     return '<span class="lh ask">📦 Im Lager: <b>'+esc(ls.inv.map(function(x){ return x.n+(x.q!=null?' ('+qText(x.q, x.u)+')':''); }).join(", "))+'</b>. Passt das für „'+esc(it.n.replace(/\s*\(.*?\)/g,""))+'“ ('+FK.fmt(it.q, it.u, it.n)+')?'+(ls.why?'<br><small>✨ Mengo: '+esc(ls.why)+'</small>':'')+
-      '<span class="lqb"><button class="btn sm primary" data-act="lgYes" data-key="'+esc(it.key)+'" data-ids="'+esc(ids)+'">✓ Passt & reicht</button><button class="btn sm" data-act="lgPart" data-key="'+esc(it.key)+'" data-ids="'+esc(ids)+'">Passt, zu wenig</button><button class="btn sm ghost" data-act="lgNo" data-key="'+esc(it.key)+'" data-ids="'+esc(ids)+'">✕ Nein</button></span></span>';
+      '<span class="lqb"><button class="btn sm primary" data-act="lgYes" data-key="'+esc(it.key)+'" data-ids="'+esc(ids)+'" data-q="'+(it.q||"")+'">✓ Passt & reicht</button><button class="btn sm" data-act="lgPart" data-key="'+esc(it.key)+'" data-ids="'+esc(ids)+'" data-q="'+(it.q||"")+'">Passt, zu wenig</button><button class="btn sm ghost" data-act="lgNo" data-key="'+esc(it.key)+'" data-ids="'+esc(ids)+'">✕ Nein</button></span></span>';
   }
   if(ls && (ls.st==="ok" || ls.st==="auto")) return '<span class="lh ok">📦 '+(ls.full ? 'Aus dem Lager: <b>'+esc(ls.label)+'</b> – nichts kaufen' : 'Teilweise aus dem Lager: <b>'+esc(ls.label)+'</b> – Rest kaufen')+' <button class="link" data-act="lgUndo" data-key="'+esc(it.key)+'" data-ids="'+esc(ls.inv.map(function(x){ return x.id; }).join(","))+'" data-auto="'+(ls.st==="auto"?1:0)+'">'+(ls.full?'Doch kaufen':'Ändern')+'</button></span>';
   var m = lagerHas(lg.id, it.n, it.u, S.area);
@@ -2783,7 +2800,7 @@ function renderPicker(){
   var sw = pick.swap!=null && S.plan[pick.swap] ? RECIPES[S.plan[pick.swap].rid] : null;
   var h = sheetHead(sw ? 'Statt '+sw.name : d.name+' · '+SLOT_BY[pick.slot].l);
   if(sw) h += '<p class="muted small">Tag, Portionen und wer sich kümmert bleiben gleich.</p>';
-  if(!sw) h += '<div class="norec"><b>📝 Ohne Rezept</b><div class="dchips">'+["Reste essen","Grillen","Lunchpakete","Auswärts essen","Brotzeit"].map(function(x){ return '<button class="dchip" data-act="noteSet" data-v="'+esc(x)+'">'+esc(x)+'</button>'; }).join('')+'</div><div class="norow"><input id="noteTxt" maxlength="40" placeholder="oder eigener Text, z. B. Pizza bestellen" value="'+esc(slotNote(d, pick.slot))+'"><button class="btn sm" data-act="noteOwn">Übernehmen</button></div></div>';
+  if(!sw) h += '<div class="norec"><b>📝 Ohne Rezept</b><div class="dchips">'+["Reste essen","Grillen","Lunchpakete","Auswärts essen","Brotzeit"].map(function(x){ return '<button class="dchip" data-act="noteSet" data-v="'+esc(x)+'">'+esc(x)+'</button>'; }).join('')+'</div><div class="norow"><input id="noteTxt" maxlength="40" aria-label="Eigener Text für die Mahlzeit" placeholder="oder eigener Text, z. B. Pizza bestellen" value="'+esc(slotNote(d, pick.slot))+'"><button class="btn sm" data-act="noteOwn">Übernehmen</button></div></div>';
   h += '<input id="pickQ" class="search" type="search" placeholder="Gericht suchen …" value="'+esc(pick.q)+'" aria-label="Gericht suchen" autocomplete="off">';
   var planned = {}; S.plan.forEach(function(p){ planned[p.rid] = 1; });
   var list = meatFilter(sortVeg(Object.keys(RECIPES).map(function(k){ return RECIPES[k]; })));
@@ -3770,7 +3787,7 @@ function viewZeitplan(){
   h += '<div class="zcols" id="zcols">';
   S.days.forEach(function(d, di){
     var items = sortedItems(d), firstOpen = items.filter(function(x){ return !x.done; })[0];
-    h += '<section class="zcol" data-di="'+di+'"><div class="dayhead"><input class="dayname" data-di="'+di+'" value="'+esc(d.name)+'" maxlength="30"><button class="x" data-act="printDay" data-di="'+di+'" title="Diesen Tag drucken">🖨️</button><button class="x" data-act="dayEdit" data-di="'+di+'" title="Tag bearbeiten: Mahlzeiten, Uhrzeiten, löschen" aria-label="Tag bearbeiten">✏️</button></div>';
+    h += '<section class="zcol" data-di="'+di+'"><div class="dayhead"><input class="dayname" data-di="'+di+'" value="'+esc(d.name)+'" maxlength="30" aria-label="Name des Tages"><button class="x" data-act="printDay" data-di="'+di+'" title="Diesen Tag drucken">🖨️</button><button class="x" data-act="dayEdit" data-di="'+di+'" title="Tag bearbeiten: Mahlzeiten, Uhrzeiten, löschen" aria-label="Tag bearbeiten">✏️</button></div>';
     var rsum = [d.tl&&("👥 "+d.tl), d.kl&&("🍳 "+d.kl), d.schlaf&&("🌙 "+d.schlaf), d.einkauf&&("🛒 "+d.einkauf)].filter(Boolean).join(" · ");
     h += '<details class="droles-d"><summary>'+(rsum?esc(rsum):'👥 Dienste eintragen (Teamleitung, Küche …)')+'</summary><div class="droles">'+roleInput(di,"tl","👥 Teamleitung",d.tl,40)+roleInput(di,"kl","🍳 Küchenleitung",d.kl,40)+roleInput(di,"schlaf","🌙 Schlafdienst",d.schlaf,60)+roleInput(di,"einkauf","🛒 Einkauf",d.einkauf,60)+'</div></details>';
     var lastB = -1, isToday = di===tdi, nhm = nowHM(), nowDone = !isToday;
@@ -4617,6 +4634,8 @@ function diffProjects(a,b){
   return out;
 }
 var UNITS = ["g","kg","ml","l","Stk","Pck","Dose","Glas","Fl","Kiste","Karton","Sack","Kasten","Eimer","Netz","Bund"];
+// eigene Einheiten (z. B. „Becher“, „Tube“) bleiben erhalten statt still zu „g“ zu werden
+function unitOpts(u){ var l = UNITS.slice(); if(u && l.indexOf(u)<0) l.unshift(u); return l.map(function(x){ return '<option'+(x===u?' selected':'')+'>'+esc(x)+'</option>'; }).join(''); }
 var UNIT_WORDS = [[/^(g|gr|gramm)$/,"g"],[/^(kg|kilo|kilogramm)$/,"kg"],[/^(ml|milliliter)$/,"ml"],[/^(l|liter|ltr)$/,"l"],[/^(stk|stück|stueck|st|x|mal|×)$/,"Stk"],[/^(pck|pack|packung|packungen|päckchen|pckg|tüte|tüten|beutel|pkg)$/,"Pck"],[/^(dose|dosen)$/,"Dose"],[/^(glas|gläser|glaeser)$/,"Glas"],[/^(fl|flasche|flaschen)$/,"Fl"],[/^(kiste|kisten)$/,"Kiste"],[/^(karton|kartons|kartone)$/,"Karton"],[/^(sack|säcke|saecke)$/,"Sack"],[/^(kasten|kästen|kaesten)$/,"Kasten"],[/^(eimer)$/,"Eimer"],[/^(netz|netze)$/,"Netz"],[/^(bund|bünde|bunde)$/,"Bund"]];
 var UNIT_PL = {Kiste:"Kisten", Karton:"Kartons", Sack:"Säcke", Kasten:"Kästen", Eimer:"Eimer", Netz:"Netze", Bund:"Bund", Dose:"Dosen", Glas:"Gläser", Fl:"Fl", Pck:"Pck", Stk:"Stk"};
 function parseQty(t){
@@ -4797,7 +4816,7 @@ function viewLager(){
   var h = '<div class="card"><h2>📦 Lager & Vorräte</h2><p class="muted small">Jedes Lager ist getrennt – z. B. „Dekanat Freising“, „KJR“ oder eine Kirchengemeinde. Ein Lager kannst du in <b>Bereiche</b> unterteilen, z. B. „Küchenkiste“, „Keller“ oder „Gemeinde Moosburg“. Bei der nächsten Freizeit wählst du einfach das Lager oder einen Bereich aus.</p>';
   if(!curLager || !lagerById(curLager)) curLager = (S && S.lager) || (G.lager[0]||{}).id || "";
   if(G.lager.length) h += '<div class="chips lchips">'+G.lager.map(function(l){ return '<button class="chip'+(l.id===curLager?' on':'')+'" data-act="pickLager" data-id="'+esc(l.id)+'">'+esc(l.name)+'</button>'; }).join('')+'</div>';
-  h += '<div class="addrow"><input id="lgN" maxlength="40" placeholder="Neues Lager, z. B. Dekanat Landshut"><button class="btn" data-act="addLager">＋ Lager</button></div></div>';
+  h += '<div class="addrow"><input id="lgN" maxlength="40" aria-label="Name des neuen Lagers" placeholder="Neues Lager, z. B. Dekanat Landshut"><button class="btn" data-act="addLager">＋ Lager</button></div></div>';
   var l = lagerById(curLager);
   if(!l) return h + '<p class="muted center">Noch kein Lager angelegt.</p>';
   l.areas = l.areas || [];
@@ -4931,7 +4950,7 @@ function viewReste(){
 }
 function resteRow(key, n, q, u, cat, fromLager, open, mhd){
   var cold = cat==="kuehl";
-  return '<div class="rr'+(cold?' cold':'')+'" data-key="'+esc(key)+'" data-n="'+esc(n)+'"><div class="rn"><b>'+esc(n)+'</b>'+(fromLager?'<small>vorher im Lager: '+esc(fromLager)+'</small>':'')+(cold?'<small>🧊 Kühlware – angebrochen in den Kühlschrank</small>':'')+'</div><div class="rq"><input type="text" inputmode="decimal" class="rqn" placeholder="übrig" value="'+(fromLager&&q!=null?esc(String(q).replace(".",",")):'')+'"><select>'+UNITS.map(function(x){ return '<option'+(x===u?' selected':'')+'>'+x+'</option>'; }).join('')+'</select><label class="mhdl">MHD<input type="date" class="rqm" value="'+esc(mhd&&mhd.length===7?mhd+"-01":(mhd||""))+'"></label><label class="ckl small"><input type="checkbox" class="rqo"'+(open?' checked':'')+'> angebrochen</label></div></div>';
+  return '<div class="rr'+(cold?' cold':'')+'" data-key="'+esc(key)+'" data-n="'+esc(n)+'"><div class="rn"><b>'+esc(n)+'</b>'+(fromLager?'<small>vorher im Lager: '+esc(fromLager)+'</small>':'')+(cold?'<small>🧊 Kühlware – angebrochen in den Kühlschrank</small>':'')+'</div><div class="rq"><input type="text" inputmode="decimal" class="rqn" placeholder="übrig" value="'+(fromLager&&q!=null?esc(String(q).replace(".",",")):'')+'"><select>'+unitOpts(u)+'</select><label class="mhdl">MHD<input type="date" class="rqm" value="'+esc(mhd&&mhd.length===7?mhd+"-01":(mhd||""))+'"></label><label class="ckl small"><input type="checkbox" class="rqo"'+(open?' checked':'')+'> angebrochen</label></div></div>';
 }
 function resteCollect(){
   var l = lagerById(S.lager), area = $("rsB") ? $("rsB").value : "", out = [];
@@ -5037,7 +5056,7 @@ function pantryReview(items, nPhotos){
   h += '<div class="list prlist">'+items.map(function(it){
     var mv = it.mhd ? (it.mhd.length===7 ? it.mhd+"-01" : it.mhd) : "";
     return '<div class="pr'+(it.sure?'':' unsure')+'"><label class="ckl"><input type="checkbox" class="prc"'+(it.sure?' checked':'')+' aria-label="'+esc(it.n)+' übernehmen"></label><div class="prmain"><div class="prtop"><input class="prn" value="'+esc(it.n)+'" maxlength="80" aria-label="Name">'+(it.sure?'':'<span class="prq-u" title="KI war unsicher">?</span>')+'</div>'+
-      '<div class="prbot"><input class="prq" value="'+esc(it.q!=null?String(it.q).replace(".",","):"")+'" placeholder="Menge" inputmode="decimal" aria-label="Menge"><select class="pru" aria-label="Einheit">'+UNITS.map(function(u){ return '<option'+(u===it.u?' selected':'')+'>'+u+'</option>'; }).join('')+'</select><label class="prmw">MHD<input class="prm" type="date" value="'+esc(mv)+'" aria-label="MHD"></label></div>'+
+      '<div class="prbot"><input class="prq" value="'+esc(it.q!=null?String(it.q).replace(".",","):"")+'" placeholder="Menge" inputmode="decimal" aria-label="Menge"><select class="pru" aria-label="Einheit">'+unitOpts(it.u)+'</select><label class="prmw">MHD<input class="prm" type="date" value="'+esc(mv)+'" aria-label="MHD"></label></div>'+
       ((it.info||it.open)?'<small class="muted">'+esc(it.info)+(it.open?(it.info?' · ':'')+'angebrochen':'')+'</small>':'')+'<input type="hidden" class="pro" value="'+(it.open?1:0)+'"></div></div>';
   }).join('')+'</div>';
   h += '<div class="sh-foot"><button class="btn primary" data-act="pantrySave">Angehakte ins Lager</button></div>';
@@ -5099,11 +5118,16 @@ document.addEventListener("click", function(e){
     case "diet": var k = t.getAttribute("data-k"); S.diets[k] = Math.max(0, Math.min(S.persons, (S.diets[k]||0) + Number(t.getAttribute("data-d")))); save(); render(); break;
     case "cust": var ci = Number(t.getAttribute("data-i")); S.custom[ci].count += Number(t.getAttribute("data-d")); if(S.custom[ci].count<=0) S.custom.splice(ci,1); save(); render(); break;
     case "lgYes": case "lgPart":
-      S.fromLager = S.fromLager||{}; var lgk = t.getAttribute("data-key"); S.fromLager[lgk] = {ids:t.getAttribute("data-ids").split(",").filter(Boolean), full:a==="lgYes"};
+      S.fromLager = S.fromLager||{}; var lgk = t.getAttribute("data-key"), lgq = Number(t.getAttribute("data-q")); S.fromLager[lgk] = {ids:t.getAttribute("data-ids").split(",").filter(Boolean), full:a==="lgYes"}; if(lgq>0) S.fromLager[lgk].q = lgq;
       save(); toast(a==="lgYes" ? "📦 Aus dem Lager – steht nicht mehr auf dem Einkaufszettel" : "📦 Teilweise aus dem Lager – Rest kaufen"); renderKeepScroll(); break;
     case "lgNo":
-      S.lagerNo = S.lagerNo||{}; var lnk = t.getAttribute("data-key"); S.lagerNo[lnk] = (S.lagerNo[lnk]||[]).concat(t.getAttribute("data-ids").split(",").filter(Boolean)).slice(-8);
+      S.lagerNo = S.lagerNo||{}; var lnk = t.getAttribute("data-key"); if(S.fromLager && S.fromLager[lnk]) delete S.fromLager[lnk]; S.lagerNo[lnk] = (S.lagerNo[lnk]||[]).concat(t.getAttribute("data-ids").split(",").filter(Boolean)).slice(-8);
       save(); renderKeepScroll(); break;
+    case "askJump":
+      var asks = document.querySelectorAll(".lh.ask"), nxt = null;
+      for(var aj=0; aj<asks.length; aj++){ if(asks[aj].getBoundingClientRect().top > 140){ nxt = asks[aj]; break; } }
+      nxt = nxt || asks[0]; if(nxt){ var nit = nxt.closest(".it")||nxt; nit.scrollIntoView({block:"center"}); nit.classList.remove("flash"); void nit.offsetWidth; nit.classList.add("flash"); }
+      break;
     case "lgUndo":
       var luk = t.getAttribute("data-key");
       if(S.fromLager && S.fromLager[luk]) delete S.fromLager[luk];
