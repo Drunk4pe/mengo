@@ -1698,7 +1698,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "3.5.1";
+var APP_VERSION = "3.6";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -1754,7 +1754,7 @@ function sanitizeProject(d, ids){
 }
 function sanitizeGear(x){
   if(!x || !str(x.n,60)) return null;
-  var o = {id:/^[a-z0-9]{3,30}$/i.test(x.id||"")?x.id:dayId(), n:str(x.n,60), cnt:Math.max(1, Math.round(num0(x.cnt,99))||1), note:str(x.note,60), b:/^[a-z0-9]{3,30}$/i.test(x.b||"")?x.b:""};
+  var o = {id:/^[a-z0-9]{3,30}$/i.test(x.id||"")?x.id:dayId(), n:str(x.n,60), cnt:Math.max(0.1, Math.round(num0(x.cnt,999)*10)/10||1), u:str(x.u,12).replace(/[^A-Za-zÄÖÜäöüß]/g,""), note:str(x.note,60), b:/^[a-z0-9]{3,30}$/i.test(x.b||"")?x.b:""};
   if(x.lent && typeof x.lent==="object" && str(x.lent.pn,60)) o.lent = {pid:/^[a-z0-9]{3,30}$/i.test(x.lent.pid||"")?x.lent.pid:"", pn:str(x.lent.pn,60), date:Math.round(num0(x.lent.date,1e13))};
   return o;
 }
@@ -2948,6 +2948,7 @@ function zutatenData(){
   return out;
 }
 var GEAR_PRESETS = ["Gaskocher / Hockerkocher","Gasflasche","Großer Topf 20 l","Großer Topf 50 l","Große Pfanne","Thermobox / Warmhaltebox","Kühlbox","Kaffeemaschine (groß)","Wasserkanister","Spätzlehobel","Grill","Bierzeltgarnitur","Pavillon","Großes Schneidbrett"];
+function gearQ(x){ return (x.cnt!==1 || (x.u && x.u!=="Stk")) ? qText(x.cnt, x.u||"Stk") : ""; }
 function gearOf(lid){ G.gear = G.gear||{}; return G.gear[lid] = G.gear[lid]||[]; }
 function gearReturn(pid){ var n = 0; Object.keys(G.gear||{}).forEach(function(k){ (G.gear[k]||[]).forEach(function(g){ if(g.lent && g.lent.pid===pid){ delete g.lent; n++; } }); }); return n; }
 function viewGear(l){
@@ -2963,16 +2964,16 @@ function viewGear(l){
   return h;
 }
 function gearRow(x, l){
-  return '<div class="grow"><button class="gmain" data-act="gearEdit" data-id="'+esc(x.id)+'"><b>'+esc(x.n)+(x.cnt>1?' <span class="gcnt">'+x.cnt+'×</span>':'')+'</b>'+(x.note?'<small>'+esc(x.note)+'</small>':'')+(x.lent?'<small class="glent">📤 ausgeliehen: '+esc(x.lent.pn)+(x.lent.date?' (seit '+new Date(x.lent.date).toLocaleDateString("de-DE")+')':'')+'</small>':'<small class="gfree">✓ da</small>')+'</button>'+(x.lent?'<button class="btn sm" data-act="gearBack" data-id="'+esc(x.id)+'">Zurück</button>':'')+'</div>';
+  return '<div class="grow"><button class="gmain" data-act="gearEdit" data-id="'+esc(x.id)+'"><b>'+esc(x.n)+(gearQ(x)?' <span class="gcnt">'+esc(gearQ(x))+'</span>':'')+'</b>'+(x.note?'<small>'+esc(x.note)+'</small>':'')+(x.lent?'<small class="glent">📤 ausgeliehen: '+esc(x.lent.pn)+(x.lent.date?' (seit '+new Date(x.lent.date).toLocaleDateString("de-DE")+')':'')+'</small>':'<small class="gfree">✓ da</small>')+'</button>'+(x.lent?'<button class="btn sm" data-act="gearBack" data-id="'+esc(x.id)+'">Zurück</button>':'')+'</div>';
 }
 function gearForm(x, l){ var P = x && x.id ? "e" : "";
   x = x || {n:"", cnt:1, note:"", b:curArea||""};
   return '<div class="zform gform"><label class="fl small">Was?<input id="'+P+'gN" maxlength="60" list="gList" placeholder="z. B. Gaskocher" value="'+esc(x.n)+'"></label><datalist id="gList">'+GEAR_PRESETS.map(function(n){ return '<option value="'+esc(n)+'">'; }).join('')+'</datalist>'+
-    '<div class="two"><label class="fl small">Anzahl<input id="'+P+'gC" type="number" inputmode="numeric" min="1" max="99" value="'+x.cnt+'"></label><label class="fl small">Größe / Notiz<input id="'+P+'gT" maxlength="60" placeholder="z. B. 20 l, Schlauch dabei" value="'+esc(x.note)+'"></label></div>'+
+    '<div class="two"><label class="fl small">Wie viel? <span class="muted">(leer = 1×)</span><input id="'+P+'gC" type="text" maxlength="30" autocomplete="off" placeholder="z. B. 2, 1 Kiste" value="'+esc(x.id && (x.cnt!==1 || (x.u && x.u!=="Stk")) ? qtyIn(x.cnt, x.u) : "")+'"></label><label class="fl small">Größe / Notiz<input id="'+P+'gT" maxlength="60" placeholder="z. B. 20 l, Schlauch dabei" value="'+esc(x.note)+'"></label></div>'+
     (l.areas && l.areas.length ? '<label class="fl small">Wo liegt es?<select id="'+P+'gB">'+areaOptions(l, x.b||"", "– ohne Bereich –")+'</select></label>' : '')+
     '<button class="btn primary" data-act="'+(x.id?'gearSave" data-id="'+esc(x.id):'gearAdd')+'">'+(x.id?'Speichern':'Eintragen')+'</button></div>';
 }
-function readGear(P){ P = P||""; var n = (($(P+"gN")||{}).value||"").trim().slice(0,60); if(!n){ toast("Bitte eintragen, was es ist"); var f = $(P+"gN"); if(f) f.focus(); return null; } return {n:n, cnt:Math.max(1, Math.min(99, parseInt(($(P+"gC")||{}).value,10)||1)), note:(($(P+"gT")||{}).value||"").trim().slice(0,60), b:$(P+"gB")?$(P+"gB").value:""}; }
+function readGear(P){ P = P||""; var n = (($(P+"gN")||{}).value||"").trim().slice(0,60); if(!n){ toast("Bitte eintragen, was es ist"); var f = $(P+"gN"); if(f) f.focus(); return null; } var pq = parseQty(($(P+"gC")||{}).value); return {n:n, cnt:Math.min(999, pq.q), u:pq.u==="Stk"?"":pq.u, note:(($(P+"gT")||{}).value||"").trim().slice(0,60), b:$(P+"gB")?$(P+"gB").value:""}; }
 var GEAR_KEYS = [[/topf/i,/topf|kessel/i],[/pfanne/i,/pfanne/i],[/grill/i,/grill/i],[/kaffee|wasserkocher/i,/kaffee|wasserkocher|thermoskanne/i],[/warmhalte|thermobox/i,/thermobox|warmhalte|isobox|thermo-?port/i],[/spätzle/i,/spätzle/i],[/auflauf|blech/i,/auflauf|blech|gastro/i],[/schneidbrett/i,/schneidbrett/i],[/kühl/i,/kühl/i],[/kocher|herd/i,/kocher|herd/i]];
 function gearFor(toolName){
   if(!S || !S.lager) return [];
@@ -2990,7 +2991,7 @@ function gearSection(){
   h += '<p class="muted small">Tippe auf „Mitnehmen“ – dann steht es auf eurer Liste und im Lager als ausgeliehen.</p>';
   g.forEach(function(x){
     var mine = gearTaken(x), other = x.lent && !mine;
-    h += '<div class="trow'+(mine?' gtaken':'')+'"><span class="ttx gtx"><b>'+esc(x.n)+(x.cnt>1?' ('+x.cnt+'×)':'')+'</b>'+(x.note?'<small>'+esc(x.note)+'</small>':'')+(other?'<small class="glent">📤 ausgeliehen: '+esc(x.lent.pn)+'</small>':'')+(x.b?'<small>'+esc(areaName(l,x.b))+'</small>':'')+'</span>'+
+    h += '<div class="trow'+(mine?' gtaken':'')+'"><span class="ttx gtx"><b>'+esc(x.n)+(gearQ(x)?' ('+esc(gearQ(x))+')':'')+'</b>'+(x.note?'<small>'+esc(x.note)+'</small>':'')+(other?'<small class="glent">📤 ausgeliehen: '+esc(x.lent.pn)+'</small>':'')+(x.b?'<small>'+esc(areaName(l,x.b))+'</small>':'')+'</span>'+
       (mine?'<button class="btn sm on" data-act="gearTake" data-id="'+esc(x.id)+'" aria-pressed="true">✓ Nehmen wir mit</button>':other?'<button class="btn sm" data-act="gearTake" data-id="'+esc(x.id)+'">Trotzdem</button>':'<button class="btn sm" data-act="gearTake" data-id="'+esc(x.id)+'">Mitnehmen</button>')+'</div>';
   });
   return h+'<button class="link small" data-act="gearGo">Lager bearbeiten</button></section>';
@@ -4356,7 +4357,21 @@ function diffProjects(a,b){
   if((a.name||"")!==(b.name||"")||(a.start||"")!==(b.start||"")||(a.end||"")!==(b.end||"")||(a.lager||"")!==(b.lager||"")) out.push("Eckdaten geändert");
   return out;
 }
-var UNITS = ["g","kg","ml","l","Stk","Pck","Dose","Glas","Fl"];
+var UNITS = ["g","kg","ml","l","Stk","Pck","Dose","Glas","Fl","Kiste","Karton","Sack","Kasten","Eimer","Netz","Bund"];
+var UNIT_WORDS = [[/^(g|gr|gramm)$/,"g"],[/^(kg|kilo|kilogramm)$/,"kg"],[/^(ml|milliliter)$/,"ml"],[/^(l|liter|ltr)$/,"l"],[/^(stk|stück|stueck|st|x|mal|×)$/,"Stk"],[/^(pck|pack|packung|packungen|päckchen|pckg|tüte|tüten|beutel|pkg)$/,"Pck"],[/^(dose|dosen)$/,"Dose"],[/^(glas|gläser|glaeser)$/,"Glas"],[/^(fl|flasche|flaschen)$/,"Fl"],[/^(kiste|kisten)$/,"Kiste"],[/^(karton|kartons|kartone)$/,"Karton"],[/^(sack|säcke|saecke)$/,"Sack"],[/^(kasten|kästen|kaesten)$/,"Kasten"],[/^(eimer)$/,"Eimer"],[/^(netz|netze)$/,"Netz"],[/^(bund|bünde|bunde)$/,"Bund"]];
+var UNIT_PL = {Kiste:"Kisten", Karton:"Kartons", Sack:"Säcke", Kasten:"Kästen", Eimer:"Eimer", Netz:"Netze", Bund:"Bund", Dose:"Dosen", Glas:"Gläser", Fl:"Fl", Pck:"Pck", Stk:"Stk"};
+function parseQty(t){
+  t = String(t||"").trim().replace(/\s+/g," ");
+  if(!t) return {q:1, u:"Stk"};
+  var m = t.match(/^(\d+(?:[.,]\d+)?)?\s*[x×]?\s*(.*)$/i), q = m && m[1] ? numIn(m[1]) : 1, w = (m && m[2] || "").trim();
+  if(!(q>0)) q = 1;
+  if(!w) return {q:q, u:"Stk"};
+  var lw = w.toLowerCase().replace(/\.$/,"");
+  for(var i=0;i<UNIT_WORDS.length;i++){ if(UNIT_WORDS[i][0].test(lw)) return {q:q, u:UNIT_WORDS[i][1]}; }
+  var cu = w.replace(/[^A-Za-zÄÖÜäöüß]/g,"").slice(0,12);
+  return {q:q, u:cu ? cu.charAt(0).toUpperCase()+cu.slice(1) : "Stk"};
+}
+function qtyIn(q, u){ if(q==null) return ""; return String(q).replace(".",",")+(u && u!=="Stk" ? " "+u : ""); }
 function baseQ(q, u){ if(q==null) return null; if(u==="kg") return {q:q*1000, u:"g"}; if(u==="l") return {q:q*1000, u:"ml"}; return {q:q, u:u}; }
 var SYN = {spaghetti:"nudel",penne:"nudel",fusilli:"nudel",makkaroni:"nudel",farfalle:"nudel",spirelli:"nudel",nudel:"nudel",basmatireis:"reis",milchreis:"milchreis",langkornreis:"reis",parboiled:"reis",tomat:"tomat",kidneybohn:"kidneybohn"};
 function stem(n){ var x = stem0(n); return SYN[x] || x; }
@@ -4373,7 +4388,7 @@ function lagerHas(lid, name, unit, area){
   return {items:items, have:have, u:bu, ok:ok, soon:soon, exp:exp};
 }
 function numIn(v){ var n = parseFloat(String(v).replace(/\s/g,"").replace(",",".")); return isFinite(n) && n>0 ? Math.min(n, 1e6) : 0; }
-function qText(q, u){ if(q==null) return ""; var b = baseQ(q, u); return FK.fmt(b.q, b.u); }
+function qText(q, u){ if(q==null) return ""; if(u && !/^(g|kg|ml|l|TL|EL)$/.test(u)){ var n = String(Math.round(q*100)/100).replace(".",","); return u==="Stk" ? n+"×" : n+" "+(q===1 ? u : (UNIT_PL[u]||u)); } var b = baseQ(q, u); return FK.fmt(b.q, b.u); }
 function invText(x){ return (x.q!=null ? qText(x.q, x.u) : "")+(x.open?" · angebrochen":"")+(x.mhd?" · MHD "+fDate(x.mhd)+x.mhd.slice(0,4):""); }
 var curLager = "", keepInvOpen = false, lagerMode = "food";
 function areaName(l, aid){ var a = l && (l.areas||[]).filter(function(x){ return x.id===aid; })[0]; return a ? a.name : ""; }
@@ -4414,7 +4429,7 @@ function itemForm(x, l){
   x = x || {n:"", q:"", u:"g", mhd:"", open:false, b:curArea};
   var names = {}; Object.keys(RECIPES).forEach(function(k){ RECIPES[k].ing.forEach(function(i){ names[i.n.replace(/\s*\(.*?\)/g,"")] = 1; }); });
   return '<div class="zform iform"><label class="fl small">Was?<input id="ivN" list="ivList" maxlength="80" placeholder="z. B. Nudeln, H-Milch" value="'+esc(x.n)+'"></label><datalist id="ivList">'+Object.keys(names).sort().map(function(n){ return '<option value="'+esc(n)+'">'; }).join('')+'</datalist>'+
-    '<div class="two"><label class="fl small">Menge<input id="ivQ" type="text" inputmode="decimal" placeholder="z. B. 2,5" value="'+esc(x.q==null?"":String(x.q).replace(".",","))+'"></label><label class="fl small">Einheit<select id="ivU">'+UNITS.map(function(u){ return '<option'+(u===x.u?' selected':'')+'>'+u+'</option>'; }).join('')+'</select></label></div>'+
+    '<label class="fl small">Wie viel? <span class="muted">(leer = 1×)</span><input id="ivQ" type="text" maxlength="30" autocomplete="off" placeholder="z. B. 1 Kiste, 2 kg, 6 Dosen" value="'+esc(x.id ? qtyIn(x.q, x.u) : "")+'"></label>'+
     '<label class="fl small">📅 MHD – mindestens haltbar bis<input id="ivM" type="date" value="'+esc(x.mhd.length===7?x.mhd+"-01":x.mhd)+'"></label>'+
     (l && l.areas && l.areas.length ? '<label class="fl small">Bereich<select id="ivB">'+areaOptions(l, x.b||"", "– ohne Bereich –")+'</select></label>' : '')+
     '<label class="ckl"><input type="checkbox" id="ivO"'+(x.open?' checked':'')+'> angebrochen</label>'+
@@ -4422,9 +4437,9 @@ function itemForm(x, l){
 }
 function readItem(){
   var n = $("ivN").value.trim().slice(0,80); if(!n){ toast("Bitte eintragen, was es ist"); return null; }
-  var q = $("ivQ").value.trim()===""?null:numIn($("ivQ").value);
+  var pq = parseQty($("ivQ").value);
   var cat = FK.category ? FK.category(n) : "";
-  var it = {n:n, q:q, u:$("ivU").value, mhd:$("ivM").value||"", open:$("ivO").checked, c:cat, b:$("ivB")?$("ivB").value:curArea};
+  var it = {n:n, q:pq.q, u:pq.u, mhd:$("ivM").value||"", open:$("ivO").checked, c:cat, b:$("ivB")?$("ivB").value:curArea};
   if(cat==="kuehl" && it.open) toast("🧊 Angebrochen – bitte in den Kühlschrank und bald aufbrauchen");
   return it;
 }
@@ -4693,13 +4708,13 @@ document.addEventListener("click", function(e){
     case "gearQuick": var gqn = t.getAttribute("data-n"); gearOf(curLager).push(sanitizeGear({id:dayId(), n:gqn, cnt:1, b:curArea||""})); touchLager(curLager); save(); render(); toast(gqn+" eingetragen – antippen für Anzahl und Größe"); break;
     case "gearAdd": var ga = readGear(); if(!ga) break; ga.id = dayId(); gearOf(curLager).push(sanitizeGear(ga)); touchLager(curLager); save(); render(); toast(ga.n+" eingetragen"); break;
     case "gearEdit": var gel = lagerById(curLager) || lagerById(S&&S.lager), gex = gel && gearOf(gel.id).filter(function(x){ return x.id===t.getAttribute("data-id"); })[0]; if(!gex) break; showSheet(sheetHead(gex.n)+gearForm(gex, gel)+(gex.lent?'<p class="muted small">📤 ausgeliehen: '+esc(gex.lent.pn)+' <button class="link" data-act="gearBack" data-id="'+esc(gex.id)+'">zurückgegeben</button></p>':'')+'<div class="sh-foot"><button class="btn danger-o" data-act="gearDel" data-id="'+esc(gex.id)+'">Löschen</button></div>'); break;
-    case "gearSave": var gsl = lagerById(curLager), gsx = gsl && gearOf(gsl.id).filter(function(x){ return x.id===t.getAttribute("data-id"); })[0], gsr = readGear("e"); if(!gsx || !gsr) break; gsx.n = gsr.n; gsx.cnt = gsr.cnt; gsx.note = gsr.note; gsx.b = gsr.b; touchLager(gsl.id); save(); closeSheet(); render(); toast("Gespeichert"); break;
+    case "gearSave": var gsl = lagerById(curLager), gsx = gsl && gearOf(gsl.id).filter(function(x){ return x.id===t.getAttribute("data-id"); })[0], gsr = readGear("e"); if(!gsx || !gsr) break; gsx.n = gsr.n; gsx.cnt = gsr.cnt; gsx.u = gsr.u; gsx.note = gsr.note; gsx.b = gsr.b; touchLager(gsl.id); save(); closeSheet(); render(); toast("Gespeichert"); break;
     case "gearDel": var gdl = curLager, gdi = t.getAttribute("data-id"), gdx = gearOf(gdl).filter(function(x){ return x.id===gdi; })[0]; if(!gdx) break; var gdsnap = JSON.stringify(gearOf(gdl)); G.gear[gdl] = gearOf(gdl).filter(function(x){ return x.id!==gdi; }); save(); closeSheet(); render(); setTimeout(function(){ undoToast(gdx.n+" gelöscht", function(){ G.gear[gdl] = JSON.parse(gdsnap); save(); render(); }); }, 60); break;
     case "gearBack": var gbi = t.getAttribute("data-id"); Object.keys(G.gear||{}).forEach(function(k){ G.gear[k].forEach(function(x){ if(x.id===gbi) delete x.lent; }); }); save(); if(sheetOpen()) closeSheet(); render(); toast("Wieder im Lager"); break;
     case "gearGo": if(S && S.lager) curLager = S.lager; lagerMode = "gear"; tab = "lager"; render(); window.scrollTo(0,0); break;
     case "gearTake": var gtl = S.lager, gtx = gearOf(gtl).filter(function(x){ return x.id===t.getAttribute("data-id"); })[0]; if(!gtx) break; var gln = lagerById(gtl).name;
       if(gearTaken(gtx)){ delete gtx.lent; S.tools = (S.tools||[]).filter(function(x){ return !(x.own && x.gid===gtx.id); }); toast(gtx.n+" bleibt im Lager"); }
-      else { gtx.lent = {pid:S.id, pn:S.name, date:Date.now()}; S.tools = S.tools||[]; if(!S.tools.some(function(x){ return x.gid===gtx.id; })) S.tools.push({n:gtx.n+(gtx.cnt>1?" ("+gtx.cnt+"×)":""), own:true, who:"Lager "+gln, gid:gtx.id}); toast(gtx.n+" kommt mit – im Lager als ausgeliehen markiert"); }
+      else { gtx.lent = {pid:S.id, pn:S.name, date:Date.now()}; S.tools = S.tools||[]; if(!S.tools.some(function(x){ return x.gid===gtx.id; })) S.tools.push({n:gtx.n+(gearQ(gtx)?" ("+gearQ(gtx)+")":""), own:true, who:"Lager "+gln, gid:gtx.id}); toast(gtx.n+" kommt mit – im Lager als ausgeliehen markiert"); }
       touchLager(gtl); save(); pushSync(); renderKeepScroll(); break;
     case "toolDone": buzz(); var tdn = t.getAttribute("data-n"), tds = toolState(tdn); tds.done = !tds.done; if(!tds.done) delete tds.done; save(); pushSync(); renderKeepScroll(); break;
     case "toolOff": var ton = t.getAttribute("data-n"); undoable("„"+ton+"“ "+((S.tools||[]).some(function(x){ return x.n===ton && x.own; })?"gelöscht":"ausgeblendet"), function(){ var tos = toolState(ton); if(tos.own){ S.tools = S.tools.filter(function(x){ return x!==tos; }); if(tos.gid && S.lager) gearOf(S.lager).forEach(function(g){ if(g.id===tos.gid && gearTaken(g)) delete g.lent; }); } else tos.off = true; }); renderKeepScroll(); break;
