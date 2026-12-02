@@ -241,14 +241,25 @@ async function handleShopCheck(env, body) {
   const g = body.group || {};
   const info = { persons: Math.min(500, Math.max(1, parseInt(g.persons, 10) || 1)), diets: txt(g.diets, 300), dishes: txt(g.dishes, 400) };
   const content = "Gruppe: " + JSON.stringify(info) + "\nEinkaufsliste (items): " + JSON.stringify(items) + "\nLager (inv): " + JSON.stringify(inv) + "\nGib das JSON zurück.";
-  const out = extractJson(await askClaude(env, SHOP_SYS, content, 1500)) || {};
-  const keys = new Set(items.map(x => x.k)), ids = new Set(inv.map(x => x.id));
-  const matches = (Array.isArray(out.matches) ? out.matches : []).filter(m => m && keys.has(m.k)).map(m => ({
-    k: m.k, ids: (Array.isArray(m.ids) ? m.ids : []).filter(id => ids.has(id)).slice(0, 6),
-    fit: ["reicht", "teilweise", "unklar"].indexOf(m.fit) >= 0 ? m.fit : "unklar", why: txt(m.why, 120)
-  })).filter(m => m.ids.length);
-  const tips = (Array.isArray(out.tips) ? out.tips : []).slice(0, 3).map(t => ({ t: txt(t && t.t, 200), k: (t && keys.has(t.k)) ? t.k : null })).filter(t => t.t.length > 5);
-  return json({ matches, tips });
+  const raw = await askClaude(env, SHOP_SYS, content, 2500);
+  const out = extractJson(raw) || {};
+  // Die KI hält sich nicht immer genau an das Format – nachsichtig auslesen:
+  // Artikel per key ODER Name, Lagerware per id ODER Name, Tipps als Objekt ODER als reiner Text
+  const lc = v => String(v == null ? "" : v).toLowerCase().trim();
+  const keyOf = {}; items.forEach(x => { keyOf[lc(x.k)] = x.k; keyOf[lc(x.n)] = x.k; });
+  const idOf = {}; inv.forEach(x => { idOf[lc(x.id)] = x.id; idOf[lc(x.n)] = x.id; });
+  const findKey = m => keyOf[lc(m.k)] || keyOf[lc(m.key)] || keyOf[lc(m.n)] || keyOf[lc(m.name)] || keyOf[lc(m.item)] || null;
+  const listIds = m => [].concat(m.ids || m.id || m.inv || m.lager || []).map(v => idOf[lc(v && typeof v === "object" ? (v.id || v.n || v.name) : v)]).filter(Boolean);
+  const mlist = Array.isArray(out.matches) ? out.matches : (Array.isArray(out.treffer) ? out.treffer : []);
+  const matches = mlist.filter(m => m && typeof m === "object").map(m => ({
+    k: findKey(m), ids: Array.from(new Set(listIds(m))).slice(0, 6),
+    fit: ["reicht", "teilweise", "unklar"].indexOf(lc(m.fit)) >= 0 ? lc(m.fit) : "unklar", why: txt(m.why || m.grund || m.note, 120)
+  })).filter(m => m.k && m.ids.length);
+  const tlist = Array.isArray(out.tips) ? out.tips : (Array.isArray(out.tipps) ? out.tipps : []);
+  const tips = tlist.slice(0, 3).map(t => typeof t === "string" ? { t: txt(t, 200), k: null } : { t: txt(t && (t.t || t.text || t.tip || t.tipp), 200), k: t ? (keyOf[lc(t.k)] || null) : null }).filter(t => t.t.length > 5);
+  const res = { matches, tips };
+  if (body.debug === true) res.dbg = { raw: txt(raw, 3000), parsed: !!extractJson(raw) };   // nur für den Prüf-Ablauf
+  return json(res);
 }
 
 // =====================================================================
