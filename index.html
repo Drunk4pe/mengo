@@ -1396,15 +1396,41 @@ function compute(recipe, persons, group, ov){
   });
   return {rows:rows, warns:warns};
 }
+// Gleiche Zutat, andere Schreibweise: „Möhren“ = „Karotten“, „große Zucchini“ = „Zucchini“, „Käse gerieben“ = „Geriebener Käse“
+var CANON_SYN = {"möhr":"karott","mohrrüb":"karott","gelberüb":"karott","rüebli":"karott","karott":"karott","porree":"lauch","lauchzwiebel":"frühlingszwiebel","schlagsahn":"sahn","topfen":"quark","erdäpfel":"kartoffel","paradeiser":"tomat","melanzan":"aubergin","paprikaschot":"paprika","semmel":"brötch","schripp":"brötch","weck":"brötch","zucchino":"zucchini","knoblauchzeh":"knoblauch","eier":"ei","champignon":"champignon","pilz":"pilz"};
+var CANON_MULTI = {"reibekä":["gerieb","käse"],"reibekäs":["gerieb","käse"],"streukä":["gerieb","käse"],"streukäs":["gerieb","käse"]};
+var SIZE_WORD = /^(groß|große|großer|großen|großes|gross|grosse|klein|kleine|kleiner|kleinen|kleines|mittel|mittelgroß|mittelgroße|mittelgroßen|riesig|riesige|dick|dicke|dünn|dünne|reif|reife|reifen|frisch|frische|frischer|frischen|bio|ca|etwa|zirka|stück|stk)$/;
+function canonStem(x){ for(var i=0;i<2 && x.length>5;i++){ var y = x.replace(/(en|er|es|e|n|s)$/,""); if(y===x) break; x = y; } return x; }
+function canonToks(n){
+  var out = [];
+  String(n||"").toLowerCase().replace(/^\s*h-/,"").replace(/\(.*?\)/g," ").replace(/[^a-zäöüß]+/g," ").split(" ").forEach(function(w){
+    if(w.length<2 || SIZE_WORD.test(w) || /^(und|mit|oder|in|im|von|der|die|das|für|zum|zb)$/.test(w)) return;
+    var st = canonStem(w);
+    if(CANON_MULTI[w] || CANON_MULTI[st]){ (CANON_MULTI[w]||CANON_MULTI[st]).forEach(function(x){ if(out.indexOf(x)<0) out.push(x); }); return; }   // „Reibekäse“ = „geriebener Käse“
+    w = CANON_SYN[w] || CANON_SYN[st] || st; if(out.indexOf(w)<0) out.push(w);
+  });
+  return out;
+}
+function canonKey(n){ return canonToks(n).slice().sort().join(" "); }
+// ungefähres Stückgewicht, damit „2 Zucchini“ und „500 g Zucchini“ zusammenpassen
+var PIECE_G = {"karott":80,"zucchini":250,"zwiebel":80,"rote zwiebel":80,"paprika":150,"kartoffel":100,"tomat":80,"gurk":400,"salatgurk":400,"aubergin":300,"lauch":250,"brokkoli":400,"blumenkohl":800,"kohlrabi":300,"fenchel":250,"apfel":150,"äpfel":150,"banan":120,"zitron":100,"limett":60,"avocado":200,"champignon":20,"frühlingszwiebel":20,"süßkartoffel":300,"birn":150,"orang":180,"mango":350,"ingwer":50};
+function sizeF(n){ var s = String(n||"").toLowerCase(); return /\b(groß|große|großer|großen|gross)/.test(s) ? 1.5 : /\b(klein|kleine|kleiner|kleinen)/.test(s) ? 0.6 : 1; }
 function shopping(plan, recipesById, group){
   var map = {};
   function add(name, q, u, cat, from, isAlt, opt){
     var sk = (u==="EL"||u==="TL") ? spoonKind(name) : "";
     if(sk && q!=null){ q = q*(u==="EL"?15:5)*(sk==="g"?0.95:1); u = sk; }   // Butter/Öl in g/ml, damit gleiche Artikel zusammenkommen
-    var base = lc(name).replace(/\s*\(.*?\)/g,"").replace(/\s+/g," ").trim() || lc(name);
+    var base = canonKey(name) || lc(name).replace(/\s*\(.*?\)/g,"").replace(/\s+/g," ").trim() || lc(name);
     var key = base+"|"+u+(isAlt?"|x":"");
-    if(!map[key]) map[key] = {key:key, n:name, q:0, qNull:false, u:u, c:cat, from:[], alt:isAlt, opt:opt};
-    else if(!opt) map[key].opt = false;
+    var isNew = !map[key];
+    if(isNew) map[key] = {key:key, n:name, q:0, qNull:false, u:u, c:cat, from:[], alt:isAlt, opt:opt, lk:[]};
+    var lkey = (lc(name).replace(/\s*\(.*?\)/g,"").replace(/\s+/g," ").trim() || lc(name))+"|"+u+(isAlt?"|x":"");   // alte Kennung (bis 4.5) – für übernommene Häkchen
+    if(map[key].lk.indexOf(lkey)<0) map[key].lk.push(lkey);
+    if(!isNew){ if(!opt) map[key].opt = false; if(name!==map[key].n){   // verschiedene Schreibweisen → kürzeste ohne Klammer-Hinweis (gilt ja nicht mehr für alles)
+        var cs = [map[key].n, name].map(function(x){ return x.replace(/\s*\(.*?\)/g,"").trim(); }).filter(function(x){ return x && !SIZE_WORD.test(lc(x).split(" ")[0]); });
+        if(cs.length) map[key].n = cs.sort(function(a,b){ return a.length-b.length; })[0];
+      } }
+    if(u==="Stk" && q!=null){ var pw = PIECE_G[base]; if(pw) map[key].qg = (map[key].qg||0) + q*pw*sizeF(name); else map[key].qgNo = true; }
     if(q==null) map[key].qNull = true; else map[key].q += q;
     if(map[key].from.indexOf(from)<0) map[key].from.push(from);
   }
@@ -1427,7 +1453,14 @@ function shopping(plan, recipesById, group){
     var k2 = k.replace(/\|TL(\|x)?$/, "|EL$1"), el = map[k2];
     if(el && !it.qNull){ el.q += it.q/3; it.from.forEach(function(f){ if(el.from.indexOf(f)<0) el.from.push(f); }); delete map[k]; }
   });
-  var items = Object.keys(map).map(function(k){ var it = map[k]; if(it.q===0 && it.qNull) it.q = null; return it; });
+  // dieselbe Zutat einmal in Stück, einmal in Gramm → zusammen in Gramm (z. B. „2 große Zucchini“ + „500 g Zucchini“)
+  Object.keys(map).forEach(function(k){
+    var it = map[k]; if(it.u!=="Stk" || it.qgNo || !it.qg || it.qNull) return;
+    var gk = k.replace(/\|Stk(\|x)?$/, "|g$1"), gi = map[gk]; if(!gi || gi.qNull) return;
+    gi.q += it.qg; it.from.forEach(function(f){ if(gi.from.indexOf(f)<0) gi.from.push(f); }); it.lk.forEach(function(x){ if(gi.lk.indexOf(x)<0) gi.lk.push(x); });
+    if(!it.opt) gi.opt = false; delete map[k];
+  });
+  var items = Object.keys(map).map(function(k){ var it = map[k]; if(it.q===0 && it.qNull) it.q = null; delete it.qg; delete it.qgNo; return it; });
   var order = CATS.map(function(c){return c.k;});
   items.sort(function(a,b){ var d = order.indexOf(a.c)-order.indexOf(b.c); return d!==0 ? d : a.n.localeCompare(b.n,"de"); });
   return items;
@@ -1479,7 +1512,7 @@ function portionsFromText(text){
   var m = String(text||"").match(/(?:für|zutaten für)\s*(\d+)\s*(?:portion|person|pers)/i) || String(text||"").match(/(\d+)\s*(?:portionen|personen)/i);
   return m ? Number(m[1]) : null;
 }
-return {spoonKind:spoonKind, packParts:packParts, pairGroup:pairGroup, mealCover:mealCover, dietSafe:dietSafe, mealOf:mealOf, DIETS:DIETS, CATS:CATS, SC:SC, APPETITE:APPETITE, allergens:allergens, category:category, scaleType:scaleType, scaleQty:scaleQty, fmt:fmt, packHint:packHint, altFor:altFor, prepRecipe:prepRecipe, conflicts:conflicts, compute:compute, shopping:shopping, parseLines:parseLines, parseNum:parseNum, portionsFromText:portionsFromText, normUnit:normUnit};
+return {canonKey:canonKey, canonStem:canonStem, CANON_SYN:CANON_SYN, SIZE_WORD:SIZE_WORD, spoonKind:spoonKind, packParts:packParts, pairGroup:pairGroup, mealCover:mealCover, dietSafe:dietSafe, mealOf:mealOf, DIETS:DIETS, CATS:CATS, SC:SC, APPETITE:APPETITE, allergens:allergens, category:category, scaleType:scaleType, scaleQty:scaleQty, fmt:fmt, packHint:packHint, altFor:altFor, prepRecipe:prepRecipe, conflicts:conflicts, compute:compute, shopping:shopping, parseLines:parseLines, parseNum:parseNum, portionsFromText:portionsFromText, normUnit:normUnit};
 })();
 if(typeof module!=="undefined") module.exports = FK;
 var FK_RECIPES = [
@@ -1812,7 +1845,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "4.5";
+var APP_VERSION = "4.6";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -2165,6 +2198,7 @@ function viewEinkauf(){
   }
   var items = FK.shopping(effPlan(), RECIPES, group());
   shopSort(items);
+  migrateShopKeys(items);
   var extra = S.extra||[];
   var total = items.length + extra.length;
   var lgx = lagerById(S.lager), covered = function(i){ var ls = lagerState(lgx, i); return ls && (ls.st==="ok"||ls.st==="auto") && ls.full; };
@@ -2466,6 +2500,19 @@ function saveDraft(){
 function ask(text, okLabel, onOk){
   showSheet('<div class="ask"><p>'+esc(text)+'</p><div class="sh-foot"><button class="btn danger-f" id="askOk">'+esc(okLabel)+'</button><button class="btn" data-act="close">Abbrechen</button></div></div>');
   $("askOk").onclick = function(){ closeSheet(); onOk(); };
+}
+// ab 4.6 fassen „Möhren“/„Karotten“ usw. zusammen → neue Kennungen; alte Häkchen und Lager-Bestätigungen mitnehmen
+function migrateShopKeys(items){
+  if(!S) return; var ch = false;
+  items.forEach(function(it){
+    (it.lk||[]).forEach(function(old){
+      if(old===it.key) return;
+      var ci = S.checked.indexOf(old); if(ci>=0){ S.checked.splice(ci,1); if(S.checked.indexOf(it.key)<0) S.checked.push(it.key); ch = true; }
+      if(S.fromLager && S.fromLager[old]){ if(!S.fromLager[it.key]) S.fromLager[it.key] = S.fromLager[old]; delete S.fromLager[old]; ch = true; }
+      if(S.lagerNo && S.lagerNo[old]){ if(!S.lagerNo[it.key]) S.lagerNo[it.key] = S.lagerNo[old]; delete S.lagerNo[old]; ch = true; }
+    });
+  });
+  if(ch) setTimeout(save, 0);
 }
 function shopGroup(it){ return it.alt ? "sonder" : it.c; }
 function shopSort(items){
@@ -4734,7 +4781,7 @@ function mengoCard(){
 // Namen vergleichen: alle wichtigen Wörter statt nur dem ersten („Rote Linsen“ ≠ „Rote Paprika“, „Tomaten passiert“ = „Passierte Tomaten“)
 var NAME_STOP = ["in","im","mit","und","oder","von","der","die","das","bio","frisch","frische","frischer","haltbar","haltbare","packung","packungen","dose","dosen","glas","stück","stk","ca","zb","groß","große","klein","kleine","für","zum"];
 var NAME_QUAL = ["vegan","vegetarisch","laktosefrei","glutenfrei","eifrei","sojafrei","nussfrei","halal","zuckerfrei","alkoholfrei"];
-var NAME_FORM = ["passiert","stückig","getrocknet","geschält","gehackt","gerieben","tiefgekühlt","gemahlen","geräuchert","gekocht"];
+var NAME_FORM = ["passiert","stückig","getrocknet","geschält","gehackt","gerieb","tiefgekühlt","gemahl","geräuchert","gekocht"];
 var NT_CACHE = {}, NM_CACHE = {}, NT_N = 0;
 function nameToks(n){
   var ck = String(n||""); if(NT_CACHE[ck]) return NT_CACHE[ck];
@@ -4745,8 +4792,8 @@ function nameToks0(n){
   var out = [];
   String(n||"").toLowerCase().replace(/^\s*h-/,"").replace(/\(.*?\)/g," ").replace(/[^a-zäöüß ]/g," ").split(/\s+/).forEach(function(x){
     if(x==="tk") x = "tiefgekühlt";
-    if(x.length<3 || NAME_STOP.indexOf(x)>=0) return;
-    if(x.length>5) x = x.replace(/(en|er|es|e|n|s)$/,"");
+    if(x.length<3 || NAME_STOP.indexOf(x)>=0 || FK.SIZE_WORD.test(x)) return;
+    x = FK.CANON_SYN[x] || FK.CANON_SYN[FK.canonStem(x)] || FK.canonStem(x);
     x = SYN[x]||x; if(out.indexOf(x)<0) out.push(x);
   });
   return out;
