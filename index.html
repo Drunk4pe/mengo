@@ -909,6 +909,7 @@ body{overflow-x:clip}
 .zcol .x,.zcol [data-act="cookFrom"],.zcol [data-act="dayEdit"]{min-width:36px;min-height:36px}
 .diet .dl{min-width:0;flex:1;overflow-wrap:anywhere}
 .diet .mini{flex:none}
+.zblock.sub{background:#fff8ea;color:#8a5a00;font-size:13.5px}
 .vartip{background:var(--mango2);border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px;line-height:1.4}
 .card.list.sonder{border:2px dashed #7fb53a}
 .noob ul{margin:6px 0 2px;padding-left:20px}.noob li{margin:4px 0;font-size:14px}
@@ -1811,7 +1812,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "4.4";
+var APP_VERSION = "4.5";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -1876,7 +1877,7 @@ function sanitizeGear(x){
 }
 function sanitizeItem(x){
   if(!x || !str(x.n,80)) return null;
-  return {id:/^[a-z0-9]{3,30}$/i.test(x.id||"")?x.id:dayId(), n:str(x.n,80), q:x.q==null||x.q===""?null:num0(x.q,1e6), u:str(x.u,12).replace(/[^A-Za-zÄÖÜäöü]/g,""), c:str(x.c,12).replace(/[^a-z]/g,""), mhd:/^\d{4}-\d{2}(-\d{2})?$/.test(x.mhd||"")?x.mhd:"", open:!!x.open, ean:/^\d{8,14}$/.test(x.ean||"")?x.ean:"", date:Math.round(num0(x.date,1e13)), from:str(x.from,60), b:/^[a-z0-9]{3,30}$/i.test(x.b||"")?x.b:""};
+  return {id:/^[a-z0-9]{3,30}$/i.test(x.id||"")?x.id:dayId(), n:str(x.n,80), q:x.q==null||x.q===""?null:num0(x.q,1e6), u:str(x.u,12).replace(/[^A-Za-zÄÖÜäöü]/g,""), c:str(x.c,12).replace(/[^a-z]/g,""), mhd:/^\d{4}-\d{2}(-\d{2})?$/.test(x.mhd||"")?x.mhd:"", open:!!x.open, ean:/^\d{8,14}$/.test(x.ean||"")?x.ean:"", date:Math.round(num0(x.date,1e13)), from:str(x.from,60), b:/^[a-z0-9]{3,30}$/i.test(x.b||"")?x.b:"", sp:x.sp===1||x.sp===0?x.sp:undefined};
 }
 function sanitizeOwnList(arr){
   return (Array.isArray(arr)?arr:[]).slice(0,100).filter(function(r){ return r && /^[a-z0-9]{3,40}$/i.test(r.id||"") && Array.isArray(r.ing); }).map(function(r){
@@ -4807,7 +4808,15 @@ var curLager = "", keepInvOpen = false, lagerMode = "food";
 function areaName(l, aid){ var a = l && (l.areas||[]).filter(function(x){ return x.id===aid; })[0]; return a ? a.name : ""; }
 function lagerLabel(p){ var l = lagerById(p.lager); if(!l) return ""; var a = areaName(l, p.area); return l.name+(a?" › "+a:""); }
 function areaOptions(l, sel, allLabel){ return '<option value="">'+esc(allLabel)+'</option>'+((l&&l.areas)||[]).map(function(a){ return '<option value="'+esc(a.id)+'"'+(a.id===sel?' selected':'')+'>'+esc(a.name)+'</option>'; }).join(''); }
-var curArea = "";
+var curArea = "", curSpice = false;
+// 🧂 Gewürze als eigene Unterkategorie im Lager (automatisch erkannt, von Hand umstellbar)
+var SPICE_WORDS = ["salz","pfeffer","paprikapulver","paprika edelsüß","paprika rosenscharf","paprika geräuchert","currypulver","curry","kreuzkümmel","kümmel","oregano","thymian","rosmarin","majoran","muskat","zimt","cayenne","chilipulver","chiliflocken","chili gemahlen","gewürz","lorbeer","nelke","kurkuma","pul biber","pulbiber","sumach","sumak","zaatar","za'atar","garam masala","ras el hanout","baharat","kardamom","piment","safran","anis","sternanis","fenchelsamen","koriander gemahlen","koriandersamen","ingwer gemahlen","knoblauchpulver","knoblauchgranulat","zwiebelpulver","kräuter der provence","italienische kräuter","kräutermischung","getrocknet","brühe","brühpulver","bouillon","fond","vanillezucker","vanille","bockshornklee","schwarzkümmel","senfsaat","lebkuchengewürz","glutamat","hefeflocken"];
+function isSpiceAuto(n){ var s = String(n||"").toLowerCase(); if(/öl|essig|soße|sauce|sirup|ketchup|mayo|frisch/.test(s) && !/getrocknet|pulver|gemahlen/.test(s)) return false; return SPICE_WORDS.some(function(w){ return s.indexOf(w)>=0; }); }
+function isSpice(x){ return x.sp===1 ? true : x.sp===0 ? false : isSpiceAuto(x.n); }
+function spiceSplit(list){
+  var a = list.filter(function(x){ return !isSpice(x); }), b = list.filter(isSpice);
+  return a.map(invRow).join('')+(b.length ? '<div class="zblock sub">🧂 Gewürze <span class="muted">('+b.length+')</span></div>'+b.map(invRow).join('') : '');
+}
 function invRow(x){
   var st = mhdState(x.mhd);
   return '<div class="it inv'+(st?' '+st:'')+'"><span class="itx" data-act="editItem" data-id="'+esc(x.id)+'"><span><b>'+esc(x.n)+'</b> <span class="q">'+qText(x.q, x.u)+'</span>'+(x.open?' <span class="tag">angebrochen</span>':'')+(st==="exp"?' <span class="tag red">abgelaufen</span>':st==="soon"?' <span class="tag org">läuft bald ab</span>':'')+'</span><small>'+(x.mhd?'MHD '+esc(fDate(x.mhd)+x.mhd.slice(0,4))+(x.from?' · ':''):'<span class="nomhd">ohne MHD</span>')+(x.from?(x.mhd?'':' · ')+esc(x.from):'')+'</small></span><button class="x" data-act="delItem" data-id="'+esc(x.id)+'">✕</button></div>';
@@ -4826,13 +4835,18 @@ function viewLager(){
   if(lagerMode==="gear") return h + viewGear(l);
   var all = (G.inv[l.id]||[]).slice().sort(function(a,b){ return a.n.localeCompare(b.n,"de"); });
   h += '<div class="card list"><div class="lhead"><div><h3>'+esc(l.name)+'</h3><small class="muted">'+(l.where?esc(l.where)+' · ':'')+(l.upd?'Stand vom '+new Date(l.upd).toLocaleDateString("de-DE"):'noch leer')+'</small></div><button class="x" data-act="editLager" title="Lager bearbeiten">✏️</button></div>';
-  h += '<div class="achips"><button class="chip'+(!curArea?' on':'')+'" data-act="pickArea" data-id="">Alles ('+all.length+')</button>'+l.areas.map(function(a){ var n = all.filter(function(x){ return x.b===a.id; }).length; return '<button class="chip'+(curArea===a.id?' on':'')+'" data-act="pickArea" data-id="'+esc(a.id)+'">'+esc(a.name)+' ('+n+')</button>'; }).join('')+'<button class="chip add" data-act="addArea">＋ Bereich</button></div>';
-  var items = curArea ? all.filter(function(x){ return x.b===curArea; }) : all;
+  var spN = all.filter(isSpice).length;
+  h += '<div class="achips"><button class="chip'+(!curArea&&!curSpice?' on':'')+'" data-act="pickArea" data-id="">Alles ('+all.length+')</button>'+l.areas.map(function(a){ var n = all.filter(function(x){ return x.b===a.id; }).length; return '<button class="chip'+(curArea===a.id&&!curSpice?' on':'')+'" data-act="pickArea" data-id="'+esc(a.id)+'">'+esc(a.name)+' ('+n+')</button>'; }).join('')+(spN?'<button class="chip'+(curSpice?' on':'')+'" data-act="pickSpice">🧂 Gewürze ('+spN+')</button>':'')+'<button class="chip add" data-act="addArea">＋ Bereich</button></div>';
+  var items = curSpice ? all.filter(isSpice) : curArea ? all.filter(function(x){ return x.b===curArea; }) : all;
   if(!items.length) h += '<p class="muted pad">Noch nichts drin. Trag unten ein, was da ist – oder scanne Produkte mit dem 📷 Scanner.</p>';
-  if(!curArea && l.areas.length){
+  if(curSpice){
+    var sgroups = [{id:"", name:"Ohne Bereich"}].concat(l.areas);
+    if(l.areas.length) sgroups.forEach(function(g){ var gi = items.filter(function(x){ return (x.b||"")===g.id; }); if(!gi.length) return; h += '<div class="zblock">'+esc(g.name)+'</div>'+gi.map(invRow).join(''); });
+    else h += items.map(invRow).join('');
+  } else if(!curArea && l.areas.length){
     var groups = [{id:"", name:"Ohne Bereich"}].concat(l.areas);
-    groups.forEach(function(g){ var gi = items.filter(function(x){ return (x.b||"")===g.id; }); if(!gi.length) return; h += '<div class="zblock">'+esc(g.name)+'</div>'+gi.map(invRow).join(''); });
-  } else h += items.map(invRow).join('');
+    groups.forEach(function(g){ var gi = items.filter(function(x){ return (x.b||"")===g.id; }); if(!gi.length) return; h += '<div class="zblock">'+esc(g.name)+'</div>'+spiceSplit(gi); });
+  } else h += spiceSplit(items);
   h += '<div class="tb lgscan"><button class="btn" data-act="lagerScanStart">📷 Barcode scannen</button><label class="btn">🖼️ Foto erkennen<input type="file" id="lagerPhotoFile" accept="image/*" multiple class="hidden"></label></div>';
   h += '<details class="how zadd"'+(items.length&&!keepInvOpen?'':' open')+'><summary>＋ Von Hand eintragen'+(curArea?' in „'+esc(areaName(l,curArea))+'“':'')+'</summary>'+itemForm(null, l)+'</details></div>';
   h += '<div class="card"><h3>Teilen mit deinem Team</h3><p class="muted small">Die Daten liegen nur auf diesem Handy. Eine Person ist für das Lager zuständig und schickt die Datei z. B. per Messenger an die anderen.</p><div class="tb"><button class="btn" data-act="lagerExport">📤 Lager als Datei teilen</button><label class="btn">📥 Datei laden<input type="file" id="lagerFile" accept=".json,application/json" class="hidden"></label></div></div>';
@@ -4846,22 +4860,27 @@ function itemForm(x, l){
     '<label class="fl small">📅 MHD – mindestens haltbar bis<input id="ivM" type="date" value="'+esc(x.mhd.length===7?x.mhd+"-01":x.mhd)+'"></label>'+
     (l && l.areas && l.areas.length ? '<label class="fl small">Bereich<select id="ivB">'+areaOptions(l, x.b||"", "– ohne Bereich –")+'</select></label>' : '')+
     '<label class="ckl"><input type="checkbox" id="ivO"'+(x.open?' checked':'')+'> angebrochen</label>'+
+    '<label class="ckl"><input type="checkbox" id="ivS" onchange="this.setAttribute(\'data-t\',\'1\')"'+((x.id ? isSpice(x) : curSpice)?' checked':'')+(x.id||curSpice?' data-t="1"':'')+'> 🧂 Ist ein Gewürz</label>'+
     '<button class="btn primary" data-act="'+(x.id?'saveItem" data-id="'+esc(x.id):'addItem')+'">'+(x.id?'Speichern':'Eintragen')+'</button></div>';
 }
-function readItem(){
-  var n = $("ivN").value.trim().slice(0,80); if(!n){ toast("Bitte eintragen, was es ist"); return null; }
-  var pq = parseQty($("ivQ").value);
+function readItem(root){
+  // Eintragen-Formular auf der Seite und Bearbeiten-Fenster haben dieselben Felder → immer im richtigen Formular lesen
+  root = root || document; var f = function(id){ return root.querySelector("#"+id); };
+  var n = f("ivN").value.trim().slice(0,80); if(!n){ toast("Bitte eintragen, was es ist"); return null; }
+  var pq = parseQty(f("ivQ").value);
   var cat = FK.category ? FK.category(n) : "";
-  var it = {n:n, q:pq.q, u:pq.u, mhd:$("ivM").value||"", open:$("ivO").checked, c:cat, b:$("ivB")?$("ivB").value:curArea};
+  var it = {n:n, q:pq.q, u:pq.u, mhd:f("ivM").value||"", open:f("ivO").checked, c:cat, b:f("ivB")?f("ivB").value:curArea};
+  if(f("ivS") && f("ivS").getAttribute("data-t")==="1"){ var spOn = f("ivS").checked, spAuto = isSpiceAuto(n); it.sp = spOn===spAuto ? undefined : (spOn?1:0); }   // nicht angetippt → automatisch erkennen   // nur merken, wenn von Hand anders als automatisch
   if(cat==="kuehl" && it.open) toast("🧊 Angebrochen – bitte in den Kühlschrank und bald aufbrauchen");
   return it;
 }
 function touchLager(id){ var l = lagerById(id); if(l) l.upd = Date.now(); }
 function addToLager(lid, it){
   var list = G.inv[lid] = G.inv[lid] || [];
-  var same = list.filter(function(x){ return stem(x.n)===stem(it.n) && !x.open && !it.open && (x.mhd||"")===(it.mhd||"") && (x.b||"")===(it.b||"") && baseQ(1,x.u).u===baseQ(1,it.u).u; })[0];
+  var nk = function(n){ return nameToks(n).slice().sort().join(" "); };
+  var same = list.filter(function(x){ return nk(x.n)===nk(it.n) && !x.open && !it.open && (x.mhd||"")===(it.mhd||"") && (x.b||"")===(it.b||"") && baseQ(1,x.u).u===baseQ(1,it.u).u; })[0];
   if(same && same.q!=null && it.q!=null){ var a = baseQ(same.q, same.u), b = baseQ(it.q, it.u); same.q = a.q + b.q; same.u = a.u; if(same.u==="g" && same.q>=1000 && same.q%100===0){ same.q /= 1000; same.u = "kg"; } }
-  else list.push(sanitizeItem({id:dayId(), n:it.n, q:it.q, u:it.u, c:it.c, mhd:it.mhd, open:it.open, ean:it.ean, b:it.b||"", date:Date.now(), from:it.from||(S?S.name:"")}));
+  else list.push(sanitizeItem({id:dayId(), n:it.n, q:it.q, u:it.u, c:it.c, mhd:it.mhd, open:it.open, ean:it.ean, b:it.b||"", sp:it.sp, date:Date.now(), from:it.from||(S?S.name:"")}));
   touchLager(lid);
 }
 function exportLager(){
@@ -5322,7 +5341,8 @@ document.addEventListener("click", function(e){
     case "syncNow": if(live.mode==="http") httpPull(); else liveConnect(); toast("Verbinde neu …"); break;
     case "openProj": openProj(t.getAttribute("data-id")); break;
     case "closeProj": closeProj(); break;
-    case "pickArea": keepInvOpen = false; curArea = t.getAttribute("data-id"); render(); break;
+    case "pickArea": keepInvOpen = false; curSpice = false; curArea = t.getAttribute("data-id"); render(); break;
+    case "pickSpice": keepInvOpen = false; curSpice = !curSpice; if(curSpice) curArea = ""; render(); break;
     case "addArea": showSheet('<div class="sh-head"><h2>Neuer Bereich</h2><button class="x" data-act="close">✕</button></div><p class="muted small">Zum Unterteilen des Lagers, z. B. „Küchenkiste“, „Keller-Regal“, „Kühlschrank“ oder „Gemeinde Moosburg“.</p><label class="fl">Name<input id="arN" maxlength="40"></label><div class="sh-foot"><button class="btn primary" data-act="saveArea">Anlegen</button></div>'); setTimeout(function(){ var f = $("arN"); if(f) f.focus(); }, 50); break;
     case "saveArea": var an2 = ($("arN").value||"").trim().slice(0,40), la = lagerById(curLager); if(!an2 || !la){ toast("Bitte einen Namen eingeben"); break; } la.areas = la.areas||[]; var na = {id:dayId(), name:an2}; la.areas.push(na); curArea = na.id; save(); closeSheet(); render(); toast("Bereich „"+an2+"“ angelegt"); break;
     case "delArea": var la2 = lagerById(curLager), aid = t.getAttribute("data-id"); if(!la2) break; ask("Bereich „"+areaName(la2, aid)+"“ löschen? Die Sachen darin bleiben im Lager (ohne Bereich).", "Löschen", function(){ la2.areas = la2.areas.filter(function(a){ return a.id!==aid; }); (G.inv[la2.id]||[]).forEach(function(x){ if(x.b===aid) x.b = ""; }); G.projects.forEach(function(p){ if(p.area===aid) p.area = ""; }); curArea = ""; save(); render(); }); break;
@@ -5331,9 +5351,9 @@ document.addEventListener("click", function(e){
     case "editLager": var el = lagerById(curLager); if(!el) break; showSheet('<div class="sh-head"><h2>Lager bearbeiten</h2><button class="x" data-act="close">✕</button></div><label class="fl">Name<input id="elN" maxlength="40" value="'+esc(el.name)+'"></label><label class="fl">Wo / wer ist zuständig? <span class="muted small">(optional)</span><input id="elW" maxlength="80" placeholder="z. B. Keller Gemeindehaus · Steve" value="'+esc(el.where||"")+'"></label>'+((el.areas||[]).length?'<h3>Bereiche</h3>'+el.areas.map(function(a){ return '<div class="arow"><input class="arn" data-id="'+esc(a.id)+'" maxlength="40" value="'+esc(a.name)+'"><button class="x" data-act="delArea" data-id="'+esc(a.id)+'">🗑</button></div>'; }).join(''):'')+'<div class="sh-foot"><button class="btn primary" data-act="saveLagerMeta">Speichern</button><button class="btn danger-o" data-act="delLager">Lager löschen</button></div>'); break;
     case "saveLagerMeta": var el2 = lagerById(curLager); if(el2){ el2.name = ($("elN").value.trim()||el2.name).slice(0,40); el2.where = $("elW").value.trim().slice(0,80); document.querySelectorAll(".arn").forEach(function(inp){ (el2.areas||[]).forEach(function(a){ if(a.id===inp.getAttribute("data-id") && inp.value.trim()) a.name = inp.value.trim().slice(0,40); }); }); save(); } closeSheet(); render(); break;
     case "delLager": var el3 = lagerById(curLager); if(!el3) break; ask("Lager „"+el3.name+"“ mit allen Vorräten löschen?", "Löschen", function(){ G.lager = G.lager.filter(function(l){ return l.id!==el3.id; }); delete G.inv[el3.id]; if(G.gear) delete G.gear[el3.id]; G.projects.forEach(function(p){ if(p.lager===el3.id) p.lager = ""; }); curLager = ""; save(); render(); }); break;
-    case "addItem": var ni = readItem(); if(!ni) break; addToLager(curLager, ni); keepInvOpen = true; save(); renderKeepScroll(); var f = $("ivN"); if(f) f.focus(); toast("„"+ni.n+"“ eingetragen – nächstes?"); break;
+    case "addItem": var ni = readItem(t.closest(".iform")||t.closest(".sheet")||document); if(!ni) break; addToLager(curLager, ni); keepInvOpen = true; save(); renderKeepScroll(); var f = $("ivN"); if(f) f.focus(); toast("„"+ni.n+"“ eingetragen – nächstes?"); break;
     case "editItem": var ei = (G.inv[curLager]||[]).filter(function(x){ return x.id===t.getAttribute("data-id"); })[0]; if(ei) showSheet('<div class="sh-head"><h2>Vorrat ändern</h2><button class="x" data-act="close">✕</button></div>'+itemForm(ei, lagerById(curLager))); break;
-    case "saveItem": var si = readItem(); if(!si) break; var sid = t.getAttribute("data-id"); (G.inv[curLager]||[]).forEach(function(x){ if(x.id===sid){ x.n = si.n; x.q = si.q; x.u = si.u; x.mhd = si.mhd; x.open = si.open; x.c = si.c; x.b = si.b||""; x.date = Date.now(); } }); touchLager(curLager); save(); closeSheet(); render(); break;
+    case "saveItem": var si = readItem(t.closest(".iform")||document.querySelector(".sheet-bg.show .sheet")); if(!si) break; var sid = t.getAttribute("data-id"); (G.inv[curLager]||[]).forEach(function(x){ if(x.id===sid){ x.n = si.n; x.q = si.q; x.u = si.u; x.mhd = si.mhd; x.open = si.open; x.c = si.c; x.b = si.b||""; x.sp = si.sp; x.date = Date.now(); } }); touchLager(curLager); save(); closeSheet(); render(); break;
     case "delItem": var di = t.getAttribute("data-id"); G.inv[curLager] = (G.inv[curLager]||[]).filter(function(x){ return x.id!==di; }); touchLager(curLager); save(); renderKeepScroll(); break;
     case "lagerExport": exportLager(); break;
     case "takeLager": var tids = t.getAttribute("data-ids").split(","), on = tids.some(function(id){ return S.inUse.indexOf(id)>=0; }); S.inUse = S.inUse.filter(function(id){ return tids.indexOf(id)<0; }); if(!on) S.inUse = S.inUse.concat(tids); save(); renderKeepScroll(); break;
@@ -5342,7 +5362,7 @@ document.addEventListener("click", function(e){
     case "scanToLager": scanToLager(); break;
     case "lagerScanStart": lagerScanStart(); break;
     case "lagerScanStop": if(stopCam){ try{ stopCam(); }catch(_){} stopCam = null; } closeSheet(); break;
-    case "scanItemSave": var sx = readItem(); if(!sx) break; sx.ean = scanState.ean; var tl2 = $("ivL").value; addToLager(tl2, sx); curLager = tl2; save(); closeSheet(); toast("Im Lager „"+lagerById(tl2).name+"“ eingetragen"); break;
+    case "scanItemSave": var sx = readItem(t.closest(".iform")||t.closest(".sheet")||document); if(!sx) break; sx.ean = scanState.ean; var tl2 = $("ivL").value; addToLager(tl2, sx); curLager = tl2; save(); closeSheet(); toast("Im Lager „"+lagerById(tl2).name+"“ eingetragen"); break;
     case "zDay": zDay = Number(t.getAttribute("data-di")); document.querySelectorAll(".ztabs button").forEach(function(b, i){ b.classList.toggle("on", i===zDay); }); scrollToDay(zDay); break;
     case "printAll": printChoice(); break;
     case "printPdf": closeSheet(); posterPdf(S.days); break;
