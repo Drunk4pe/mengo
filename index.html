@@ -877,7 +877,8 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
 .zform.gform .fl,.zform.iform .fl{margin:0;display:flex;flex-direction:column;gap:4px}
 .zform.gform .fl input,.zform.gform .fl select,.zform.iform .fl input,.zform.iform .fl select{width:100%;font-size:16px;padding:10px;min-height:46px}
 .zform.gform .two,.zform.iform .two{gap:10px;align-items:end}
-.zform.gform > .btn,.zform.iform > .btn{width:100%;min-height:48px}</style>
+.zform.gform > .btn,.zform.iform > .btn{width:100%;min-height:48px}.lglive{margin:0 0 10px;padding:9px 12px;border-radius:12px;background:var(--mango2);border:1px solid var(--line);font-size:.88rem;line-height:1.35}.lglive.on{background:var(--acc2);color:var(--acc-d)}
+</style>
 <style>
 /* Ladebildschirm: Mengo rollt, bis die App bereit ist */
 .lh.ask{background:#fff4d0;color:var(--ink);border-left:3px solid var(--mango)}
@@ -1845,7 +1846,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "4.6";
+var APP_VERSION = "4.7";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -4379,8 +4380,48 @@ function deviceLabel(){ return myName() || "Jemand"; }
 function initials(n){ var p=String(n||"?").trim().split(/\s+/).filter(Boolean); if(!p.length) return "?"; if(p.length>1) return (p[0][0]+p[1][0]).toUpperCase(); return p[0].charAt(0).toUpperCase()+p[0].charAt(1).toLowerCase(); }
 function genCode(){ var a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789", s="", r=new Uint8Array(8); try{ crypto.getRandomValues(r); }catch(e){ for(var j=0;j<8;j++) r[j]=Math.floor(Math.random()*256); } for(var i=0;i<8;i++) s+=a[r[i]%32]; return s; }
 function allRecipeIds(){ return FK_RECIPES.map(function(x){return x.id;}).concat((G.own||[]).map(function(x){return x.id;})); }
-function projPayload(p){ var o=JSON.parse(JSON.stringify(p)); delete o.share; o._recipes=JSON.parse(JSON.stringify(G.own||[])); return o; }
-function normPayload(d){ var p=sanitizeProject(d, allRecipeIds()); var o=JSON.parse(JSON.stringify(p)); delete o.share; o._recipes=sanitizeOwnList(d && d._recipes); return o; }
+/* Lager live: ist ein Lager mit einer geteilten Freizeit verknüpft, reist es in den Freizeit-Daten mit (lgMeta/lgItems/lgGear).
+   Objekte nach ID => jede Änderung geht als Einzel-Änderung durch makePatch, gleichzeitige Änderungen verschiedener Leute überschreiben sich nicht. */
+function lgPack(p, o){
+  var l = p && p.lager ? lagerById(p.lager) : null;
+  if(!l){ var bd = live.base && live.base.data; if(p && p.lager && S && p.id===S.id && bd && bd.lgMeta && bd.lgMeta.id===p.lager){ var bp = lgPart(bd); o.lgMeta = bp.lgMeta; o.lgItems = bp.lgItems; o.lgGear = bp.lgGear; } return o; }   // Lager fehlt hier (noch) – nichts löschen
+  var it = {}, gr = {};
+  (G.inv[l.id]||[]).forEach(function(x){ if(x && x.id && !BAD_KEYS[x.id]) it[x.id] = JSON.parse(JSON.stringify(x)); });
+  ((G.gear||{})[l.id]||[]).forEach(function(x){ if(x && x.id && !BAD_KEYS[x.id]) gr[x.id] = JSON.parse(JSON.stringify(x)); });
+  o.lgMeta = {id:l.id, name:l.name, where:l.where||"", areas:JSON.parse(JSON.stringify(l.areas||[]))}; o.lgItems = it; o.lgGear = gr;
+  return o;
+}
+function lgNorm(d, o){
+  var m = d && d.lgMeta;
+  if(!isObj(m) || !/^[a-z0-9]{3,30}$/i.test(m.id||"") || !str(m.name,40)) return o;
+  o.lgMeta = {id:m.id, name:str(m.name,40), where:str(m.where,80), areas:(Array.isArray(m.areas)?m.areas:[]).slice(0,30).filter(function(a){ return a && /^[a-z0-9]{3,30}$/i.test(a.id||"") && str(a.name,40); }).map(function(a){ return {id:a.id, name:str(a.name,40)}; })};
+  var one = function(src, fn, max){ var r = {}; if(isObj(src)) Object.keys(src).slice(0,max).forEach(function(k){ if(BAD_KEYS[k]) return; var x = fn(src[k]); if(x && x.id===k) r[k] = x; }); return r; };
+  o.lgItems = one(d.lgItems, sanitizeItem, 400); o.lgGear = one(d.lgGear, sanitizeGear, 300);
+  return o;
+}
+function lgPart(d){ var o = {}; if(d && d.lgMeta){ o.lgMeta = d.lgMeta; o.lgItems = d.lgItems||{}; o.lgGear = d.lgGear||{}; } return o; }
+/* Stand des Lagers beim letzten Abgleich merken – damit Änderungen, die offline oder außerhalb der Freizeit gemacht wurden,
+   beim nächsten Verbinden sauber dazugemischt werden (statt vom Server überschrieben oder fremde Einträge zu löschen). */
+function lgSnapKey(code){ return "fk-lgs-"+code; }
+function lgSnapSave(){ if(!S || !S.share || !live.base) return; try{ var d = lgPart(live.base.data); if(d.lgMeta) localStorage.setItem(lgSnapKey(S.share.code), JSON.stringify(d)); else localStorage.removeItem(lgSnapKey(S.share.code)); }catch(e){} }
+function lgSnapLoad(code){ try{ var d = JSON.parse(localStorage.getItem(lgSnapKey(code))||"null"); return isObj(d) ? d : null; }catch(e){ return null; } }
+function lgApply(d){
+  if(!d || !isObj(d.lgMeta)) return false;
+  var m = d.lgMeta, l = lagerById(m.id), ch = false;
+  if(!l){ if(G.lager.length >= 30) return false; l = {id:m.id, name:m.name, where:m.where||"", upd:Date.now(), areas:JSON.parse(JSON.stringify(m.areas||[]))}; G.lager.push(l); ch = true; }
+  else{
+    if(l.name!==m.name || (l.where||"")!==(m.where||"") || !jeq(l.areas||[], m.areas||[])){ l.name = m.name; l.where = m.where||""; l.areas = JSON.parse(JSON.stringify(m.areas||[])); ch = true; }
+  }
+  var merge = function(old, map){ old = old||[]; var ids = old.map(function(x){ return x.id; }).filter(function(id){ return id in map; }); Object.keys(map).forEach(function(k){ if(ids.indexOf(k)<0) ids.push(k); }); return ids.map(function(k){ return map[k]; }); };
+  var ni = merge(G.inv[l.id], d.lgItems||{}), ng = merge((G.gear||{})[l.id], d.lgGear||{});
+  if(!jeq(ni, G.inv[l.id]||[])){ G.inv[l.id] = ni; ch = true; }
+  G.gear = G.gear||{}; if(!jeq(ng, G.gear[l.id]||[])){ G.gear[l.id] = ng; ch = true; }
+  if(ch){ l.upd = Date.now(); LS_CACHE = {}; }
+  return ch;
+}
+function lagerLiveIn(lid){ return G.projects.filter(function(p){ return p.share && p.lager===lid; }); }
+function projPayload(p){ var o=JSON.parse(JSON.stringify(p)); delete o.share; o._recipes=JSON.parse(JSON.stringify(G.own||[])); return lgPack(p, o); }
+function normPayload(d){ var p=sanitizeProject(d, allRecipeIds()); var o=JSON.parse(JSON.stringify(p)); delete o.share; o._recipes=sanitizeOwnList(d && d._recipes); return lgNorm(d, o); }
 function sheetOpen(){ var b=$("sheetBg"); return b && b.classList.contains("show"); }
 function editing(){ var a=document.activeElement; return a && (a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.tagName==="SELECT"); }
 var lastSyncAt=0, lastSyncErr=false;
@@ -4460,7 +4501,7 @@ function liveMsg(m){
     else{
       mergeOwn(m.data._recipes);
       var srv = normPayload(m.data);
-      if((S.share.rev||0) === (m.rev||0)){ live.base = {data:srv}; live.rev = m.rev; var pend = makePatch(srv, projPayload(S)); if(pend) liveSend({t:"patch", patch:pend}); }
+      if((S.share.rev||0) === (m.rev||0)){ live.base = {data:srv}; live.rev = m.rev; if(srv.lgMeta && S.lager===srv.lgMeta.id && !lagerById(S.lager) && lgApply(srv)) refreshView(); if(!lgSnapLoad(S.share.code)) lgSnapSave(); var pend = makePatch(srv, projPayload(S)); if(pend) liveSend({t:"patch", patch:pend}); }
       else receiveState(m.data, m.rev, m.by, "", null, true);
     }
     renderLiveBits(); applyPeerMarkers(); return;
@@ -4469,7 +4510,7 @@ function liveMsg(m){
   if(m.t==="patch"){
     if(!live.base || m.rev !== live.rev+1){ liveSend({t:"sync"}); return; }
     if(m.from===live.id){
-      live.base.data = applyPatchC(live.base.data, m.patch); live.rev = m.rev;
+      live.base.data = applyPatchC(live.base.data, m.patch); live.rev = m.rev; lgSnapSave();
       S.share.rev = m.rev; saveLocal(); lastSyncAt = Date.now(); lastSyncErr = false;
       liveSchedule();   // falls inzwischen noch mehr geändert wurde
       return;
@@ -4486,8 +4527,14 @@ function receiveState(data, rev, by, from, patch, first, color){ pushSync();
   var recChanged = mergeOwn(data && data._recipes);
   var srv = normPayload(data);
   live.base = {data:srv}; live.rev = rev||0;
+  if(!pending){   // kein Abgleich-Stand im Speicher (z. B. App neu gestartet): eigene Lager-Änderungen seit dem letzten Abgleich trotzdem behalten
+    var snap = lgSnapLoad(S.share.code), mine = lgPart(projPayload(S));
+    if(snap && snap.lgMeta && mine.lgMeta && snap.lgMeta.id===mine.lgMeta.id && srv.lgMeta && srv.lgMeta.id===mine.lgMeta.id){ var lp = makePatch(snap, mine); if(lp){ pending = lp; } }
+  }
   var merged = pending ? applyPatchC(srv, pending) : srv;
+  lgSnapSave();
   var oldP = JSON.parse(JSON.stringify(S));
+  var lgCh = lgApply(merged);
   var np = sanitizeProject(merged, allRecipeIds()); np.id = S.id; np.share = {code:S.share.code, rev:live.rev};
   var idx = G.projects.map(function(x){ return x.id; }).indexOf(S.id);
   if(idx<0) return;
@@ -4498,6 +4545,7 @@ function receiveState(data, rev, by, from, patch, first, color){ pushSync();
     var who = by || "Jemand", ch = diffProjects(oldP, np);
     refreshView();
     flashChanges(oldP, np, color || peerColor(from));
+    if(lgCh) ch.push("Lager");
     if(ch.length) setSaveNote("✏️ "+who+": "+ch.join(" · "));
   } else if(first) refreshView();
 }
@@ -4523,7 +4571,7 @@ function httpPull(){
 }
 function httpPush(){
   if(!S || !S.share) return; var code = S.share.code;
-  aiCall({task:"share_put", code:code, data:projPayload(S), by:deviceLabel()}).then(function(r){ if(S && S.share && S.share.code===code){ S.share.rev = r.rev; live.base = {data:projPayload(S)}; saveLocal(); } }).catch(function(){ lastSyncErr = true; });
+  aiCall({task:"share_put", code:code, data:projPayload(S), by:deviceLabel()}).then(function(r){ if(S && S.share && S.share.code===code){ S.share.rev = r.rev; live.base = {data:projPayload(S)}; lgSnapSave(); saveLocal(); } }).catch(function(){ lastSyncErr = true; });
 }
 document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible" && S && S.share && aiOn()){ if(live.mode==="http") httpPull(); else if(!live.open) liveConnect(); } });
 function presItem(){ if(sheetOpen() && openState){ if(openState.pi!=null && openState.pi!=="") return "plan:"+openState.pi; if(openState.id) return "rec:"+openState.id; } return ""; }
@@ -4586,6 +4634,8 @@ function shareSheet(){
   var url = inviteUrl();
   var h = sheetHead("Gemeinsam planen");
   h += '<div class="invite"><p>Schick diesen Link an alle, die mitplanen sollen:</p><div class="invlink">'+esc(url.replace(/^https?:\/\//,""))+'</div><div class="tb2">'+(navigator.share?'<button class="btn primary" data-act="shareNative">Einladung senden</button><button class="btn" data-act="shareCopyLink">Link kopieren</button>':'<button class="btn primary" data-act="shareCopyLink">Link kopieren</button>')+'</div><p class="muted small">Ohne Link geht\'s auch: in Mengo „Beitreten" tippen und den Code <b class="code">'+esc(S.share.code)+'</b> eingeben.</p></div>';
+  var slg = lagerById(S.lager);
+  h += '<p class="lglive'+(slg?' on':'')+'">📦 '+(slg?'Das Lager <b>„'+esc(slg.name)+'“</b> ist mit dieser Freizeit verknüpft – alle sehen dieselben Vorräte, Änderungen kommen live an.':'Noch kein Lager verknüpft. Wählst du unter Einkauf ein Lager aus, wird es mit allen in dieser Freizeit live geteilt.')+'</p>';
   h += '<h3 class="ppl-h">Wer ist dabei</h3><div id="sharePeople">'+peopleListHtml()+'</div>';
   h += '<details class="how"><summary>Dein Name: '+esc(deviceLabel())+'</summary>'+nameField()+'<button class="btn" data-act="saveName">Namen speichern</button></details>';
   h += '<div class="sh-foot"><button class="link danger" data-act="shareStop">Teilen auf diesem Gerät beenden</button></div>';
@@ -4617,7 +4667,7 @@ function joinGo(){
   toast("Verbinde …");
   aiCall({task:"share_get", code:code}).then(function(r){
     if(!r || !r.data) throw 0;
-    mergeOwn(r.data._recipes);
+    mergeOwn(r.data._recipes); lgApply(lgNorm(r.data, {}));
     var np = sanitizeProject(r.data, allRecipeIds()); np.share = {code:code, rev:r.rev};
     var ex = G.projects.map(function(x){ return x.id; }).indexOf(np.id);
     if(ex>=0) G.projects[ex] = np; else G.projects.push(np);
@@ -4877,6 +4927,8 @@ function viewLager(){
   if(!l) return h + '<p class="muted center">Noch kein Lager angelegt.</p>';
   l.areas = l.areas || [];
   if(curArea && !areaName(l, curArea)) curArea = "";
+  var lvp = lagerLiveIn(l.id);
+  if(lvp.length){ var lvOn = S && S.share && S.lager===l.id; h += '<div class="lglive'+(lvOn?' on':'')+'" role="status"><b>'+(lvOn?'🟢 Live':'🔗 Geteilt')+'</b> – dieses Lager ist mit '+(lvp.length>1?'den Freizeiten ':'der Freizeit ')+lvp.map(function(p){ return '„'+esc(p.name)+'“'; }).join(', ')+' verknüpft. Alle im Team sehen dieselben Vorräte'+(lvOn?' und Änderungen kommen sofort an.':'; deine Änderungen gehen raus, sobald du die Freizeit öffnest.')+'</div>'; }
   var gearN = ((G.gear||{})[l.id]||[]).length;
   h += '<div class="seg lmode" role="tablist"><button role="tab" class="'+(lagerMode!=="gear"?'on':'')+'" aria-selected="'+(lagerMode!=="gear")+'"'+(lagerMode==="gear"?' data-act="lagerMode" data-m="food"':'')+'>🍲 Vorräte ('+(G.inv[l.id]||[]).length+')</button><button role="tab" class="'+(lagerMode==="gear"?'on':'')+'" aria-selected="'+(lagerMode==="gear")+'"'+(lagerMode!=="gear"?' data-act="lagerMode" data-m="gear"':'')+'>🧰 Geräte & Utensilien ('+gearN+')</button></div>';
   if(lagerMode==="gear") return h + viewGear(l);
@@ -4896,7 +4948,7 @@ function viewLager(){
   } else h += spiceSplit(items);
   h += '<div class="tb lgscan"><button class="btn" data-act="lagerScanStart">📷 Barcode scannen</button><label class="btn">🖼️ Foto erkennen<input type="file" id="lagerPhotoFile" accept="image/*" multiple class="hidden"></label></div>';
   h += '<details class="how zadd"'+(items.length&&!keepInvOpen?'':' open')+'><summary>＋ Von Hand eintragen'+(curArea?' in „'+esc(areaName(l,curArea))+'“':'')+'</summary>'+itemForm(null, l)+'</details></div>';
-  h += '<div class="card"><h3>Teilen mit deinem Team</h3><p class="muted small">Die Daten liegen nur auf diesem Handy. Eine Person ist für das Lager zuständig und schickt die Datei z. B. per Messenger an die anderen.</p><div class="tb"><button class="btn" data-act="lagerExport">📤 Lager als Datei teilen</button><label class="btn">📥 Datei laden<input type="file" id="lagerFile" accept=".json,application/json" class="hidden"></label></div></div>';
+  h += '<div class="card"><h3>Teilen mit deinem Team</h3><p class="muted small">'+(lagerLiveIn(l.id).length?'Dieses Lager wird über eure geteilte Freizeit automatisch abgeglichen. Für Leute, die nicht in der Freizeit sind, kannst du es zusätzlich als Datei schicken.':'Die Daten liegen nur auf diesem Handy. Eine Person ist für das Lager zuständig und schickt die Datei z. B. per Messenger an die anderen. <b>Tipp:</b> Verknüpfst du das Lager mit einer geteilten Freizeit, bleibt es für alle darin automatisch aktuell.')+'</p><div class="tb"><button class="btn" data-act="lagerExport">📤 Lager als Datei teilen</button><label class="btn">📥 Datei laden<input type="file" id="lagerFile" accept=".json,application/json" class="hidden"></label></div></div>';
   return h;
 }
 function itemForm(x, l){
@@ -5397,7 +5449,7 @@ document.addEventListener("click", function(e){
     case "addLager": var ln = ($("lgN").value||"").trim().slice(0,40); if(!ln){ toast("Bitte einen Namen eingeben"); break; } var nl = {id:dayId(), name:ln, where:"", upd:0, areas:[]}; G.lager.push(nl); G.inv[nl.id] = []; curLager = nl.id; if(S && !S.lager) S.lager = nl.id; save(); render(); toast("Lager angelegt"); break;
     case "editLager": var el = lagerById(curLager); if(!el) break; showSheet('<div class="sh-head"><h2>Lager bearbeiten</h2><button class="x" data-act="close">✕</button></div><label class="fl">Name<input id="elN" maxlength="40" value="'+esc(el.name)+'"></label><label class="fl">Wo / wer ist zuständig? <span class="muted small">(optional)</span><input id="elW" maxlength="80" placeholder="z. B. Keller Gemeindehaus · Steve" value="'+esc(el.where||"")+'"></label>'+((el.areas||[]).length?'<h3>Bereiche</h3>'+el.areas.map(function(a){ return '<div class="arow"><input class="arn" data-id="'+esc(a.id)+'" maxlength="40" value="'+esc(a.name)+'"><button class="x" data-act="delArea" data-id="'+esc(a.id)+'">🗑</button></div>'; }).join(''):'')+'<div class="sh-foot"><button class="btn primary" data-act="saveLagerMeta">Speichern</button><button class="btn danger-o" data-act="delLager">Lager löschen</button></div>'); break;
     case "saveLagerMeta": var el2 = lagerById(curLager); if(el2){ el2.name = ($("elN").value.trim()||el2.name).slice(0,40); el2.where = $("elW").value.trim().slice(0,80); document.querySelectorAll(".arn").forEach(function(inp){ (el2.areas||[]).forEach(function(a){ if(a.id===inp.getAttribute("data-id") && inp.value.trim()) a.name = inp.value.trim().slice(0,40); }); }); save(); } closeSheet(); render(); break;
-    case "delLager": var el3 = lagerById(curLager); if(!el3) break; ask("Lager „"+el3.name+"“ mit allen Vorräten löschen?", "Löschen", function(){ G.lager = G.lager.filter(function(l){ return l.id!==el3.id; }); delete G.inv[el3.id]; if(G.gear) delete G.gear[el3.id]; G.projects.forEach(function(p){ if(p.lager===el3.id) p.lager = ""; }); curLager = ""; save(); render(); }); break;
+    case "delLager": var el3 = lagerById(curLager); if(!el3) break; ask("Lager „"+el3.name+"“ mit allen Vorräten löschen?"+(lagerLiveIn(el3.id).length?" Es wird auch von der geteilten Freizeit gelöst – die anderen im Team behalten ihre Kopie.":""), "Löschen", function(){ G.lager = G.lager.filter(function(l){ return l.id!==el3.id; }); delete G.inv[el3.id]; if(G.gear) delete G.gear[el3.id]; G.projects.forEach(function(p){ if(p.lager===el3.id) p.lager = ""; }); curLager = ""; save(); render(); }); break;
     case "addItem": var ni = readItem(t.closest(".iform")||t.closest(".sheet")||document); if(!ni) break; addToLager(curLager, ni); keepInvOpen = true; save(); renderKeepScroll(); var f = $("ivN"); if(f) f.focus(); toast("„"+ni.n+"“ eingetragen – nächstes?"); break;
     case "editItem": var ei = (G.inv[curLager]||[]).filter(function(x){ return x.id===t.getAttribute("data-id"); })[0]; if(ei) showSheet('<div class="sh-head"><h2>Vorrat ändern</h2><button class="x" data-act="close">✕</button></div>'+itemForm(ei, lagerById(curLager))); break;
     case "saveItem": var si = readItem(t.closest(".iform")||document.querySelector(".sheet-bg.show .sheet")); if(!si) break; var sid = t.getAttribute("data-id"); (G.inv[curLager]||[]).forEach(function(x){ if(x.id===sid){ x.n = si.n; x.q = si.q; x.u = si.u; x.mhd = si.mhd; x.open = si.open; x.c = si.c; x.b = si.b||""; x.sp = si.sp; x.date = Date.now(); } }); touchLager(curLager); save(); closeSheet(); render(); break;
