@@ -916,6 +916,10 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
   .zcol .zi>.zx{grid-column:2;grid-row:2 / span 3}
   .zcol .zi>:not(.zck):not(.zt):not(.zx){grid-column:3;justify-self:center}
 }
+.epev{border:2px solid var(--mango)}.evinfo{background:var(--mango2);border-radius:10px;padding:8px 10px;margin:4px 0 8px}.evadd{border-style:dashed;margin:4px 0 14px}
+.svbar{position:relative;display:flex;justify-content:space-between;gap:8px;padding:8px 10px;margin:4px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14px;background:#fff}.svbar>*{position:relative;z-index:1}.svbar i{position:absolute;left:0;top:0;bottom:0;background:var(--acc2);z-index:0}
+.svnotes{margin:4px 0 10px;padding-left:18px;font-size:14px}.svopts{display:flex;flex-direction:column;gap:6px}.svopt{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer}.svopt input{width:22px;height:22px;flex:none}.svopt small{display:block;color:var(--muted);font-size:12.5px}.svem{font-size:22px}.svopt:has(input:checked){border-color:var(--acc);background:var(--acc2)}.svdone .big{font-size:48px}
+.zcol.zev{border:2px solid var(--mango)}.zcol.zev .dayhead{background:var(--mango2)}@media(min-width:768px){.zcol.zev{flex-grow:1.35}}
 </style>
 <style>
 /* Ladebildschirm: Mengo rollt, bis die App bereit ist */
@@ -1877,14 +1881,14 @@ if(typeof module!=="undefined") module.exports = FK_SCAN;</script>
 var $ = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
 function safeUrl(u){ try{ var x = new URL(String(u||"")); return /^https?:$/.test(x.protocol) ? x.href : ""; }catch(e){ return ""; } }
-var SLOTS = [{k:"fr",l:"Frühstück",e:"🌅",t:"08:00"},{k:"mi",l:"Mittagessen",e:"☀️",t:"12:30"},{k:"ka",l:"Kaffee & Kuchen",e:"☕",t:"15:30"},{k:"ab",l:"Abendessen",e:"🌙",t:"18:30"}];
-var SLOT_KEYS = ["fr","mi","ka","ab"];
+var SLOTS = [{k:"fr",l:"Frühstück",e:"🌅",t:"08:00"},{k:"mi",l:"Mittagessen",e:"☀️",t:"12:30"},{k:"ka",l:"Kaffee & Kuchen",e:"☕",t:"15:30"},{k:"ab",l:"Abendessen",e:"🌙",t:"18:30"},{k:"vs",l:"Vorspeise",e:"🥗",t:"19:00",menu:1},{k:"hg",l:"Hauptgang",e:"🍲",t:"19:45",menu:1},{k:"ns",l:"Nachspeise",e:"🍨",t:"20:45",menu:1}];
+var SLOT_KEYS = ["fr","mi","ka","ab","vs","hg","ns"];
 var SLOT_BY = {}; SLOTS.forEach(function(x){ SLOT_BY[x.k] = x; });
 function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(typeof m[k]==="string" && m[k].trim()) o[k] = m[k].trim().slice(0,40); }); return o; }
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "5.5";
+var APP_VERSION = "5.6";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -1934,7 +1938,7 @@ function sanitizeProject(d, ids){
   if(Array.isArray(d.plan)) o.plan = d.plan.slice(0,60).filter(function(p){ return p && ids.indexOf(p.rid)>=0; }).map(function(p){ var q = {rid:p.rid}; if(p.persons) q.persons = Math.max(1, Math.round(num0(p.persons,500))); if(p.label) q.label = str(p.label,40); if(p.noAlt) q.noAlt = true; if(p.with && ids.indexOf(p.with)>=0 && p.with!==p.rid) q.with = p.with; if(p.who) q.who = str(p.who,30); if(p.ov && typeof p.ov==="object"){ var ovo = {}, ovn = 0; Object.keys(p.ov).slice(0,60).forEach(function(k){ var v = Number(p.ov[k]); if(isFinite(v) && v>=0 && v<1e7){ ovo[str(k,80)] = Math.round(v*100)/100; ovn++; } }); if(ovn) q.ov = ovo; } if(/^[a-z0-9]{3,30}$/i.test(p.day||"") && SLOT_KEYS.indexOf(p.slot)>=0){ q.day = p.day; q.slot = p.slot; } return q; });
   if(Array.isArray(d.checked)) o.checked = d.checked.slice(0,500).map(function(x){ return str(x,120); });
   if(Array.isArray(d.extra)) o.extra = d.extra.slice(0,100).filter(function(e){ return e && str(e.n,80); }).map(function(e){ return {n:str(e.n,80), q:str(e.q,30), done:!!e.done}; });
-  if(Array.isArray(d.days)) o.days = d.days.slice(0,14).filter(function(x){ return x && /^[a-z0-9]{3,30}$/i.test(x.id||""); }).map(function(x){ return {id:x.id, name:str(x.name,30)||"Tag", date:(/^\d{4}-\d{2}-\d{2}$/.test(x.date||"")?x.date:""), slots:(Array.isArray(x.slots)?x.slots.filter(function(k){ return SLOT_KEYS.indexOf(k)>=0; }):null), mt:cleanMt(x.mt), ct:cleanMt(x.ct), mn:cleanMn(x.mn), hc:(Array.isArray(x.hc)?x.hc.filter(function(k){ return SLOT_KEYS.indexOf(k)>=0; }):[]), shift:cleanShift(x.shift), md:(Array.isArray(x.md)?x.md.slice(0,40).map(function(v){ return str(v,80); }):[]), tl:str(x.tl,40), kl:str(x.kl,40), schlaf:str(x.schlaf,60), einkauf:str(x.einkauf,60), ts:str(x.ts,120), items:(Array.isArray(x.items)?x.items:[]).slice(0,60).filter(function(it){ return it && /^[a-z0-9]{3,30}$/i.test(it.id||""); }).map(function(it){ return {id:it.id, t:/^\d{2}:\d{2}$/.test(it.t||"")?it.t:"", k:it.k==="meal"?"meal":"task", text:str(it.text,80), rid:(ids.indexOf(it.rid)>=0?it.rid:""), who:str(it.who,30), by:str(it.by,30), done:!!it.done}; })}; });
+  if(Array.isArray(d.days)) o.days = d.days.slice(0,14).filter(function(x){ return x && /^[a-z0-9]{3,30}$/i.test(x.id||""); }).map(function(x){ return {id:x.id, ev:(x.ev?1:undefined), sv:(/^[A-Z0-9]{6,16}$/.test(x.sv||"")?x.sv:undefined), svr:(x.svr?1:undefined), name:str(x.name,30)||"Tag", date:(/^\d{4}-\d{2}-\d{2}$/.test(x.date||"")?x.date:""), slots:(Array.isArray(x.slots)?x.slots.filter(function(k){ return SLOT_KEYS.indexOf(k)>=0; }):null), mt:cleanMt(x.mt), ct:cleanMt(x.ct), mn:cleanMn(x.mn), hc:(Array.isArray(x.hc)?x.hc.filter(function(k){ return SLOT_KEYS.indexOf(k)>=0; }):[]), shift:cleanShift(x.shift), md:(Array.isArray(x.md)?x.md.slice(0,40).map(function(v){ return str(v,80); }):[]), tl:str(x.tl,40), kl:str(x.kl,40), schlaf:str(x.schlaf,60), einkauf:str(x.einkauf,60), ts:str(x.ts,120), items:(Array.isArray(x.items)?x.items:[]).slice(0,60).filter(function(it){ return it && /^[a-z0-9]{3,30}$/i.test(it.id||""); }).map(function(it){ return {id:it.id, t:/^\d{2}:\d{2}$/.test(it.t||"")?it.t:"", k:it.k==="meal"?"meal":"task", text:str(it.text,80), rid:(ids.indexOf(it.rid)>=0?it.rid:""), who:str(it.who,30), by:str(it.by,30), done:!!it.done}; })}; });
   o.mv = d.mv===2 ? 2 : 0;
   if(isObj(d.dn)){ var dids = o.days.map(function(x){ return x.id; }); Object.keys(d.dn).slice(0,14*DN_F.length).forEach(function(k){ var m = /^([a-z0-9]{3,30}):([a-z]+)$/i.exec(k), v = d.dn[k]; if(!m || dids.indexOf(m[1])<0 || DN_F.indexOf(m[2])<0) return; if(m[2]==="mood"){ v = Math.round(num0(v,4)); if(v>=1 && v<=4) o.dn[k] = v; } else if(str(v,DN_MAX).trim()) o.dn[k] = str(v,DN_MAX); }); }
   if(Array.isArray(d.pairNo)) o.pairNo = d.pairNo.slice(0,60).map(function(x){ return str(x,80); }).filter(Boolean);
@@ -2019,7 +2023,7 @@ var store = {mode:"local", ref:null, timer:null, busy:false, again:false};
 function saveLocal(){ try{ localStorage.setItem(LS, JSON.stringify(G)); }catch(e){} }
 function loadLocal(){ try{ var v = JSON.parse(localStorage.getItem(LS)||"null"); if(v && v.v) return v; }catch(e){} return null; }
 function save(){
-  LS_CACHE = {}; hlSchedAll();
+  LS_CACHE = {}; hlSchedAll(); if(S) evAuto();
   saveLocal();
   schedulePush();
   if(store.mode!=="db" || !store.ref) return;
@@ -2101,6 +2105,10 @@ function icon(k, sz){ return '<svg class="ic" viewBox="0 0 24 24" width="'+(sz||
 var TOOL_TITLES = {lager:"Lager & Vorräte", scan:"Produkt-Scanner", wissen:"Wissen & Hygiene", mehr:"Einstellungen & Hilfe", admin:"Admin-Bereich"};
 function render(){
   LS_CACHE = {};
+  if(svVote){   // Umfrage-Seite für Teilnehmende: nur die Umfrage, sonst nichts
+    $("app").innerHTML = '<header class="hhead"><div class="hd"><img class="logo" src="icon-192.png" alt="" width="34" height="34"><span class="brand">Mengo <small class="brandsub">Umfrage</small></span></div></header><main id="main" class="v-umfrage">'+viewSvVote()+'</main><div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div><div class="toast" id="toast" role="status" aria-live="polite"></div>';
+    document.body.classList.remove("has-nav"); return;
+  }
   try{ localStorage.setItem("fk-tab", tab); }catch(e){}
   var h = '';
   if(!S && PROJECT_TABS.indexOf(tab)>=0) tab = "home";
@@ -2141,6 +2149,7 @@ function navNote(){
   navCur = k;
 }
 function appBack(){
+  if(svVote){ svVote = null; render(); return true; }
   if(cook){ closeCook(); return true; }
   if(sheetOpen()){ var x = document.querySelector('#sheet [data-act="close"]'); if(x) x.click(); else { closeSheet(); draft = null; render(); } return true; }
   navBacking = true;
@@ -2855,7 +2864,8 @@ function essensplanHtml(){
   } else {
     h += '<div class="eph"><h2 class="h-l">Essensplan</h2><button class="btn sm" data-tab="zutaten">📋 Zutatenliste</button></div>';
     S.days.forEach(function(d, di){
-      h += '<section class="card epday"><div class="epdh"><h3>'+esc(d.name)+'</h3><button class="link" data-act="dayEdit" data-di="'+di+'">Mahlzeiten ändern</button></div>';
+      h += '<section class="card epday'+(d.ev?' epev':'')+'" data-day="'+esc(d.id)+'"><div class="epdh"><h3>'+esc(d.name)+'</h3><button class="link" data-act="dayEdit" data-di="'+di+'">'+(d.ev?'Gänge ändern':'Mahlzeiten ändern')+'</button></div>';
+      if(d.ev) h += '<p class="small evinfo">🍽️ Buffet: mehrere Gerichte pro Gang möglich. '+(d.svr?'Portionen kommen aus der <b>Umfrage</b>.':'Portionen werden gleichmäßig verteilt, bis ihr die Umfrage übernehmt.')+' <button class="link" data-act="svOpenSheet" data-di="'+di+'">📊 '+(d.sv?'Umfrage-Ergebnis':'Umfrage: wer will was?')+'</button></p>';
       if(!daySlots(d).length) h += '<p class="muted small epnone">Keine Mahlzeiten an diesem Tag. <button class="link" data-act="dayEdit" data-di="'+di+'">Mahlzeit hinzufügen</button></p>';
       daySlots(d).forEach(function(k){
         var sl = SLOT_BY[k], its = slotItems(d, k);
@@ -2867,6 +2877,7 @@ function essensplanHtml(){
       h += '</section>';
     });
   }
+  if(S.days.length && !S.days.some(function(d){ return d.ev; })) h += '<button class="btn wide evadd" data-act="evNew">🎉 Bunter Abend / Festessen mit mehreren Gängen hinzufügen</button>';
   {
     var loose = []; S.plan.forEach(function(p, i){ if(!p.day && RECIPES[p.rid]) loose.push({p:p, i:i}); });
     if(loose.length){
@@ -2989,7 +3000,7 @@ function dayEditor(di){
   var h = sheetHead(d.name);
   h += '<label class="fl">Name des Tages<input id="deName" value="'+esc(d.name)+'" maxlength="30"></label>';
   h += '<p class="lab">Welche Mahlzeiten gibt es?</p>';
-  SLOTS.forEach(function(x){ var on = sl.indexOf(x.k)>=0; h += '<div class="deslot"><label class="chk"><input type="checkbox" data-k="'+x.k+'" class="deChk"'+(on?' checked':'')+'> '+x.e+' '+x.l+'</label><input type="time" class="deT" data-k="'+x.k+'" value="'+esc(slotTime(d,x.k))+'" aria-label="Uhrzeit '+x.l+'"></div>'; });
+  SLOTS.forEach(function(x){ var on = sl.indexOf(x.k)>=0; if(x.menu && !d.ev && !on) return; if(!x.menu && d.ev && !on) return; h += '<div class="deslot"><label class="chk"><input type="checkbox" data-k="'+x.k+'" class="deChk"'+(on?' checked':'')+'> '+x.e+' '+x.l+'</label><input type="time" class="deT" data-k="'+x.k+'" value="'+esc(slotTime(d,x.k))+'" aria-label="Uhrzeit '+x.l+'"></div>'; });
   h += '<label class="chk"><input type="checkbox" id="deCook"'+((d.hc||[]).length?'':' checked')+'> Kochbeginn-Zeilen im Zeitplan anzeigen</label>';
   h += '<div class="sh-foot"><button class="btn danger-o" data-act="dayDel" data-di="'+di+'">Tag löschen</button><button class="btn primary" data-act="daySave" data-di="'+di+'">Speichern</button></div>';
   showSheet(h);
@@ -3981,9 +3992,128 @@ function todayCard(d, di, items){
   if(now>=19*60 && !DN_Q.some(function(q){ return dnGet(d,q[0]); })) h += '<div class="tdr"><span>💬</span><div>Zeit für die Reflexion? <button class="link" data-act="dnGo" data-di="'+di+'">Jetzt eintragen</button></div></div>';
   return h+'</div>';
 }
+/* ===== Bunter Abend / Festessen: eigene Spalte mit Gängen (Vorspeise, Hauptgang, Nachspeise), mehrere Gerichte pro Gang als Buffet.
+   Ohne Umfrage wird jedes Gericht für (Personen ÷ Gerichte im Gang) + 15 % geplant. Mit Umfrage zählt, was die Leute gewählt haben. */
+var MENU_K = ["vs","hg","ns"];
+function evAuto(){
+  S.days.forEach(function(d){
+    if(!d.ev || d.svr) return;
+    MENU_K.forEach(function(k){ var its = slotItems(d, k); if(!its.length) return; var n = Math.max(1, Math.ceil(S.persons*1.15/its.length)); its.forEach(function(x){ if(x.p.persons!==n) x.p.persons = n; }); });
+  });
+}
+function evNewSheet(){
+  var dd = S.days.filter(function(d){ return !d.ev; });
+  var h = sheetHead("🎉 Bunter Abend / Festessen")+'<p class="muted small">Bekommt eine eigene Spalte im Zeitplan – mit Gängen und mehreren Gerichten pro Gang, z. B. als Buffet. Auf Wunsch fragt Mengo per Umfrage ab, wer was essen möchte, und rechnet die Mengen danach.</p>';
+  h += '<label class="fl">Name<input id="evN" maxlength="30" value="Bunter Abend"></label>';
+  if(dd.length) h += '<label class="fl">An welchem Tag?<select id="evD">'+dd.map(function(d, i){ return '<option value="'+esc(d.id)+'"'+(i===dd.length-2||dd.length===1&&i===0?' selected':'')+'>'+esc(d.name)+'</option>'; }).join('')+'</select></label>';
+  h += '<p class="lab">Welche Gänge?</p>'+MENU_K.map(function(k){ return '<label class="chk"><input type="checkbox" class="evK" data-k="'+k+'" checked> '+SLOT_BY[k].e+' '+SLOT_BY[k].l+'</label>'; }).join('');
+  if(dd.length) h += '<label class="chk"><input type="checkbox" id="evAb" checked> Normales Abendessen an dem Tag streichen</label>';
+  h += '<button class="btn primary wide" data-act="evCreate">🎉 Anlegen</button>';
+  showSheet(h);
+}
+function evCreate(){
+  var nm = (($("evN")||{}).value||"").trim().slice(0,30) || "Bunter Abend";
+  var ks = []; document.querySelectorAll(".evK").forEach(function(c){ if(c.checked) ks.push(c.getAttribute("data-k")); });
+  if(!ks.length){ toast("Mindestens einen Gang auswählen"); return; }
+  var did = ($("evD")||{}).value, base = S.days.filter(function(d){ return d.id===did; })[0], at = base ? S.days.indexOf(base)+1 : S.days.length;
+  if(S.days.length>=14){ toast("Es gehen höchstens 14 Spalten"); return; }
+  var nd = {id:dayId(), ev:1, name:"🎉 "+nm, date:base ? base.date||"" : "", slots:ks, mt:{}, md:[], items:[zItem("18:00","task","Buffet aufbauen, Schilder mit Allergenen hinstellen")]};
+  S.days.splice(at, 0, nd);
+  if(base && $("evAb") && $("evAb").checked){ base.slots = daySlots(base).filter(function(k){ return k!=="ab"; }); }
+  save(); closeSheet(); tab = "gerichte"; render(); toast("🎉 „"+nm+"“ angelegt – jetzt pro Gang Gerichte auswählen");
+  setTimeout(function(){ var el = document.querySelector('.epday[data-day="'+nd.id+'"]'); if(el) el.scrollIntoView({block:"start"}); }, 80);
+}
+function evTags(r){ var out = []; try{ ["vegan","vegetarisch","glutenfrei","laktosefrei"].forEach(function(k){ if(FK.dietSafe(r, k)) out.push(k); }); }catch(e){} if(out.indexOf("vegan")>=0) out = out.filter(function(x){ return x!=="vegetarisch"; }); return out.join(" · "); }
+function evDef(d){
+  return {title:d.name.replace(/^🎉\s*/,"")+" – "+(S.name||"Freizeit"), sub:(d.date?dayLabel(d.date)+" · ":"")+"Buffet – wähl aus, worauf du Lust hast",
+    courses:daySlots(d).filter(function(k){ return MENU_K.indexOf(k)>=0; }).map(function(k){ return {k:k, l:SLOT_BY[k].l, opts:slotItems(d,k).map(function(x){ var r = RECIPES[x.p.rid]; return {id:x.p.rid, n:r.name, e:r.e||"", t:evTags(r)}; })}; }).filter(function(c){ return c.opts.length; })};
+}
+function svCode(){ var a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", x = "", r = new Uint8Array(8); try{ crypto.getRandomValues(r); }catch(e){ for(var j=0;j<8;j++) r[j] = Math.floor(Math.random()*256); } for(var i=0;i<8;i++) x += a[r[i]%a.length]; return x; }
+function svLink(code){ return location.origin+location.pathname+"?umfrage="+code; }
+var svData = null;
+function svSheet(di){
+  var d = S.days[di]; if(!d) return;
+  if(!aiOn()){ toast("Für die Umfrage braucht Mengo eine Verbindung zum Server"); return; }
+  var def = evDef(d);
+  if(!d.sv){
+    var h = sheetHead("📊 Umfrage: "+d.name.replace(/^🎉\s*/,""));
+    if(!def.courses.length) h += '<p>Wähl erst pro Gang die Gerichte aus (unter <b>Essen</b>) – dann kannst du abfragen, wer was möchte.</p><button class="btn primary wide" data-act="svToEssen">Gerichte auswählen</button>';
+    else h += '<p>Alle bekommen einen Link (z. B. in die WhatsApp-Gruppe oder als Aushang) und kreuzen am Handy an, was sie essen möchten – mehrere pro Gang gehen. Name und Allergie-Hinweis sind freiwillig.</p><p class="muted small">Zur Auswahl stehen: '+def.courses.map(function(c){ return '<b>'+esc(c.l)+'</b> '+c.opts.map(function(o){ return esc(o.n); }).join(", "); }).join(' · ')+'</p><button class="btn primary wide" data-act="svStart" data-di="'+di+'">📊 Umfrage starten</button>';
+    showSheet(h); return;
+  }
+  showSheet(sheetHead("📊 Umfrage: "+d.name.replace(/^🎉\s*/,""))+'<p class="muted">Ergebnisse werden geladen …</p>');
+  aiCall({task:"sv_update", code:d.sv, dev:myDev(), def:def}).catch(function(){}).then(function(){ return aiCall({task:"sv_results", code:d.sv, dev:myDev()}); }).then(function(r){
+    svData = {di:di, code:d.sv, r:r}; svRender();
+  }).catch(function(e){ var m = String(e.message); showSheet(sheetHead("📊 Umfrage")+'<p>'+(m==="not_found"?'Die Umfrage gibt es nicht mehr (nach 120 Tagen gelöscht).':m==="not_owner"?'Die Ergebnisse sieht nur, wer die Umfrage gestartet hat.':'Das hat nicht geklappt – bist du online?')+'</p>'+(m==="not_found"?'<button class="btn" data-act="svForget" data-di="'+di+'">Neue Umfrage anlegen</button>':'')); });
+}
+function svCount(r){
+  // Mehrfachwahl: wer 2 Hauptgänge wählt, isst von jedem eine halbe Portion
+  var res = {}; r.def.courses.forEach(function(c){ res[c.k] = {n:0, by:{}}; c.opts.forEach(function(o){ res[c.k].by[o.id] = {p:0, v:0}; }); });
+  r.votes.forEach(function(v){ r.def.courses.forEach(function(c){ var ps = (v.picks||{})[c.k]||[]; if(!ps.length) return; res[c.k].n++; ps.forEach(function(id){ var b = res[c.k].by[id]; if(b){ b.p += 1/ps.length; b.v++; } }); }); });
+  return res;
+}
+function svRender(){
+  var x = svData; if(!x) return; var d = S.days[x.di], r = x.r, res = svCount(r), nv = r.votes.length, rest = Math.max(0, S.persons - nv);
+  var h = sheetHead("📊 Umfrage: "+d.name.replace(/^🎉\s*/,""));
+  h += '<p><b>'+nv+'</b> von '+S.persons+(S.pEst?' (geschätzt)':'')+' haben abgestimmt'+(r.def.open?'':' · <b>beendet</b>')+'</p>';
+  h += '<div class="invlink">'+esc(svLink(x.code).replace(/^https?:\/\//,""))+'</div><div class="tb2"><button class="btn primary" data-act="svShare">📤 Link teilen</button><button class="btn" data-act="svReload">🔄 Aktualisieren</button></div>';
+  r.def.courses.forEach(function(c){
+    var tot = c.opts.reduce(function(a, o){ return a + res[c.k].by[o.id].p; }, 0) || 1;
+    h += '<p class="lab">'+esc((SLOT_BY[c.k]||{}).e||"")+' '+esc(c.l)+' <span class="muted small">('+res[c.k].n+' Stimmen)</span></p>';
+    c.opts.forEach(function(o){ var b = res[c.k].by[o.id], pc = Math.round(b.p/tot*100); h += '<div class="svbar"><span>'+esc(o.e)+' '+esc(o.n)+'</span><b>'+(Math.round(b.p*10)/10).toString().replace(".",",")+' Port.</b><i style="width:'+pc+'%"></i></div>'; });
+  });
+  var notes = r.votes.filter(function(v){ return v.note; });
+  if(notes.length) h += '<p class="lab">⚠️ Hinweise (Allergien usw.)</p><ul class="svnotes">'+notes.map(function(v){ return '<li><b>'+esc(v.name||"ohne Namen")+':</b> '+esc(v.note)+'</li>'; }).join('')+'</ul>';
+  if(nv){
+    h += '<p class="lab">Mengen übernehmen</p><label class="chk"><input type="checkbox" id="svRest"'+(rest?' checked':'')+'> Die '+rest+' ohne Stimme genauso verteilen wie die Abstimmenden</label><label class="chk"><input type="checkbox" id="svPuf" checked> 10 % Puffer dazurechnen</label>';
+    h += '<button class="btn primary wide" data-act="svApply">✓ Portionen aus der Umfrage übernehmen</button>';
+    if(d.svr) h += '<p class="muted small">Gerade gelten die Zahlen aus der Umfrage. <button class="link" data-act="svUnapply">Zurück zu „gleichmäßig verteilen“</button></p>';
+  }
+  h += '<div class="tb2 hlfoot"><button class="btn" data-act="svOpen">'+(r.def.open?'⏹ Umfrage beenden':'▶️ Wieder öffnen')+'</button></div>';
+  showSheet(h);
+}
+function svApply(){
+  var x = svData; if(!x) return; var d = S.days[x.di], res = svCount(x.r), nv = x.r.votes.length;
+  var fac = ($("svRest") && $("svRest").checked && nv ? S.persons/nv : 1) * ($("svPuf") && $("svPuf").checked ? 1.1 : 1);
+  x.r.def.courses.forEach(function(c){
+    slotItems(d, c.k).forEach(function(it){ var b = res[c.k].by[it.p.rid]; if(!b) return; it.p.persons = Math.max(1, Math.ceil(b.p*fac)); });
+  });
+  d.svr = 1; save(); closeSheet(); render(); toast("✓ Portionen aus der Umfrage übernommen – Einkaufsliste ist angepasst");
+}
+/* --- Teilnehmer-Seite: Link ?umfrage=CODE, braucht keine Freizeit --- */
+var svVote = null;
+function svVoteOpen(code){
+  svVote = {code:code, loading:true}; render();
+  aiCall({task:"sv_get", code:code, dev:myDev()}).then(function(r){ svVote = {code:code, def:r.def, mine:r.mine||null, sent:false}; render(); }).catch(function(e){ svVote = {code:code, err:String(e.message)}; render(); });
+}
+function viewSvVote(){
+  var v = svVote;
+  if(v.loading) return '<div class="card"><p class="muted">Umfrage wird geladen …</p></div>';
+  if(v.err) return '<div class="card"><h2>📊 Umfrage</h2><p>'+(v.err==="not_found"?'Diese Umfrage gibt es nicht (mehr).':'Die Umfrage konnte nicht geladen werden – bist du online?')+'</p><button class="btn wide" data-act="svLeave">Zu Mengo</button></div>';
+  var d = v.def, m = v.mine || {picks:{}};
+  if(v.sent) return '<div class="card center svdone"><div class="big">🎉</div><h2>Danke!</h2><p>Deine Auswahl ist angekommen.'+(d.open?' Du kannst sie bis zum Ende der Umfrage noch ändern.':'')+'</p>'+(d.open?'<button class="btn wide" data-act="svEdit">Auswahl ändern</button>':'')+'<button class="btn wide" data-act="svLeave">Fertig</button></div>';
+  var h = '<div class="card"><h2>'+esc(d.title)+'</h2><p class="muted">'+esc(d.sub||"")+'</p><p class="small">Kreuz an, was du essen möchtest. <b>Mehrere pro Gang</b> gehen – dann bekommst du von allem etwas.</p>';
+  if(!d.open) h += '<p class="hint warn">Die Umfrage ist schon beendet.</p>';
+  d.courses.forEach(function(c){
+    var on = (m.picks||{})[c.k]||[];
+    h += '<p class="lab">'+esc((SLOT_BY[c.k]||{}).e||"")+' '+esc(c.l)+'</p><div class="svopts">'+c.opts.map(function(o){ return '<label class="svopt"><input type="checkbox" class="svCk" data-k="'+esc(c.k)+'" data-id="'+esc(o.id)+'"'+(on.indexOf(o.id)>=0?' checked':'')+(d.open?'':' disabled')+'><span class="svem">'+esc(o.e)+'</span><span><b>'+esc(o.n)+'</b>'+(o.t?'<small>'+esc(o.t)+'</small>':'')+'</span></label>'; }).join('')+'</div>';
+  });
+  h += '<label class="fl">Dein Name <span class="muted small">(freiwillig)</span><input id="svName" maxlength="30" value="'+esc(m.name||myName()||"")+'"></label>';
+  h += '<label class="fl">Allergie oder Hinweis <span class="muted small">(freiwillig)</span><input id="svNote" maxlength="160" value="'+esc(m.note||"")+'" placeholder="z. B. Nussallergie, ich esse kein Schwein"></label>';
+  if(d.open) h += '<button class="btn primary wide" data-act="svSend">Abschicken</button>';
+  h += '<p class="muted small center">Gespeichert werden nur deine Auswahl, dein Name und dein Hinweis – nach 120 Tagen wird alles gelöscht.</p></div>';
+  return h;
+}
+function svSend(){
+  var picks = {}; document.querySelectorAll(".svCk").forEach(function(c){ var k = c.getAttribute("data-k"); picks[k] = picks[k]||[]; if(c.checked) picks[k].push(c.getAttribute("data-id")); });
+  if(!Object.keys(picks).some(function(k){ return picks[k].length; })){ toast("Kreuz mindestens ein Gericht an"); return; }
+  var name = (($("svName")||{}).value||"").trim(), note = (($("svNote")||{}).value||"").trim();
+  var b = document.querySelector('[data-act="svSend"]'); if(b){ b.disabled = true; b.textContent = "Wird gesendet …"; }
+  aiCall({task:"sv_vote", code:svVote.code, dev:myDev(), picks:picks, name:name, note:note}).then(function(){ svVote.mine = {picks:picks, name:name, note:note}; svVote.sent = true; render(); window.scrollTo(0,0); }).catch(function(e){ if(b){ b.disabled = false; b.textContent = "Abschicken"; } toast(String(e.message)==="closed" ? "Die Umfrage ist schon beendet" : "Das hat nicht geklappt – bist du online?"); });
+}
 function viewZeitplan(){
   var h = notifAsk()+shiftNotes()+tabHint("zeitplan");
-  var ztools = '<div class="card ztools"><h2 class="h-s">Zeitplan-Werkzeuge</h2><div class="tb"><button class="btn" data-act="icsMine">📅 Meine Termine in den Kalender</button><button class="btn" data-act="icsAll">📅 Ganzer Zeitplan</button></div>'+'<div class="tb"><button class="btn" data-act="dayAdd">＋ Tag</button>'+""+(S.days.length?'<button class="btn" data-act="dayCopy">📋 Kopieren</button><button class="btn" data-act="printAll">🖨️ Drucken</button><button class="btn" data-act="dnShare">📝 Reflexion teilen</button>':'')+'</div>'+(S.days.length?toolsEntry():'')+'</div>';
+  var ztools = '<div class="card ztools"><h2 class="h-s">Zeitplan-Werkzeuge</h2><div class="tb"><button class="btn" data-act="evNew">🎉 Bunter Abend / Festessen</button><button class="btn" data-act="icsMine">📅 Meine Termine in den Kalender</button><button class="btn" data-act="icsAll">📅 Ganzer Zeitplan</button></div>'+'<div class="tb"><button class="btn" data-act="dayAdd">＋ Tag</button>'+""+(S.days.length?'<button class="btn" data-act="dayCopy">📋 Kopieren</button><button class="btn" data-act="printAll">🖨️ Drucken</button><button class="btn" data-act="dnShare">📝 Reflexion teilen</button>':'')+'</div>'+(S.days.length?toolsEntry():'')+'</div>';
   if(!S.days.length) return h+'<section class="card setup"><h2>Tage anlegen</h2>'+(S.start&&S.end?'<button class="btn primary wide" data-act="mkDays">Tage anlegen: '+esc(dayLabel(S.start))+' bis '+esc(dayLabel(S.end))+'</button>':daysChooser())+'</section>';
   if(zDay<0 && todayIdx()>=0) zDay = todayIdx();
   if(zDay<0){ var wd = ["sonntag","montag","dienstag","mittwoch","donnerstag","freitag","samstag"][new Date().getDay()]; zDay = 0; S.days.forEach(function(d, i){ if(d.name.toLowerCase().indexOf(wd)===0 || d.name.toLowerCase()===wd.slice(0,2)) zDay = i; }); }
@@ -3994,7 +4124,7 @@ function viewZeitplan(){
   h += '<div class="zcols" id="zcols">';
   S.days.forEach(function(d, di){
     var items = sortedItems(d), firstOpen = items.filter(function(x){ return !x.done; })[0];
-    h += '<section class="zcol" data-di="'+di+'"><div class="dayhead"><input class="dayname" data-di="'+di+'" value="'+esc(d.name)+'" maxlength="30" aria-label="Name des Tages"><button class="x" data-act="printDay" data-di="'+di+'" title="Diesen Tag drucken">🖨️</button><button class="x" data-act="dayEdit" data-di="'+di+'" title="Tag bearbeiten: Mahlzeiten, Uhrzeiten, löschen" aria-label="Tag bearbeiten">✏️</button></div>';
+    h += '<section class="zcol'+(d.ev?' zev':'')+'" data-di="'+di+'"><div class="dayhead"><input class="dayname" data-di="'+di+'" value="'+esc(d.name)+'" maxlength="30" aria-label="Name des Tages"><button class="x" data-act="printDay" data-di="'+di+'" title="Diesen Tag drucken">🖨️</button>'+(d.ev?'<button class="x" data-act="svOpenSheet" data-di="'+di+'" title="Umfrage: wer will was?" aria-label="Umfrage">📊</button>':'')+'<button class="x" data-act="dayEdit" data-di="'+di+'" title="Tag bearbeiten: Mahlzeiten, Uhrzeiten, löschen" aria-label="Tag bearbeiten">✏️</button></div>';
     var pd = prevDay(di), pmit = pd ? dnGet(pd,"mit") : "";
     if(di===tdi) h += todayCard(d, di, items);
     else if(pmit) h += '<div class="dnprev"><b>➡️ Von '+esc(pd.name)+' mitgenommen:</b> '+esc(pmit)+'</div>';
@@ -4847,6 +4977,8 @@ function joinGo(){
 function handleJoinLink(){
   try{
     var q = new URLSearchParams(location.search);
+    var uq = (q.get("umfrage")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,16);
+    if(uq.length>=6){ history.replaceState(null, "", location.pathname); setTimeout(function(){ svVoteOpen(uq); }, 200); return; }
     var hq = (q.get("hl")||"").replace(/[^A-Za-z0-9]/g,"").slice(0,30);
     if(hq.length>=3){ var hk = (q.get("k")||"").replace(/[^A-Za-z0-9]/g,"").slice(0,40); history.replaceState(null, "", location.pathname); setTimeout(function(){ hlJoinPrompt(hq, hk); }, 300); return; }
     var c = (q.get("join")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,16);
@@ -5810,6 +5942,22 @@ document.addEventListener("click", function(e){
     case "dnGo": var dgd = S.days[Number(t.getAttribute("data-di"))]; if(!dgd) break; dnOpen[dgd.id] = true; render(); setTimeout(function(){ var ta = document.querySelector('.zcol[data-di="'+t.getAttribute("data-di")+'"] textarea[data-f="gut"]'); if(ta){ ta.scrollIntoView({block:"center"}); ta.focus(); } }, 60); break;
     case "hlFind": hlFind(); break;
     case "lagerMenu": lagerMenu(); break;
+    case "evNew": evNewSheet(); break;
+    case "evCreate": evCreate(); break;
+    case "svOpenSheet": svSheet(Number(t.getAttribute("data-di"))); break;
+    case "svToEssen": closeSheet(); tab = "gerichte"; render(); break;
+    case "svStart": var ssd = S.days[Number(t.getAttribute("data-di"))]; if(!ssd) break; t.disabled = true; t.textContent = "Wird gestartet …";
+      (function tryCreate(n){ var code = svCode(); aiCall({task:"sv_create", code:code, dev:myDev(), def:evDef(ssd)}).then(function(){ ssd.sv = code; save(); svSheet(S.days.indexOf(ssd)); toast("📊 Umfrage läuft – jetzt den Link teilen"); }).catch(function(e){ if(String(e.message)==="taken" && n<3) tryCreate(n+1); else { t.disabled = false; t.textContent = "📊 Umfrage starten"; toast("Das hat nicht geklappt – bist du online?"); } }); })(0); break;
+    case "svShare": if(!svData) break; var svl = svLink(svData.code), svt = "🎉 "+svData.r.def.title+": Kreuz bitte an, was du essen möchtest – "+svl;
+      if(navigator.share) navigator.share({title:svData.r.def.title, text:svt}).catch(function(){}); else { try{ navigator.clipboard.writeText(svt).then(function(){ toast("Link kopiert"); }); }catch(e){ toast(svl); } } break;
+    case "svReload": if(svData) svSheet(svData.di); break;
+    case "svApply": svApply(); break;
+    case "svUnapply": if(!svData) break; delete S.days[svData.di].svr; save(); closeSheet(); render(); toast("Portionen werden wieder gleichmäßig verteilt"); break;
+    case "svOpen": if(!svData) break; aiCall({task:"sv_update", code:svData.code, dev:myDev(), open:!svData.r.def.open}).then(function(){ svSheet(svData.di); }).catch(function(){ toast("Das hat nicht geklappt – bist du online?"); }); break;
+    case "svForget": var sfd = S.days[Number(t.getAttribute("data-di"))]; if(sfd){ delete sfd.sv; delete sfd.svr; save(); svSheet(S.days.indexOf(sfd)); } break;
+    case "svSend": svSend(); break;
+    case "svEdit": svVote.sent = false; render(); break;
+    case "svLeave": svVote = null; render(); break;
     case "lagerAdd": lagerAddSheet(); break;
     case "modeSwitch": modeSet(G.mode==="lager" ? "" : "lager"); break;
     case "modePick": modeSet(t.getAttribute("data-m")); break;

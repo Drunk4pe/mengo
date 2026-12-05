@@ -431,6 +431,57 @@ export class Room {
     }
     return { error: "bad_op" };
   }
+  // ---- Umfrage (z. B. Bunter Abend: wer will was vom Buffet?) – Raum "sv:<code>" ----
+  // Speichert nur die Auswahl, den freiwillig angegebenen Namen und einen Hinweis. Nach 120 Tagen wird alles gelöscht.
+  cleanDef(d) {
+    if (!d || typeof d !== "object") return null;
+    const courses = (Array.isArray(d.courses) ? d.courses : []).slice(0, 6).map(c => ({
+      k: txt(c && c.k, 8), l: txt(c && c.l, 30),
+      opts: (Array.isArray(c && c.opts) ? c.opts : []).slice(0, 15).map(o => ({ id: txt(o && o.id, 40), n: txt(o && o.n, 60), e: txt(o && o.e, 8), t: txt(o && o.t, 80) })).filter(o => o.id && o.n)
+    })).filter(c => c.k && c.opts.length);
+    if (!courses.length) return null;
+    return { title: txt(d.title, 80) || "Umfrage", sub: txt(d.sub, 120), courses };
+  }
+  async svOps(b) {
+    const st = this.ctx.storage, now = Date.now();
+    const sv = await st.get("sv");
+    if (b.op === "v_create") {
+      if (sv) return { error: "taken" };
+      const dk = await this.devKey(b.dev); if (!dk) return { error: "bad_dev" };
+      const def = this.cleanDef(b.def); if (!def) return { error: "no_options" };
+      await st.put({ kind: "sv", sv: Object.assign(def, { open: true, owner: dk, created: now }) });
+      try { await st.setAlarm(now + 120 * 864e5); } catch (e) {}
+      return { ok: true };
+    }
+    if (!sv) return { error: "not_found" };
+    const pub = () => ({ title: sv.title, sub: sv.sub, courses: sv.courses, open: sv.open });
+    if (b.op === "v_get") {
+      const out = { ok: true, def: pub(), n: (await st.list({ prefix: "vt:" })).size };
+      const vk = await this.devKey(b.dev); if (vk) { const mine = await st.get("vt:" + vk); if (mine) out.mine = mine; }
+      return out;
+    }
+    if (b.op === "v_vote") {
+      if (!sv.open) return { error: "closed" };
+      const vk = await this.devKey(b.dev); if (!vk) return { error: "bad_dev" };
+      const known = !!(await st.get("vt:" + vk));
+      if (!known && (await st.list({ prefix: "vt:" })).size >= 500) return { error: "full" };
+      const picks = {};
+      sv.courses.forEach(c => { const ids = c.opts.map(o => o.id); const got = b.picks && Array.isArray(b.picks[c.k]) ? b.picks[c.k] : []; picks[c.k] = got.filter((x, i) => ids.indexOf(x) >= 0 && got.indexOf(x) === i); });
+      await st.put("vt:" + vk, { name: txt(b.name, 30), note: txt(b.note, 160), picks, ts: now });
+      try { await st.setAlarm(now + 120 * 864e5); } catch (e) {}
+      return { ok: true };
+    }
+    const dk = await this.devKey(b.dev);
+    if (!dk || dk !== sv.owner) return { error: "not_owner" };
+    if (b.op === "v_results") { const all = await st.list({ prefix: "vt:" }); const votes = []; all.forEach(v => votes.push(v)); return { ok: true, def: pub(), votes }; }
+    if (b.op === "v_update") {
+      if (b.def) { const def = this.cleanDef(b.def); if (!def) return { error: "no_options" }; Object.assign(sv, def); }
+      if (typeof b.open === "boolean") sv.open = b.open;
+      await st.put("sv", sv); return { ok: true, open: sv.open };
+    }
+    if (b.op === "v_delete") { await st.deleteAll(); this.cache = null; return { ok: true }; }
+    return { error: "bad_op" };
+  }
   // ---- Liste der für alle sichtbaren Haus-Lager (nur im Raum "__hldir__") ----
   async dirOps(b) {
     const st = this.ctx.storage;
@@ -570,6 +621,7 @@ export class Room {
     if (body.op && body.op.indexOf("p_") === 0) return json(await this.pushOps(body));
     if (body.op && body.op.indexOf("h_") === 0) return json(await this.hlOps(body));
     if (body.op && body.op.indexOf("d_") === 0) return json(await this.dirOps(body));
+    if (body.op && body.op.indexOf("v_") === 0) return json(await this.svOps(body));
     return json({ error: "bad_op" }, 400);
   }
   async webSocketMessage(ws, raw) {
@@ -775,7 +827,7 @@ export default {
       return roomStub(env, code).fetch(request);
     }
 
-    if (request.method === "GET") return json({ ok: true, service: "mengo-ki", v: 8, shopcheck: true, hauslager: true, live: !!env.ROOMS, push: !!env.ROOMS, feedback: !!env.ROOMS, admin: !!String(env.ADMIN_KEY || "").trim(), adminLen: String(env.ADMIN_KEY || "").trim().length >= 8 ? "ok" : "kurz" }, 200, ch);
+    if (request.method === "GET") return json({ ok: true, service: "mengo-ki", v: 9, shopcheck: true, hauslager: true, umfrage: true, live: !!env.ROOMS, push: !!env.ROOMS, feedback: !!env.ROOMS, admin: !!String(env.ADMIN_KEY || "").trim(), adminLen: String(env.ADMIN_KEY || "").trim().length >= 8 ? "ok" : "kurz" }, 200, ch);
     if (request.method !== "POST") return json({ error: "method" }, 405, ch);
 
     let body;
@@ -790,6 +842,19 @@ export default {
       if (!map[task]) return json({ error: "bad_task" }, 400, ch);
       try { return json(await pushOp(env, { op: map[task], sub: body.sub, endpoint: body.endpoint || "https://none.invalid/x0000000000", items: body.items, rooms: body.rooms, room: body.room, title: body.title, body: body.body, url: body.url }), 200, ch); }
       catch (e) { return json({ error: "server", message: String(e).slice(0, 200) }, 500, ch); }
+    }
+    if (task.indexOf("sv_") === 0) {
+      if (origin && allow.indexOf(origin) < 0) return json({ error: "origin" }, 403, ch);
+      if (!env.ROOMS) return json({ error: "no_rooms" }, 500, ch);
+      const code = String(body.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 16);
+      if (code.length < 6) return json({ error: "bad_code" }, 400, ch);
+      const ops = { sv_create: "v_create", sv_get: "v_get", sv_vote: "v_vote", sv_results: "v_results", sv_update: "v_update", sv_delete: "v_delete" };
+      if (!ops[task]) return json({ error: "bad_task" }, 400, ch);
+      try {
+        const r = await env.ROOMS.get(env.ROOMS.idFromName("sv:" + code)).fetch(new Request("https://room/", { method: "POST", body: JSON.stringify({ op: ops[task], dev: body.dev, def: body.def, picks: body.picks, name: body.name, note: body.note, open: body.open }) }));
+        const o = await r.json();
+        return json(o, o.error ? 400 : 200, ch);
+      } catch (e) { return json({ error: "server", message: String(e).slice(0, 200) }, 500, ch); }
     }
     if (task.indexOf("hl_") === 0) {
       if (origin && allow.indexOf(origin) < 0) return json({ error: "origin" }, 403, ch);
