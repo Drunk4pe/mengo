@@ -1851,7 +1851,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "4.8";
+var APP_VERSION = "4.9";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -2092,8 +2092,52 @@ function render(){
   setSaveNote(note);
   if(tab==="zeitplan") bindZeitplanScroll();
   if(tab==="home") bindSwipe();
-  applyPeerMarkers(); livePresence();
+  applyPeerMarkers(); livePresence(); navNote();
 }
+/* Zurück-Taste / Zurück-Geste vom Handy (Android, auch in der Play-Store-App) und Browser-Zurück:
+   Mengo merkt sich, wo du warst, und geht Schritt für Schritt zurück – Fenster zu, vorheriger Reiter,
+   raus aus der Freizeit. Erst auf der Startseite schließt zweimal Zurück die App. */
+var navStack = [], navCur = "", navBacking = false, backGuard = false, backArmed = false;
+function navNote(){
+  var k = (S ? S.id : "")+"|"+tab; if(k===navCur) return;
+  if(navCur && !navBacking && navStack[navStack.length-1]!==navCur){ navStack.push(navCur); if(navStack.length>40) navStack.shift(); }
+  navCur = k;
+}
+function appBack(){
+  if(cook){ closeCook(); return true; }
+  if(sheetOpen()){ var x = document.querySelector('#sheet [data-act="close"]'); if(x) x.click(); else { closeSheet(); draft = null; render(); } return true; }
+  navBacking = true;
+  try{
+    while(navStack.length){
+      var k = navStack.pop(); if(k===navCur) continue;
+      var pid = k.split("|")[0], tb = k.split("|")[1];
+      if(pid && !G.projects.some(function(x){ return x.id===pid; })) continue;
+      stopScan(); projBack = "";
+      if(pid !== (S ? S.id : "")){ if(pid) openProj(pid); else closeProj(); }
+      if(!pid && PROJECT_TABS.indexOf(tb)>=0) tb = "home";
+      tab = tb; render(); window.scrollTo(0,0);
+      return true;
+    }
+    if(S){ closeProj(); return true; }
+    if(tab!=="home"){ stopScan(); projBack = ""; tab = "home"; render(); window.scrollTo(0,0); return true; }
+    return false;
+  } finally { navBacking = false; }
+}
+function backPush(){ if(backGuard) return; try{ history.pushState({mengo:1}, ""); backGuard = true; }catch(e){} }
+window.addEventListener("popstate", function(){
+  backGuard = false;
+  if(appBack()){ backArmed = false; backPush(); return; }
+  if(!backArmed){ backArmed = true; toast("Zum Schließen nochmal zurück"); clearTimeout(backPush._t); backPush._t = setTimeout(function(){ if(backArmed){ backArmed = false; backPush(); } }, 2500); }
+});
+// Chrome überspringt Verlaufs-Einträge, die ohne Antippen angelegt wurden – darum erst beim ersten Tippen
+document.addEventListener("pointerdown", function(){ if(backArmed){ backArmed = false; clearTimeout(backPush._t); } backPush(); }, true);
+// iPhone/iPad als App vom Home-Bildschirm hat keine Zurück-Taste: vom linken Rand nach rechts wischen
+(function(){
+  if(!/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.platform==="MacIntel" && navigator.maxTouchPoints>1)) return;
+  var sx = -1, sy = 0;
+  document.addEventListener("touchstart", function(e){ var t = e.touches[0]; sx = (e.touches.length===1 && t.clientX<24) ? t.clientX : -1; sy = t.clientY; }, {passive:true});
+  document.addEventListener("touchend", function(e){ if(sx<0) return; var t = e.changedTouches[0], dx = t.clientX-sx, dy = Math.abs(t.clientY-sy); sx = -1; if(dx>70 && dy<60) appBack(); }, {passive:true});
+})();
 function navBtn(k, l, badge, on){ return '<button class="nav'+((on||tab===k)?' on':'')+'" data-tab="'+k+'"'+((on||tab===k)?' aria-current="page"':'')+'>'+icon(k,23)+'<span class="nl">'+l+'</span>'+(badge?'<b class="nb">'+esc(badge)+'</b>':'')+'</button>'; }
 function toast(t){ var el = $("toast"); if(!el) return; el.classList.remove("act"); el.textContent = t; el.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(function(){ el.classList.remove("show"); }, 2200); }
 function steps(active){ return ""; }
@@ -5592,7 +5636,7 @@ document.addEventListener("keydown", function(e){
     if(e.target.id==="custName"){ var b = document.querySelector('[data-act="addCust"]'); if(b) b.click(); }
     if(e.target.id==="exN"||e.target.id==="exQ"){ var b2 = document.querySelector('[data-act="addExtra"]'); if(b2) b2.click(); }
   }
-  if(e.key==="Escape") { var bg = $("sheetBg"); if(bg && bg.classList.contains("show")){ closeSheet(); draft = null; render(); } }
+  if(e.key==="Escape") { if(cook || sheetOpen()){ e.preventDefault(); appBack(); } }
 });
 document.addEventListener("visibilitychange", function(){ if(document.hidden && typeof stopScan==="function"){ stopScan(); } });
 if(window.top!==window.self && !/claude\.ai|claudeusercontent|claude\.site/.test(document.referrer||"")){ try{ window.top.location = window.self.location; }catch(e){} }
