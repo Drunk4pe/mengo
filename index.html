@@ -1430,6 +1430,8 @@ function compute(recipe, persons, group, ov){
     cf.forEach(function(c){
       var a = c.custom ? (c.tag ? altFor(ing.n, ({gluten:"glutenfrei",milch:"laktosefrei",fleisch:"vegetarisch",erdnuss:"erdnuss",nuss:"nuss"})[c.tag]||c.tag) : null) : (ing.alt && ing.alt[c.k] ? {n:ing.alt[c.k][0], f:ing.alt[c.k][1], u:ing.alt[c.k][2]||"", hint:ing.alt[c.k][3]||""} : altFor(ing.n, c.k));
       if(c.k==="halal" && !(ing.alt && ing.alt.halal)) a = halalAlt(ing);
+      // Ei-Ersatz passend zum Gericht: Apfelmus nur in Süßem/Gebäck – in Herzhaftem (Carbonara, Rührei, Quiche) Seidentofu
+      if(a && /^Ei-Ersatz/.test(a.n) && !recipe.ing.some(function(x){ return /zucker|backpulver|vanille|honig|kakao|schokolade|apfelmus|kuchen/i.test(x.n); })) a = {n:"Seidentofu + 1 Prise Kala Namak (Schwefelsalz)", f:60, u:"g", hint:"je Ei 60 g Seidentofu cremig pürieren – Kala Namak gibt den Ei-Geschmack (z. B. für Carbonara, Rührei, Quiche)"};
       var share = Math.min(c.count, persons);
       var aq = scaleQty(ing.q, se, recipe.base, share, appetite, ing.x, ing.na); if(aq!=null) aq*=rf*of;
       row.alts.push({c:c, alt:a, q: a && aq!=null ? aq*a.f : null, u: a && a.u ? a.u : ing.u});
@@ -1888,7 +1890,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "5.6";
+var APP_VERSION = "5.7";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
