@@ -771,7 +771,7 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
 .poster .xts td{font-size:8pt;background:#f4f6f3}
 .poster .xnotes td{height:13mm;background:#fff;border:1px dashed #cfd6d0}
 .poster .xnotes th.xlab{background:#fff}
-.poster .xfoot{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:7.5pt;color:#555;margin-top:4px}
+.poster .xfoot{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:7.5pt;color:#555;margin:4px 0 0;padding:0;min-height:0;height:auto;position:static;text-align:left}
 .poster .xbrand{margin-left:auto;color:#1e6b47;font-weight:600}
 @media print{
   @page{size:A4 landscape;margin:8mm}
@@ -1890,7 +1890,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "5.8";
+var APP_VERSION = "5.9";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -4281,15 +4281,26 @@ function posterHtml(days){
   h += '</tbody></table><footer class="xfoot"><span>☐ abhaken</span><span>🍳 Kochbeginn</span><span>⏱ Vorbereitung</span><span>⚠ Extra für Allergien & Essgewohnheiten</span><span class="xbrand">gemacht mit Mengo 🥭</span></footer>';
   return h+'</div></div></div>';
 }
+/* Größte Vergrößerung finden, bei der der Plan noch auf die Seite passt: je größer, desto schmaler wird intern
+   umgebrochen und desto höher wird er – so füllt er die Seite in Breite UND Höhe statt unten leer zu bleiben. */
+function bestScale(inner, bw, bh, hi){
+  var lo = 0.3, best = 0.3;
+  for(var k=0;k<14;k++){
+    var mid = (lo+hi)/2; inner.style.transform = ""; inner.style.width = (bw/mid).toFixed(1)+"px";
+    if(inner.scrollHeight*mid <= bh && inner.scrollWidth <= bw/mid+1){ best = mid; lo = mid; } else hi = mid;
+  }
+  inner.style.width = (bw/best).toFixed(1)+"px"; inner.style.transform = "scale("+best.toFixed(3)+")";
+  return best;
+}
 function fitPoster(area){
   var box = area.querySelector(".fitbox"), inner = area.querySelector(".fitin"); if(!box || !inner) return;
   var keep = area.getAttribute("style")||"";
   area.setAttribute("style", "display:block;position:absolute;left:-99999px;top:0;visibility:hidden");
   inner.style.transform = ""; inner.style.width = "";
   var bh = box.getBoundingClientRect().height, bw = box.getBoundingClientRect().width;
-  var ih = inner.scrollHeight, iw = inner.scrollWidth;
-  var sc = Math.min(1, (bh-2)/ih, bw/iw) * 0.97;
-  if(sc<1){ inner.style.transform = "scale("+sc.toFixed(3)+")"; inner.style.width = (100/sc).toFixed(2)+"%"; }
+  var sc = bestScale(inner, bw-2, bh-4, 2.2);
+  var rest = (bh-4)/sc - inner.scrollHeight;
+  if(rest>8) area.querySelectorAll(".xnotes td").forEach(function(td){ td.style.height = (td.getBoundingClientRect().height/sc + rest - 6).toFixed(0)+"px"; });
   area.setAttribute("style", keep);
 }
 function printChoice(){
@@ -4308,8 +4319,7 @@ function posterPdf(days){
   var box = wrap.querySelector(".fitbox"), inner = wrap.querySelector(".fitin");
   box.setAttribute("style", "width:"+(W-2*M)+"px;height:"+(H-2*M)+"px;overflow:hidden;position:relative;background:#fff");
   inner.setAttribute("style", "transform-origin:top left;font:13px/1.3 system-ui,'Segoe UI',Roboto,Arial,sans-serif;color:#16231c;width:"+(W-2*M)+"px");
-  var sc = Math.min(1.3, (H-2*M-2)/inner.scrollHeight) * 0.98;
-  inner.style.transform = "scale("+sc.toFixed(3)+")"; inner.style.width = ((W-2*M)/sc).toFixed(1)+"px";
+  var sc = bestScale(inner, W-2*M, H-2*M-4, 2.2);
   var rest = (H-2*M-2)/sc - inner.scrollHeight;
   if(rest>8){ wrap.querySelectorAll(".xnotes td").forEach(function(td){ td.style.height = (td.getBoundingClientRect().height/sc + rest - 6).toFixed(0)+"px"; }); }
   var css = Array.prototype.map.call(document.querySelectorAll("style"), function(st){ return st.textContent; }).join("\n");
