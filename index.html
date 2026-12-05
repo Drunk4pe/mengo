@@ -920,6 +920,8 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
 .svbar{position:relative;display:flex;justify-content:space-between;gap:8px;padding:8px 10px;margin:4px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14px;background:#fff}.svbar>*{position:relative;z-index:1}.svbar i{position:absolute;left:0;top:0;bottom:0;background:var(--acc2);z-index:0}
 .svnotes{margin:4px 0 10px;padding-left:18px;font-size:14px}.svopts{display:flex;flex-direction:column;gap:6px}.svopt{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer}.svopt input{width:22px;height:22px;flex:none}.svopt small{display:block;color:var(--muted);font-size:12.5px}.svem{font-size:22px}.svopt:has(input:checked){border-color:var(--acc);background:var(--acc2)}.svdone .big{font-size:48px}
 .zcol.zev{border:2px solid var(--mango)}.zcol.zev .dayhead{background:var(--mango2)}@media(min-width:768px){.zcol.zev{flex-grow:1.35}}
+.poster .xevref{margin:4px 0;padding:5px 7px;border:1.5px dashed #ffb020;border-radius:6px;background:#fff8e6;font-size:.95em}.poster .xev col.xflow{width:24%}.poster .xev thead th{text-align:left}.poster .xev .xnotes td{vertical-align:top;color:#1e6b47}
+@media print{.ppage.poster + .ppage.poster{break-before:page;page-break-before:always}}
 </style>
 <style>
 /* Ladebildschirm: Mengo rollt, bis die App bereit ist */
@@ -1890,7 +1892,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "5.9";
+var APP_VERSION = "6.0";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -4273,7 +4275,9 @@ function posterHtml(days){
   var LBL = [["🌅","Morgen"],["☀️","Mittag"],["☕","Nachmittag"],["🌙","Abend"],["⏳","Ohne Zeit"]];
   used.forEach(function(b){
     h += '<tr class="xb'+b+'"><th class="xlab"><span>'+LBL[b][0]+'</span>'+LBL[b][1]+'</th>'+days.map(function(d){
-      return '<td>'+sortedItems(d).filter(function(it){ return blockOf(it.t)===b; }).map(posterItem).join('')+'</td>';
+      var evn = '';
+      if(b===3){ S.days.forEach(function(e, ei){ if(e.ev && days.indexOf(e)<0 && S.days[ei-1]===d) evn += '<div class="xevref">🎉 <b>'+esc(e.name.replace(/^🎉\s*/,""))+'</b> – eigener Plan auf der nächsten Seite</div>'; }); }
+      return '<td>'+sortedItems(d).filter(function(it){ return blockOf(it.t)===b; }).map(posterItem).join('')+evn+'</td>';
     }).join('')+'</tr>';
   });
   if(days.some(function(d){ return d.ts; })) h += '<tr class="xts"><th class="xlab"><span>🔚</span>Tages­schluss</th>'+days.map(function(d){ return '<td>'+esc(d.ts||"")+'</td>'; }).join('')+'</tr>';
@@ -4292,16 +4296,40 @@ function bestScale(inner, bw, bh, hi){
   inner.style.width = (bw/best).toFixed(1)+"px"; inner.style.transform = "scale("+best.toFixed(3)+")";
   return best;
 }
+/* Festessen (Bunter Abend) bekommt eine eigene Seite: Gänge nebeneinander, links der Ablauf.
+   So bremst die lange Buffet-Spalte nicht mehr die ganze Woche aus und alles wird größer gedruckt. */
+function evPosterHtml(d){
+  var di = S.days.indexOf(d), iso = dayDate(d, di), its = sortedItems(d);
+  var ks = daySlots(d).filter(function(k){ return MENU_K.indexOf(k)>=0; });
+  var h = '<div class="ppage poster"><div class="fitbox"><div class="fitin">';
+  h += '<header class="xhead"><div class="xlogo">'+MANGO_SVG+'</div><div class="xtitle"><div class="xkick">Küchen-Zeitplan · '+esc(S.name||"")+'</div><h1>'+esc(d.name)+'</h1><div class="xmeta">'+(iso?'<span>🗓️ '+esc(dayLabel(iso))+'</span>':'')+'<span>🍽️ Buffet</span>'+(d.svr?'<span>📊 Portionen aus der Umfrage</span>':'')+'</div></div><div class="xstand">Stand '+esc(new Date().toLocaleDateString("de-DE"))+'</div></header>';
+  var flow = its.filter(function(it){ return it.k!=="meal" || it.empty; });
+  h += '<table class="xgrid xev"><colgroup><col class="xflow">'+ks.map(function(){ return '<col>'; }).join('')+'</colgroup><thead><tr><th>⏱ Ablauf</th>'+ks.map(function(k){ return '<th><div class="xday">'+SLOT_BY[k].e+' '+esc(SLOT_BY[k].l)+'</div></th>'; }).join('')+'</tr></thead><tbody><tr class="xb3">';
+  h += '<td>'+flow.map(posterItem).join('')+'</td>';
+  ks.forEach(function(k){ h += '<td>'+its.filter(function(it){ return it.k==="meal" && !it.empty && it.slot===k; }).map(posterItem).join('')+'</td>'; });
+  h += '</tr><tr class="xnotes"><td colspan="'+(ks.length+1)+'"><b>✏️ Notizen</b></td></tr></tbody></table><footer class="xfoot"><span>☐ abhaken</span><span>🍳 Kochbeginn</span><span>⏱ Vorbereitung</span><span>⚠ Extra für Allergien & Essgewohnheiten</span><span class="xbrand">gemacht mit Mengo 🥭</span></footer>';
+  return h+'</div></div></div>';
+}
+function posterPages(days){
+  var week = days.filter(function(d){ return !d.ev; }), out = [];
+  if(week.length) out.push(posterHtml(week));
+  days.forEach(function(d){ if(d.ev) out.push(evPosterHtml(d)); });
+  return out;
+}
 function fitPoster(area){
-  var box = area.querySelector(".fitbox"), inner = area.querySelector(".fitin"); if(!box || !inner) return;
   var keep = area.getAttribute("style")||"";
   area.setAttribute("style", "display:block;position:absolute;left:-99999px;top:0;visibility:hidden");
+  area.querySelectorAll(".ppage.poster").forEach(function(pg){ fitOne(pg); });
+  area.setAttribute("style", keep);
+}
+function fitOne(area){
+  var box = area.querySelector(".fitbox"), inner = area.querySelector(".fitin"); if(!box || !inner) return;
+  var keep = null;
   inner.style.transform = ""; inner.style.width = "";
   var bh = box.getBoundingClientRect().height, bw = box.getBoundingClientRect().width;
-  var sc = bestScale(inner, bw-2, bh-4, 2.2);
+  var sc = bestScale(inner, bw-2, bh-4, 3.2);
   var rest = (bh-4)/sc - inner.scrollHeight;
   if(rest>8) area.querySelectorAll(".xnotes td").forEach(function(td){ td.style.height = (td.getBoundingClientRect().height/sc + rest - 6).toFixed(0)+"px"; });
-  area.setAttribute("style", keep);
 }
 function printChoice(){
   var h = sheetHead("🖨️ Zeitplan drucken");
@@ -4311,47 +4339,56 @@ function printChoice(){
 }
 function posterPdf(days){
   toast("PDF wird erstellt …");
+  var pages = posterPages(days), jpgs = [], css = Array.prototype.map.call(document.querySelectorAll("style"), function(st){ return st.textContent; }).join("\n");
   var W = 1123, H = 794, M = 22, SC = 2;
-  var wrap = document.createElement("div");
-  wrap.setAttribute("style", "position:absolute;left:-99999px;top:0;width:"+W+"px;height:"+H+"px;background:#fff;padding:"+M+"px;box-sizing:border-box");
-  wrap.innerHTML = posterHtml(days);
-  document.body.appendChild(wrap);
-  var box = wrap.querySelector(".fitbox"), inner = wrap.querySelector(".fitin");
-  box.setAttribute("style", "width:"+(W-2*M)+"px;height:"+(H-2*M)+"px;overflow:hidden;position:relative;background:#fff");
-  inner.setAttribute("style", "transform-origin:top left;font:13px/1.3 system-ui,'Segoe UI',Roboto,Arial,sans-serif;color:#16231c;width:"+(W-2*M)+"px");
-  var sc = bestScale(inner, W-2*M, H-2*M-4, 2.2);
-  var rest = (H-2*M-2)/sc - inner.scrollHeight;
-  if(rest>8){ wrap.querySelectorAll(".xnotes td").forEach(function(td){ td.style.height = (td.getBoundingClientRect().height/sc + rest - 6).toFixed(0)+"px"; }); }
-  var css = Array.prototype.map.call(document.querySelectorAll("style"), function(st){ return st.textContent; }).join("\n");
-  var xhtml = new XMLSerializer().serializeToString(wrap);
-  document.body.removeChild(wrap);
-  xhtml = xhtml.replace(/left:-99999px;/, "left:0;");
-  var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="'+(W*SC)+'" height="'+(H*SC)+'"><foreignObject x="0" y="0" width="'+(W*SC)+'" height="'+(H*SC)+'"><div xmlns="http://www.w3.org/1999/xhtml" style="transform:scale('+SC+');transform-origin:0 0;width:'+W+'px;height:'+H+'px"><style><![CDATA['+css.replace(/\]\]>/g,"")+']]></style>'+xhtml+'</div></foreignObject></svg>';
-  var img = new Image();
-  img.onload = function(){
-    try{
-      var c = document.createElement("canvas"); c.width = W*SC; c.height = H*SC;
-      var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0,0,c.width,c.height); x.drawImage(img, 0, 0);
-      c.toBlob(function(jpg){ jpg.arrayBuffer().then(function(buf){ pdfDeliver(jpegToPdf(new Uint8Array(buf), c.width, c.height), "Zeitplan-"+S.name); }); }, "image/jpeg", 0.92);
-    }catch(e){ toast("PDF ging nicht – nutze „Direkt drucken“"); }
-  };
-  img.onerror = function(){ toast("PDF ging nicht – nutze „Direkt drucken“"); };
-  img.src = "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+  function one(i){
+    if(i>=pages.length){ pdfDeliver(jpegToPdf(jpgs, W*SC, H*SC), "Zeitplan-"+S.name); return; }
+    var wrap = document.createElement("div");
+    wrap.setAttribute("style", "position:absolute;left:-99999px;top:0;width:"+W+"px;height:"+H+"px;background:#fff;padding:"+M+"px;box-sizing:border-box");
+    wrap.innerHTML = pages[i];
+    document.body.appendChild(wrap);
+    var box = wrap.querySelector(".fitbox"), inner = wrap.querySelector(".fitin");
+    box.setAttribute("style", "width:"+(W-2*M)+"px;height:"+(H-2*M)+"px;overflow:hidden;position:relative;background:#fff");
+    inner.setAttribute("style", "transform-origin:top left;font:13px/1.3 system-ui,'Segoe UI',Roboto,Arial,sans-serif;color:#16231c;width:"+(W-2*M)+"px");
+    var sc = bestScale(inner, W-2*M, H-2*M-4, 3.2);
+    var rest = (H-2*M-2)/sc - inner.scrollHeight;
+    if(rest>8){ wrap.querySelectorAll(".xnotes td").forEach(function(td){ td.style.height = (td.getBoundingClientRect().height/sc + rest - 6).toFixed(0)+"px"; }); }
+    var xhtml = new XMLSerializer().serializeToString(wrap);
+    document.body.removeChild(wrap);
+    xhtml = xhtml.replace(/left:-99999px;/, "left:0;");
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="'+(W*SC)+'" height="'+(H*SC)+'"><foreignObject x="0" y="0" width="'+(W*SC)+'" height="'+(H*SC)+'"><div xmlns="http://www.w3.org/1999/xhtml" style="transform:scale('+SC+');transform-origin:0 0;width:'+W+'px;height:'+H+'px"><style><![CDATA['+css.replace(/\]\]>/g,"")+']]></style>'+xhtml+'</div></foreignObject></svg>';
+    var img = new Image();
+    img.onload = function(){
+      try{
+        var c = document.createElement("canvas"); c.width = W*SC; c.height = H*SC;
+        var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0,0,c.width,c.height); x.drawImage(img, 0, 0);
+        c.toBlob(function(jpg){ jpg.arrayBuffer().then(function(buf){ jpgs.push(new Uint8Array(buf)); one(i+1); }); }, "image/jpeg", 0.92);
+      }catch(e){ toast("PDF ging nicht – nutze „Direkt drucken“"); }
+    };
+    img.onerror = function(){ toast("PDF ging nicht – nutze „Direkt drucken“"); };
+    img.src = "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+  }
+  one(0);
 }
-function jpegToPdf(jpg, w, h){
-  var enc = new TextEncoder(), parts = [], off = 0, xref = [];
+function jpegToPdf(jpgs, w, h){
+  if(!Array.isArray(jpgs)) jpgs = [jpgs];
+  var enc = new TextEncoder(), parts = [], off = 0, xref = [], n = jpgs.length;
   function add(x){ var b = typeof x==="string" ? enc.encode(x) : x; parts.push(b); off += b.length; }
-  function obj(n, body){ xref[n] = off; add(n+" 0 obj\n"); body(); add("\nendobj\n"); }
+  function obj(k, body){ xref[k] = off; add(k+" 0 obj\n"); body(); add("\nendobj\n"); }
   add("%PDF-1.4\n%âã\n");
   obj(1, function(){ add("<< /Type /Catalog /Pages 2 0 R >>"); });
-  obj(2, function(){ add("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"); });
-  obj(3, function(){ add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>"); });
-  obj(4, function(){ add("<< /Type /XObject /Subtype /Image /Width "+w+" /Height "+h+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+jpg.length+" >>\nstream\n"); add(jpg); add("\nendstream"); });
+  var kids = []; for(var i=0;i<n;i++) kids.push((3+i*3)+" 0 R");
+  obj(2, function(){ add("<< /Type /Pages /Kids ["+kids.join(" ")+"] /Count "+n+" >>"); });
   var cs = "q 842 0 0 595 0 0 cm /Im0 Do Q";
-  obj(5, function(){ add("<< /Length "+cs.length+" >>\nstream\n"+cs+"\nendstream"); });
-  var xo = off;
-  var t = "xref\n0 6\n0000000000 65535 f \n"; for(var i=1;i<=5;i++) t += String(xref[i]).padStart(10,"0")+" 00000 n \n";
-  add(t+"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n"+xo+"\n%%EOF");
+  jpgs.forEach(function(jpg, i){
+    var pg = 3+i*3, im = pg+1, ct = pg+2;
+    obj(pg, function(){ add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /XObject << /Im0 "+im+" 0 R >> >> /Contents "+ct+" 0 R >>"); });
+    obj(im, function(){ add("<< /Type /XObject /Subtype /Image /Width "+w+" /Height "+h+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+jpg.length+" >>\nstream\n"); add(jpg); add("\nendstream"); });
+    obj(ct, function(){ add("<< /Length "+cs.length+" >>\nstream\n"+cs+"\nendstream"); });
+  });
+  var xo = off, tot = 3+n*3;
+  var t = "xref\n0 "+tot+"\n0000000000 65535 f \n"; for(var k=1;k<tot;k++) t += String(xref[k]).padStart(10,"0")+" 00000 n \n";
+  add(t+"trailer\n<< /Size "+tot+" /Root 1 0 R >>\nstartxref\n"+xo+"\n%%EOF");
   return new Blob(parts, {type:"application/pdf"});
 }
 var lastPdf = null;
@@ -4369,7 +4406,7 @@ function doPrint(days, big){
   if(doPrint._t && Date.now()-doPrint._t < 1500) return; doPrint._t = Date.now();
   var area = $("printArea");
   if(!area){ area = document.createElement("div"); area.id = "printArea"; document.body.appendChild(area); }
-  area.innerHTML = big ? printHtml(days, big) : posterHtml(days);
+  area.innerHTML = big ? printHtml(days, big) : posterPages(days).join('');
   document.body.classList.toggle("print-big", !!big);
   if(!big) fitPoster(area);
   var ok = true;
