@@ -1890,7 +1890,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "5.7";
+var APP_VERSION = "5.8";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -2133,11 +2133,12 @@ function render(){
   h += '<div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>';
   h += '<div class="toast" id="toast" role="status" aria-live="polite"></div>';
   var note = $("saveNote") ? $("saveNote").textContent : "";
+  var oz = $("zcols"), zLeft = (oz && tab==="zeitplan") ? oz.scrollLeft : null;   // Zeitplan: seitliche Position exakt behalten (am PC sonst Sprung)
   $("app").innerHTML = h;
   document.body.classList.toggle("has-nav", !!S);
   var hdr = document.querySelector("header.phead,header.hhead"); document.documentElement.style.setProperty("--hdr", (hdr ? hdr.offsetHeight : 0)+"px");   // Tagesleiste sitzt direkt unter der Kopfzeile
   setSaveNote(note);
-  if(tab==="zeitplan") bindZeitplanScroll();
+  if(tab==="zeitplan"){ bindZeitplanScroll(); var nz = $("zcols"); if(nz && zLeft!=null){ nz.scrollLeft = zLeft; fitZ(nz, zDay); } }
   if(tab==="home") bindSwipe();
   applyPeerMarkers(); livePresence(); navNote();
 }
@@ -5730,10 +5731,14 @@ function prepLines(rid, t){
     return {t:String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"), x:p[1]};
   });
 }
+// Fenster nur schließen, wenn Drücken UND Loslassen auf dem Hintergrund waren – am PC wird sonst beim Markieren
+// einer Uhrzeit (Maus rutscht beim Loslassen aus dem Fenster) das Fenster zugemacht
+var downOnBg = false;
+document.addEventListener("pointerdown", function(e){ downOnBg = e.target && e.target.id==="sheetBg"; }, true);
 document.addEventListener("click", function(e){
   var t = e.target.closest("[data-tab],[data-act]");
   if(!t) {
-    if(e.target.id==="sheetBg") closeSheet();
+    if(e.target.id==="sheetBg" && downOnBg) closeSheet();
     return;
   }
   var tb = t.getAttribute("data-tab");
