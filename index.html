@@ -1860,7 +1860,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "5.3";
+var APP_VERSION = "5.4";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -1903,6 +1903,7 @@ function sanitizeProject(d, ids){
   o.created = Math.round(num0(d.created, 1e13));
   o.closed = !!d.closed;
   o.persons = Math.max(1, Math.round(num0(d.persons, 500)) || 20);
+  o.pEst = !!d.pEst;   // Teilnehmerzahl ist nur geschätzt (Anmeldungen laufen noch)
   o.appetite = FK.APPETITE[d.appetite] ? d.appetite : "normal";
   if(d.diets && typeof d.diets==="object") FK.DIETS.forEach(function(x){ if(d.diets[x.k]) o.diets[x.k] = Math.round(num0(d.diets[x.k], 500)); });
   if(Array.isArray(d.custom)) o.custom = d.custom.slice(0,30).filter(function(c){ return c && str(c.name,40); }).map(function(c){ return {name:str(c.name,40), count:Math.max(1, Math.round(num0(c.count,500)))}; });
@@ -1970,7 +1971,7 @@ function sanitize(d){
   return o;
 }
 function uid(){ return "r"+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
-var PDEF = {id:"", name:"", start:"", end:"", lager:"", area:"", utensilien:"", tools:[], share:null, created:0, closed:false, persons:20, appetite:"normal", diets:{}, custom:[], plan:[], checked:[], extra:[], days:[], dn:{}, inUse:[], pairNo:[], mv:2, fromLager:{}, lagerNo:{}};
+var PDEF = {id:"", name:"", start:"", end:"", lager:"", area:"", utensilien:"", tools:[], share:null, created:0, closed:false, persons:20, pEst:false, appetite:"normal", diets:{}, custom:[], plan:[], checked:[], extra:[], days:[], dn:{}, inUse:[], pairNo:[], mv:2, fromLager:{}, lagerNo:{}};
 var RDEF = {v:2, cur:"", projects:[], own:[], avoid:[], hyg:{}, seenIntro:false, hints:{}, lager:[], inv:{}, gear:{}, aiProxy:"", adminServer:""};
 var G = JSON.parse(JSON.stringify(RDEF));  // alles (Freizeiten, Lager, eigene Rezepte)
 var S = null;                              // die gerade geöffnete Freizeit
@@ -2083,7 +2084,7 @@ function render(){
   if(S && tab==="home") tab = S.plan.length ? "zeitplan" : "gruppe";
   if(S && S.mv!==2){ migrateDays(S); save(); }
   if(S){
-    var sub = (S.start ? fRange(S.start, S.end).replace(/(\d\.)\d{4}$/, '$1')+' · ' : '')+S.persons+' Pers.'+(S.closed?' · abgeschlossen':'');
+    var sub = (S.start ? fRange(S.start, S.end).replace(/(\d\.)\d{4}$/, '$1')+' · ' : '')+(S.pEst?'≈ ':'')+S.persons+' Pers.'+(S.pEst?' (geschätzt)':'')+(S.closed?' · abgeschlossen':'');
     h += '<header class="phead"><div class="hd"><button class="back" data-act="closeProj" aria-label="Zu allen Freizeiten">‹</button><button class="hdt" data-act="editProj" title="Freizeit bearbeiten"><h1>'+esc(S.name)+'</h1><span class="sub">'+esc(sub)+'</span></button><div id="liveBar">'+liveBarHtml()+'</div><button class="iconbtn hbtn" data-act="helpFromProj" aria-label="Mehr: Scanner, Hygiene, Kochbuch, Hilfe">'+icon("more",22)+(fbUnread()?'<i class="dot"></i>':'')+'</button></div></header>';
   } else if(tab==="home" || (G.mode==="lager" && tab==="lager")){
     h += '<header class="hhead"><div class="hd"><img class="logo" src="icon-192.png" alt="" width="34" height="34"><span class="brand">Mengo'+(G.mode==="lager"?' <small class="brandsub">Lager</small>':'')+'</span><button class="iconbtn" data-tab="mehr" aria-label="Einstellungen & Hilfe'+(fbUnread()?' – neue Antwort':'')+'">'+icon("settings",22)+(fbUnread()?'<i class="dot"></i>':'')+'</button></div></header>';
@@ -2162,6 +2163,8 @@ function viewGruppe(){
   var h = '';
   if(!G.seenIntro) h += '<p class="hint">Trag ein, wie viele ihr seid und wer was nicht isst – Mengo rechnet alle Mengen für eure Gruppe hoch. <button class="link" data-act="hideIntro">Ok</button></p>';
   h += '<section class="card" data-pk="persons"><h2>Wie viele essen mit?</h2><div class="big-step"><button class="round" data-act="pers" data-d="-1" aria-label="Eine Person weniger">−</button><input id="persons" type="number" inputmode="numeric" min="1" max="500" value="'+S.persons+'" aria-label="Personen"><button class="round" data-act="pers" data-d="1" aria-label="Eine Person mehr">+</button></div>';
+  h += '<label class="ckl pest"><input type="checkbox" data-act="pEst"'+(S.pEst?' checked':'')+'> <span>Nur geschätzt – die Anmeldungen laufen noch</span></label>';
+  if(S.pEst) h += '<p class="hint warn">📝 Mit <b>'+S.persons+' geschätzten Personen</b> geplant. Sobald die Anmeldungen da sind: echte Zahl eintragen und den Haken rausnehmen – Mengen und Einkaufsliste passen sich automatisch an.</p>';
   if(S.plan.some(function(p){ return RECIPES[p.rid]; })) h += '<p class="onedish"><button class="link" data-act="oneDish">Nur für ein Gericht ändern?</button></p>';
   h += '<p class="lab">Wie hungrig?</p><div class="seg">';
   Object.keys(FK.APPETITE).forEach(function(k){ h += '<button class="'+(S.appetite===k?'on':'')+'" data-act="appetite" data-k="'+k+'">'+FK.APPETITE[k].l+'</button>'; });
@@ -2261,6 +2264,7 @@ function viewEinkauf(){
   if(!S.plan.length){
     return h+'<div class="empty"><p>Noch keine Gerichte im Plan – dann gibt es auch nichts einzukaufen.</p><button class="btn primary wide" data-tab="gerichte">Gerichte aussuchen</button></div>';
   }
+  if(S.pEst) h += '<div class="hint warn">📝 Die Mengen sind mit <b>geschätzten '+S.persons+' Personen</b> gerechnet. Vor dem Einkaufen die echte Zahl unter <button class="link" data-tab="gruppe">Gruppe</button> eintragen.</div>';
   var items = FK.shopping(effPlan(), RECIPES, group());
   shopSort(items);
   migrateShopKeys(items);
@@ -4391,7 +4395,7 @@ function isPast(p){ return p.closed || (p.end && p.end < today()); }
 function lagerById(id){ return G.lager.filter(function(l){ return l.id===id; })[0] || null; }
 function projCard(p){
   var l = lagerById(p.lager);
-  var meta = [p.start ? fRange(p.start, p.end) : "", p.persons+" Personen", p.plan.length ? p.plan.length+" Gericht"+(p.plan.length>1?"e":"") : "noch keine Gerichte"].filter(Boolean).join(" · ");
+  var meta = [p.start ? fRange(p.start, p.end) : "", (p.pEst?"≈ "+p.persons+" Personen (geschätzt)":p.persons+" Personen"), p.plan.length ? p.plan.length+" Gericht"+(p.plan.length>1?"e":"") : "noch keine Gerichte"].filter(Boolean).join(" · ");
   return '<div class="swipe"><button class="swipe-del" data-act="swipeDel" data-id="'+esc(p.id)+'" tabindex="-1" aria-label="Freizeit löschen">🗑<span>Löschen</span></button>'+
     '<button class="proj'+(isPast(p)?' past':'')+'" data-act="openProj" data-id="'+esc(p.id)+'"><b>'+esc(p.name)+'</b><span>'+esc(meta)+'</span>'+((l||p.share||p.closed)?'<small>'+(p.share?'<em class="shared">Gemeinsam</em>':'')+(l?'📦 '+esc(lagerLabel(p))+' ':'')+(p.closed?'✓ abgeschlossen':'')+'</small>':'')+'<i aria-hidden="true">›</i></button></div>';
 }
@@ -4460,7 +4464,7 @@ function projForm(p){
   h += '<label class="fl">Name<input id="pfN" maxlength="60" placeholder="z. B. Konfifreizeit 2027" value="'+esc(p.name)+'"></label>';
   h += '<div class="two"><label class="fl">Von<input id="pfS" type="date" value="'+esc(p.start)+'"></label><label class="fl">Bis<input id="pfE" type="date" value="'+esc(p.end)+'"></label></div>';
   if(!isNew) h += '<div class="pfpers"><p class="lab">👥 '+esc(p.persons)+' Personen</p><div class="tb2"><button class="btn" data-act="persGo">Für alle ändern</button>'+(p.plan.some(function(x){ return RECIPES[x.rid]; })?'<button class="btn" data-act="oneDish">Portionen nur für ein Gericht</button>':'')+'</div></div>';
-  if(isNew) h += '<label class="fl">Wie viele essen ungefähr mit?<input id="pfP" type="number" inputmode="numeric" min="1" max="500" value="'+esc(p.persons)+'"></label>';
+  if(isNew) h += '<label class="fl">Wie viele essen mit?<input id="pfP" type="number" inputmode="numeric" min="1" max="500" value="'+esc(p.persons)+'"></label><label class="ckl"><input type="checkbox" id="pfPE"> <span>Steht noch nicht fest – erstmal schätzen<br><span class="muted small">z. B. weil die Anmeldungen noch laufen. Du kannst trotzdem schon alles planen; sobald die echte Zahl da ist, trägst du sie ein und alle Mengen rechnen sich neu.</span></span></label>';
   h += (isNew?'<details class="how"><summary>Lager & Vorräte <span class="muted small">(freiwillig)</span></summary>':'')+'<label class="fl">Lager <span class="muted small">– wo eure Vorräte liegen, z. B. „Dekanat Freising“</span><select id="pfL">'+lagerOptions(p.lager)+'</select></label><input id="pfLn" class="hidden" maxlength="40" placeholder="Name des neuen Lagers"><label class="fl" id="pfAw">Welcher Bereich? <span class="muted small">(optional)</span><select id="pfA"></select></label>'+(isNew?'</details>':'');
   if(isNew && G.projects.length) h += '<label class="fl">Übernehmen von <span class="muted small">(optional: Gruppe & Gerichte)</span><select id="pfC"><option value="">– neu anfangen –</option>'+G.projects.map(function(x){ return '<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>'; }).join('')+'</select></label>';
   h += '<div class="sh-foot"><button class="btn primary" data-act="'+(isNew?'createProj':'saveProj')+'">'+(isNew?'Freizeit anlegen':'Speichern')+'</button>'+(isNew?'':'<button class="btn danger-o" data-act="delProj">Freizeit löschen</button>')+'</div>'+(isNew?'':'<details class="how more-opt"><summary>Weitere Optionen</summary><p class="muted small">Leert Gruppe, Gerichte, Zeitplan und Einkaufsliste dieser Freizeit. Name und Datum bleiben.</p><button class="btn danger-o" data-act="resetAll">Freizeit leeren</button></details>');
@@ -4484,6 +4488,7 @@ function createProj(){
   if(src) p.days.forEach(function(d){ d.id = dayId(); d.items.forEach(function(it){ it.done = false; }); });
   p.id = dayId(); p.name = n; p.start = $("pfS").value||""; p.end = $("pfE").value||""; p.created = Date.now(); p.lager = lg; p.area = $("pfA") ? $("pfA").value : "";
   if(!src) p.persons = Math.max(1, Math.min(500, parseInt($("pfP").value,10)||20));
+  p.pEst = !!($("pfPE") && $("pfPE").checked);
   G.projects.push(p);
   var auto = !src && p.start && p.end && p.end>=p.start;
   if(auto){ G.cur = p.id; setRoot(G); makeDays(); }
@@ -5578,6 +5583,7 @@ document.addEventListener("click", function(e){
   var a = t.getAttribute("data-act");
   switch(a){
     case "hideIntro": G.seenIntro = true; save(); render(); break;
+    case "pEst": S.pEst = !!t.checked; save(); render(); if(!S.pEst) toast("👍 Teilnehmerzahl steht fest: "+S.persons+" Personen"); break;
     case "pers": S.persons = Math.max(1, Math.min(500, S.persons + Number(t.getAttribute("data-d")))); save(); render(); break;
     case "appetite": S.appetite = t.getAttribute("data-k"); save(); render(); break;
     case "diet": var k = t.getAttribute("data-k"); S.diets[k] = Math.max(0, Math.min(S.persons, (S.diets[k]||0) + Number(t.getAttribute("data-d")))); save(); render(); break;
