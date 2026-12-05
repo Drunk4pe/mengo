@@ -883,6 +883,10 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
 .dnrfl{display:flex;flex-direction:column;gap:8px;padding:8px;border-radius:10px;background:var(--acc2)}.dnh{font-weight:600;font-size:14px}
 .dnmood{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.dnmood button{font-size:22px;line-height:1;width:42px;height:42px;border-radius:50%;border:2px solid transparent;background:#fff;cursor:pointer;opacity:.55}.dnmood button.on{border-color:var(--acc);opacity:1}
 .dnprev{margin:6px 10px;padding:8px 10px;border-radius:10px;background:var(--mango2);font-size:13.5px;line-height:1.35}
+.hlfind{display:block;margin-top:8px;font-size:14px}.hllist{display:flex;flex-direction:column;gap:6px;margin:6px 0 12px}.hlrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:#fff;flex-wrap:wrap}.hlbadge{font-size:11px;padding:2px 7px;border-radius:99px;background:var(--acc2);color:var(--acc-d);font-weight:600}.hlfoot{margin-top:10px}.btn.small{padding:6px 10px;font-size:13px;min-height:0}.btn.danger{color:#b42318;border-color:#f1b5ae}
+.tdcard{margin:8px 10px 6px;padding:10px 12px;border-radius:14px;background:var(--acc2);border:1px solid var(--line)}.tdh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px}.tdh b{font-size:16px}
+.tdr{display:flex;align-items:flex-start;gap:9px;padding:7px 0;border-top:1px solid rgba(0,0,0,.06);font-size:14px;line-height:1.35}.tdr>span{font-size:17px;line-height:1.2}.tdr>div{flex:1}.tdr.late{color:#8a4b00}
+.tdck{flex:none;width:38px;height:38px;border-radius:50%;border:2px solid var(--acc);background:#fff;color:var(--acc);font-size:18px;font-weight:700;cursor:pointer}
 </style>
 <style>
 /* Ladebildschirm: Mengo rollt, bis die App bereit ist */
@@ -1851,7 +1855,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "5.0";
+var APP_VERSION = "5.2";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -1939,6 +1943,7 @@ function sanitize(d){
   var o = JSON.parse(JSON.stringify(RDEF));
   if(!d || typeof d!=="object") return o;
   o.seenIntro = !!d.seenIntro;
+  if(/^[A-Za-z0-9]{16,64}$/.test(d.dev||"")) o.dev = d.dev;
   o.hints = {}; if(d.hints && typeof d.hints==="object") Object.keys(TAB_HINTS).forEach(function(k){ if(d.hints[k]) o.hints[k] = true; });
   o.aiProxy = safeUrl(d.aiProxy);
   o.adminServer = safeUrl(d.adminServer);
@@ -1946,7 +1951,7 @@ function sanitize(d){
   var ids = FK_RECIPES.map(function(r){ return r.id; }).concat(o.own.map(function(r){ return r.id; }));
   if(Array.isArray(d.avoid)) o.avoid = d.avoid.slice(0,30).filter(function(a){ return a && str(a.name,80); }).map(function(a){ return {name:str(a.name,80), brands:(Array.isArray(a.brands)?a.brands:[]).slice(0,30).map(function(b){ return str(b,40); }).filter(Boolean), why:str(a.why,600), src:safeUrl(a.src), cats:(Array.isArray(a.cats)?a.cats:[]).slice(0,40).map(function(c){ return str(c,30).toLowerCase(); }).filter(Boolean)}; });
   if(d.hyg && typeof d.hyg==="object") Object.keys(d.hyg).slice(0,200).forEach(function(k){ if(/^[a-z]+:\d+$/.test(k) && d.hyg[k]) o.hyg[k] = true; });
-  if(Array.isArray(d.lager)) o.lager = d.lager.slice(0,30).filter(function(l){ return l && /^[a-z0-9]{3,30}$/i.test(l.id||"") && str(l.name,40); }).map(function(l){ return {id:l.id, name:str(l.name,40), where:str(l.where,80), upd:Math.round(num0(l.upd,1e13)), areas:(Array.isArray(l.areas)?l.areas:[]).slice(0,30).filter(function(a){ return a && /^[a-z0-9]{3,30}$/i.test(a.id||"") && str(a.name,40); }).map(function(a){ return {id:a.id, name:str(a.name,40)}; })}; });
+  if(Array.isArray(d.lager)) o.lager = d.lager.slice(0,30).filter(function(l){ return l && /^[a-z0-9]{3,30}$/i.test(l.id||"") && str(l.name,40); }).map(function(l){ return {id:l.id, hl:(l.hl===2?2:l.hl===1?1:undefined), name:str(l.name,40), where:str(l.where,80), upd:Math.round(num0(l.upd,1e13)), areas:(Array.isArray(l.areas)?l.areas:[]).slice(0,30).filter(function(a){ return a && /^[a-z0-9]{3,30}$/i.test(a.id||"") && str(a.name,40); }).map(function(a){ return {id:a.id, name:str(a.name,40)}; })}; });
   if(d.gear && typeof d.gear==="object") o.lager.forEach(function(l){ if(Array.isArray(d.gear[l.id])) o.gear[l.id] = d.gear[l.id].slice(0,300).map(sanitizeGear).filter(Boolean); });
   if(d.inv && typeof d.inv==="object") o.lager.forEach(function(l){ if(Array.isArray(d.inv[l.id])) o.inv[l.id] = d.inv[l.id].slice(0,400).map(sanitizeItem).filter(Boolean); });
   if(Array.isArray(d.projects)) o.projects = d.projects.slice(0,100).map(function(x){ return sanitizeProject(x, ids); });
@@ -1983,7 +1988,7 @@ var store = {mode:"local", ref:null, timer:null, busy:false, again:false};
 function saveLocal(){ try{ localStorage.setItem(LS, JSON.stringify(G)); }catch(e){} }
 function loadLocal(){ try{ var v = JSON.parse(localStorage.getItem(LS)||"null"); if(v && v.v) return v; }catch(e){} return null; }
 function save(){
-  LS_CACHE = {};
+  LS_CACHE = {}; hlSchedAll();
   saveLocal();
   schedulePush();
   if(store.mode!=="db" || !store.ref) return;
@@ -2717,7 +2722,7 @@ function viewMehr(){
   h += '<div class="card"><h2>❓ Häufige Fragen</h2>'+FK_CONTENT.faq.map(function(f, i){ var o = String(i)===openFaq; return '<div class="faq'+(o?' open':'')+'"><button data-act="faq" data-i="'+i+'">'+esc(f[0])+'<span>'+(o?'−':'+')+'</span></button>'+(o?'<p>'+esc(f[1])+'</p>':'')+'</div>'; }).join('')+'</div>';
   h += mk;
   h += '<div class="card"><h2>💾 Deine Daten</h2><p class="muted small">Deine Freizeiten liegen auf diesem Gerät. Geteilte Freizeiten liegen zusätzlich auf dem Team-Server.</p><div class="tb"><button class="btn" data-act="exportData">Sicherung kopieren</button><button class="btn" data-act="importData">Sicherung einfügen</button><button class="btn danger-o" data-act="wipe">Alles löschen</button></div></div>';
-  h += '<details class="card how"><summary><b>🔒 Datenschutz</b></summary><p>Mengo speichert deine Eingaben (Gruppengröße, Anzahl der Personen mit Allergien/Essgewohnheiten, Gerichte, Listen) auf deinem Gerät. Es gibt kein Konto, kein Tracking und keine Werbung. Namen von Teilnehmenden werden nicht abgefragt – bitte auch keine eintragen.</p><p><b>Gemeinsam planen:</b> Wenn du eine Freizeit teilst oder einer beitrittst, wird sie auf dem Team-Server von Mengo (Cloudflare) gespeichert, damit alle mit der Einladung denselben Stand sehen. Den anderen wird live dein selbst gewählter Name, eine Farbe und der Bereich angezeigt, in dem du gerade bist. 180 Tage nach der letzten Änderung wird die geteilte Freizeit vom Server gelöscht.</p><p><b>Rezept per Foto/Link und Lager-Foto:</b> Der Text, das Foto oder der Link wird an den Team-Server und von dort an Anthropic (Claude) geschickt, um Zutaten bzw. Produkte zu erkennen. Bilder werden nicht gespeichert. Ist der Server nicht erreichbar, läuft die Texterkennung auf deinem Gerät (dafür werden einmalig Programmdateien von jsDelivr geladen).</p><p><b>Erinnerungen:</b> Wenn du bei einer Aufgabe die Glocke antippst, speichert der Team-Server die Uhrzeit, den Aufgabentext und eine technische Adresse deines Handys für Benachrichtigungen (vom Browser-Hersteller vergeben, ohne Namen). Nach der Freizeit werden sie automatisch gelöscht.</p><p><b>Rückmeldungen:</b> Was du unter „Rückmeldung schreiben“ eingibst (Text, freiwillig Name und Kontakt) wird zusammen mit App-Version und Gerätetyp auf dem Team-Server gespeichert. Nur das Mengo-Team (Admin) kann es lesen. Auf deinem Gerät wird eine Kennung gespeichert, damit du die Antwort sehen kannst. Erledigte Rückmeldungen löschen wir regelmäßig; auf Wunsch auch sofort.</p><p><b>Scannen:</b> Nur die Barcode-Nummer geht an Open Food Facts (Frankreich). Die Kamera wird nur während des Scannens genutzt; es werden keine Bilder gespeichert.</p><p>Beim Laden der App und bei jeder Server-Verbindung werden technisch Verbindungsdaten (z. B. IP-Adresse) verarbeitet.</p><p>Du kannst alle Daten auf diesem Gerät unter „Alles löschen“ entfernen.</p></details>';
+  h += '<details class="card how"><summary><b>🔒 Datenschutz</b></summary><p>Mengo speichert deine Eingaben (Gruppengröße, Anzahl der Personen mit Allergien/Essgewohnheiten, Gerichte, Listen) auf deinem Gerät. Es gibt kein Konto, kein Tracking und keine Werbung. Namen von Teilnehmenden werden nicht abgefragt – bitte auch keine eintragen.</p><p><b>Gemeinsam planen:</b> Wenn du eine Freizeit teilst oder einer beitrittst, wird sie auf dem Team-Server von Mengo (Cloudflare) gespeichert, damit alle mit der Einladung denselben Stand sehen. Den anderen wird live dein selbst gewählter Name, eine Farbe und der Bereich angezeigt, in dem du gerade bist. 180 Tage nach der letzten Änderung wird die geteilte Freizeit vom Server gelöscht.</p><p><b>Haus-Lager:</b> Ein Haus-Lager (z. B. vom Jugendwerk) liegt dauerhaft auf dem Team-Server, solange es genutzt wird – nach 2 Jahren ohne Änderung wird es gelöscht. Gespeichert werden die Vorräte, Geräte und für jedes Mitglied der selbst gewählte Name und wann es zuletzt da war; dein Gerät wird über einen zufälligen Schlüssel wiedererkannt. Verwalter*innen sehen die Mitgliederliste und können Mitglieder entfernen. Wenn du das Haus-Lager verlässt, wird dein Eintrag gelöscht.</p><p><b>Rezept per Foto/Link und Lager-Foto:</b> Der Text, das Foto oder der Link wird an den Team-Server und von dort an Anthropic (Claude) geschickt, um Zutaten bzw. Produkte zu erkennen. Bilder werden nicht gespeichert. Ist der Server nicht erreichbar, läuft die Texterkennung auf deinem Gerät (dafür werden einmalig Programmdateien von jsDelivr geladen).</p><p><b>Erinnerungen:</b> Wenn du bei einer Aufgabe die Glocke antippst, speichert der Team-Server die Uhrzeit, den Aufgabentext und eine technische Adresse deines Handys für Benachrichtigungen (vom Browser-Hersteller vergeben, ohne Namen). Nach der Freizeit werden sie automatisch gelöscht.</p><p><b>Rückmeldungen:</b> Was du unter „Rückmeldung schreiben“ eingibst (Text, freiwillig Name und Kontakt) wird zusammen mit App-Version und Gerätetyp auf dem Team-Server gespeichert. Nur das Mengo-Team (Admin) kann es lesen. Auf deinem Gerät wird eine Kennung gespeichert, damit du die Antwort sehen kannst. Erledigte Rückmeldungen löschen wir regelmäßig; auf Wunsch auch sofort.</p><p><b>Scannen:</b> Nur die Barcode-Nummer geht an Open Food Facts (Frankreich). Die Kamera wird nur während des Scannens genutzt; es werden keine Bilder gespeichert.</p><p>Beim Laden der App und bei jeder Server-Verbindung werden technisch Verbindungsdaten (z. B. IP-Adresse) verarbeitet.</p><p>Du kannst alle Daten auf diesem Gerät unter „Alles löschen“ entfernen.</p></details>';
   h += '<details class="card how"><summary><b>ℹ️ Impressum</b></summary><p>Ehrenamtliches, nicht-kommerzielles Projekt aus der Evangelischen Jugend / dem KJR Freising.</p><p>Verantwortlich: Steve Zimmerer<br>Kontakt: '+esc(FK_CONTENT.contact)+'</p><p class="muted small">Alle Angaben ohne Gewähr. Die App ersetzt keine Hygieneschulung und keine ärztliche Beratung.</p></details>';
   if(adminOpen || adminKey()) h += '<button class="btn wide" data-tab="admin">'+icon("shield",20)+' Admin-Bereich öffnen</button>';
   h += '<button class="version" data-act="verTap">Mengo · Version '+APP_VERSION+'</button>';
@@ -3913,6 +3918,32 @@ function dnShare(){
   if(navigator.share){ try{ navigator.share({title:"Reflexion – "+S.name, text:t}).catch(function(){}); return; }catch(e){} }
   try{ navigator.clipboard.writeText(t).then(function(){ toast("Reflexion kopiert – z. B. in WhatsApp oder eine Mail einfügen"); }, function(){ toast("Kopieren nicht möglich"); }); }catch(e){ toast("Kopieren nicht möglich"); }
 }
+/* Heute-Karte: steht oben im heutigen Tag – was ist jetzt dran, was kommt als Nächstes, wer hat Dienst, worauf achten. */
+function hmMin(t){ return t ? parseInt(t.slice(0,2),10)*60 + parseInt(t.slice(3,5),10) : 0; }
+function inMin(m){ return m<1 ? "jetzt" : m<60 ? "in "+m+" Min." : "in "+Math.floor(m/60)+" Std."+(m%60?" "+(m%60)+" Min.":""); }
+function itemLabel(it){
+  if(it.cook) return "🍳 Kochbeginn "+SLOT_BY[it.slot].l+(it.dishes && it.dishes.length ? " – "+it.dishes.join(", ") : "");
+  if(it.k==="meal"){ var r = it.rid && RECIPES[it.rid]; return (SLOT_BY[it.slot]?SLOT_BY[it.slot].l:"Essen")+(r ? ": "+r.name : it.note ? ": "+it.note : " – noch kein Gericht"); }
+  return it.text||"";
+}
+function todayCard(d, di, items){
+  var nhm = nowHM(), now = hmMin(nhm);
+  var open = items.filter(function(x){ return !x.done && x.t && !x.empty; });
+  var next = open.filter(function(x){ return x.t>=nhm; })[0], late = open.filter(function(x){ return x.t<nhm && now-hmMin(x.t)<=180; });
+  var h = '<div class="tdcard" role="region" aria-label="Heute"><div class="tdh"><b>☀️ Heute</b><span class="muted small">'+esc(nhm)+' Uhr · '+(items.length-open.length-items.filter(function(x){ return !x.done && (!x.t || x.empty); }).length)+' von '+items.filter(function(x){ return !x.empty; }).length+' erledigt</span></div>';
+  if(late.length) h += '<div class="tdr late"><span>⏰</span><div><b>Noch offen:</b> '+late.slice(-2).map(function(x){ return esc(x.t)+' '+esc(itemLabel(x)); }).join(' · ')+'</div>'+(late.length===1?'<button class="tdck" data-act="zDone" data-di="'+di+'" data-id="'+esc(late[0].id)+'" aria-label="Als erledigt abhaken">✓</button>':'')+'</div>';
+  if(next){
+        h += '<div class="tdr next"><span>⏭</span><div><b>'+esc(next.t)+' · '+esc(inMin(hmMin(next.t)-now))+'</b><br>'+esc(itemLabel(next))+(next.who?' <span class="muted">· 👤 '+esc(next.who)+'</span>':'')+'</div><button class="tdck" data-act="zDone" data-di="'+di+'" data-id="'+esc(next.id)+'" aria-label="Als erledigt abhaken">✓</button></div>';
+  } else if(!late.length) h += '<div class="tdr"><span>🎉</span><div>Für heute ist alles mit Uhrzeit erledigt.</div></div>';
+  var roles = [d.tl&&("👥 Teamleitung: "+d.tl), d.kl&&("🍳 Küche: "+d.kl), d.einkauf&&("🛒 Einkauf: "+d.einkauf), d.schlaf&&("🌙 Schlafdienst: "+d.schlaf), d.ts&&("🔚 Tagesabschluss: "+d.ts)].filter(Boolean);
+  if(roles.length) h += '<div class="tdr"><span>🧑‍🤝‍🧑</span><div>'+roles.map(esc).join('<br>')+'</div></div>';
+  var ex = {}; items.forEach(function(x){ if(x.k==="meal" && x.rid && !x.done){ var m = mealInfo(x.rid, x.pi); if(m) m.diets.forEach(function(t){ ex[t] = 1; }); } });
+  var exl = Object.keys(ex); if(exl.length) h += '<div class="tdr"><span>⚠️</span><div><b>Heute extra kochen:</b> '+esc(exl.join(", "))+'</div></div>';
+  var pd = prevDay(di), pmit = pd ? dnGet(pd,"mit") : "";
+  if(pmit) h += '<div class="tdr"><span>➡️</span><div><b>Von gestern mitgenommen:</b> '+esc(pmit)+'</div></div>';
+  if(now>=19*60 && !DN_Q.some(function(q){ return dnGet(d,q[0]); })) h += '<div class="tdr"><span>💬</span><div>Zeit für die Reflexion? <button class="link" data-act="dnGo" data-di="'+di+'">Jetzt eintragen</button></div></div>';
+  return h+'</div>';
+}
 function viewZeitplan(){
   var h = notifAsk()+shiftNotes()+tabHint("zeitplan");
   var ztools = '<div class="card ztools"><h2 class="h-s">Zeitplan-Werkzeuge</h2><div class="tb"><button class="btn" data-act="icsMine">📅 Meine Termine in den Kalender</button><button class="btn" data-act="icsAll">📅 Ganzer Zeitplan</button></div>'+'<div class="tb"><button class="btn" data-act="dayAdd">＋ Tag</button>'+""+(S.days.length?'<button class="btn" data-act="dayCopy">📋 Kopieren</button><button class="btn" data-act="printAll">🖨️ Drucken</button><button class="btn" data-act="dnShare">📝 Reflexion teilen</button>':'')+'</div>'+(S.days.length?toolsEntry():'')+'</div>';
@@ -3928,7 +3959,8 @@ function viewZeitplan(){
     var items = sortedItems(d), firstOpen = items.filter(function(x){ return !x.done; })[0];
     h += '<section class="zcol" data-di="'+di+'"><div class="dayhead"><input class="dayname" data-di="'+di+'" value="'+esc(d.name)+'" maxlength="30" aria-label="Name des Tages"><button class="x" data-act="printDay" data-di="'+di+'" title="Diesen Tag drucken">🖨️</button><button class="x" data-act="dayEdit" data-di="'+di+'" title="Tag bearbeiten: Mahlzeiten, Uhrzeiten, löschen" aria-label="Tag bearbeiten">✏️</button></div>';
     var pd = prevDay(di), pmit = pd ? dnGet(pd,"mit") : "";
-    if(pmit) h += '<div class="dnprev"><b>➡️ Von '+esc(pd.name)+' mitgenommen:</b> '+esc(pmit)+'</div>';
+    if(di===tdi) h += todayCard(d, di, items);
+    else if(pmit) h += '<div class="dnprev"><b>➡️ Von '+esc(pd.name)+' mitgenommen:</b> '+esc(pmit)+'</div>';
     var rsum = [d.tl&&("👥 "+d.tl), d.kl&&("🍳 "+d.kl), d.schlaf&&("🌙 "+d.schlaf), d.einkauf&&("🛒 "+d.einkauf)].filter(Boolean).join(" · ");
     h += '<details class="droles-d"><summary>'+(rsum?esc(rsum):'👥 Dienste eintragen (Teamleitung, Küche …)')+'</summary><div class="droles">'+roleInput(di,"tl","👥 Teamleitung",d.tl,40)+roleInput(di,"kl","🍳 Küchenleitung",d.kl,40)+roleInput(di,"schlaf","🌙 Schlafdienst",d.schlaf,60)+roleInput(di,"einkauf","🛒 Einkauf",d.einkauf,60)+'</div></details>';
     var lastB = -1, isToday = di===tdi, nhm = nowHM(), nowDone = !isToday;
@@ -4459,7 +4491,7 @@ function openProj(id){
   if(S && !S.plan.length) tab = "gruppe";
   if(S && todayIdx()>=0){ tab = "zeitplan"; zDay = todayIdx(); nowScroll = true; }
   save(); render(); window.scrollTo(0,0);
-  if(nowScroll){ nowScroll = false; setTimeout(function(){ var nl = $("nowLine"); if(nl) nl.scrollIntoView({block:"center"}); }, 60); }
+  if(nowScroll){ nowScroll = false; setTimeout(function(){ var nl = $("nowLine"); if(nl && !document.querySelector(".tdcard")) nl.scrollIntoView({block:"center"}); }, 60); }   // mit Heute-Karte oben bleiben
   if(S && S.share) liveConnect();
 }
 function closeProj(){ liveClose(true); G.cur = ""; S = null; tab = "home"; stopScan(); save(); render(); window.scrollTo(0,0); }
@@ -4476,14 +4508,19 @@ function allRecipeIds(){ return FK_RECIPES.map(function(x){return x.id;}).concat
    Objekte nach ID => jede Änderung geht als Einzel-Änderung durch makePatch, gleichzeitige Änderungen verschiedener Leute überschreiben sich nicht. */
 function lgPack(p, o){
   var l = p && p.lager ? lagerById(p.lager) : null;
-  if(!l){ var bd = live.base && live.base.data; if(p && p.lager && S && p.id===S.id && bd && bd.lgMeta && bd.lgMeta.id===p.lager){ var bp = lgPart(bd); o.lgMeta = bp.lgMeta; o.lgItems = bp.lgItems; o.lgGear = bp.lgGear; } return o; }   // Lager fehlt hier (noch) – nichts löschen
+  if(!l){ var bd = live.base && live.base.data; if(p && p.lager && S && p.id===S.id && bd && bd.lgMeta && bd.lgMeta.id===p.lager){ var bp = lgPart(bd); o.lgMeta = bp.lgMeta; o.lgItems = bp.lgItems; o.lgGear = bp.lgGear; } if(p && p.lager && S && p.id===S.id && bd && isObj(bd.lgHaus) && bd.lgHaus.id===p.lager) o.lgHaus = bd.lgHaus; return o; }   // Lager fehlt hier (noch) – nichts löschen
+  if(l.hl){ o.lgHaus = {id:l.id, name:l.name}; return o; }   // Haus-Lager gleicht sich selbst ab – die Freizeit verweist nur darauf
+  var x = lgPackL(l); o.lgMeta = x.lgMeta; o.lgItems = x.lgItems; o.lgGear = x.lgGear;
+  return o;
+}
+function lgPackL(l){
   var it = {}, gr = {};
   (G.inv[l.id]||[]).forEach(function(x){ if(x && x.id && !BAD_KEYS[x.id]) it[x.id] = JSON.parse(JSON.stringify(x)); });
   ((G.gear||{})[l.id]||[]).forEach(function(x){ if(x && x.id && !BAD_KEYS[x.id]) gr[x.id] = JSON.parse(JSON.stringify(x)); });
-  o.lgMeta = {id:l.id, name:l.name, where:l.where||"", areas:JSON.parse(JSON.stringify(l.areas||[]))}; o.lgItems = it; o.lgGear = gr;
-  return o;
+  return {lgMeta:{id:l.id, name:l.name, where:l.where||"", areas:JSON.parse(JSON.stringify(l.areas||[]))}, lgItems:it, lgGear:gr};
 }
 function lgNorm(d, o){
+  if(d && isObj(d.lgHaus) && /^[a-z0-9]{3,30}$/i.test(d.lgHaus.id||"")) o.lgHaus = {id:d.lgHaus.id, name:str(d.lgHaus.name,40)};
   var m = d && d.lgMeta;
   if(!isObj(m) || !/^[a-z0-9]{3,30}$/i.test(m.id||"") || !str(m.name,40)) return o;
   o.lgMeta = {id:m.id, name:str(m.name,40), where:str(m.where,80), areas:(Array.isArray(m.areas)?m.areas:[]).slice(0,30).filter(function(a){ return a && /^[a-z0-9]{3,30}$/i.test(a.id||"") && str(a.name,40); }).map(function(a){ return {id:a.id, name:str(a.name,40)}; })};
@@ -4626,7 +4663,7 @@ function receiveState(data, rev, by, from, patch, first, color){ pushSync();
   var merged = pending ? applyPatchC(srv, pending) : srv;
   lgSnapSave();
   var oldP = JSON.parse(JSON.stringify(S));
-  var lgCh = lgApply(merged);
+  var lgCh = lgApply(merged); hlFromProj(merged);
   var np = sanitizeProject(merged, allRecipeIds()); np.id = S.id; np.share = {code:S.share.code, rev:live.rev};
   var idx = G.projects.map(function(x){ return x.id; }).indexOf(S.id);
   if(idx<0) return;
@@ -4665,6 +4702,7 @@ function httpPush(){
   if(!S || !S.share) return; var code = S.share.code;
   aiCall({task:"share_put", code:code, data:projPayload(S), by:deviceLabel()}).then(function(r){ if(S && S.share && S.share.code===code){ S.share.rev = r.rev; live.base = {data:projPayload(S)}; lgSnapSave(); saveLocal(); } }).catch(function(){ lastSyncErr = true; });
 }
+document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible") hlConnectAll(); });
 document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible" && S && S.share && aiOn()){ if(live.mode==="http") httpPull(); else if(!live.open) liveConnect(); } });
 function presItem(){ if(sheetOpen() && openState){ if(openState.pi!=null && openState.pi!=="") return "plan:"+openState.pi; if(openState.id) return "rec:"+openState.id; } return ""; }
 function livePresence(){ if(!live.open) return; var item = presItem(), key = tab+"|"+item; if(key===live.lastPres) return; live.lastPres = key; liveSend({t:"presence", tab:tab, item:item}); }
@@ -4759,7 +4797,7 @@ function joinGo(){
   toast("Verbinde …");
   aiCall({task:"share_get", code:code}).then(function(r){
     if(!r || !r.data) throw 0;
-    mergeOwn(r.data._recipes); lgApply(lgNorm(r.data, {}));
+    mergeOwn(r.data._recipes); var jn = lgNorm(r.data, {}); lgApply(jn); hlFromProj(jn);
     var np = sanitizeProject(r.data, allRecipeIds()); np.share = {code:code, rev:r.rev};
     var ex = G.projects.map(function(x){ return x.id; }).indexOf(np.id);
     if(ex>=0) G.projects[ex] = np; else G.projects.push(np);
@@ -4770,6 +4808,8 @@ function joinGo(){
 function handleJoinLink(){
   try{
     var q = new URLSearchParams(location.search);
+    var hq = (q.get("hl")||"").replace(/[^A-Za-z0-9]/g,"").slice(0,30);
+    if(hq.length>=3){ var hk = (q.get("k")||"").replace(/[^A-Za-z0-9]/g,"").slice(0,40); history.replaceState(null, "", location.pathname); setTimeout(function(){ hlJoinPrompt(hq, hk); }, 300); return; }
     var c = (q.get("join")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,16);
     if(c.length<6) return;
     history.replaceState(null, "", location.pathname);
@@ -5011,16 +5051,188 @@ function invRow(x){
   var st = mhdState(x.mhd);
   return '<div class="it inv'+(st?' '+st:'')+'"><span class="itx" data-act="editItem" data-id="'+esc(x.id)+'"><span><b>'+esc(x.n)+'</b> <span class="q">'+qText(x.q, x.u)+'</span>'+(x.open?' <span class="tag">angebrochen</span>':'')+(st==="exp"?' <span class="tag red">abgelaufen</span>':st==="soon"?' <span class="tag org">läuft bald ab</span>':'')+'</span><small>'+(x.mhd?'MHD '+esc(fDate(x.mhd)+x.mhd.slice(0,4))+(x.from?' · ':''):'<span class="nomhd">ohne MHD</span>')+(x.from?(x.mhd?'':' · ')+esc(x.from):'')+'</small></span><button class="x" data-act="delItem" data-id="'+esc(x.id)+'">✕</button></div>';
 }
+/* ===== Haus-Lager: ein Lager, das dauerhaft auf dem Mengo-Server liegt (z. B. Jugendwerk, Dekanat) =====
+   Alle Mitglieder sehen und bearbeiten Vorräte und Geräte live. Für alle sichtbare Haus-Lager stehen in einer Liste,
+   andere gehen nur mit Einladungslink. Verwalter können Leute rauswerfen. Offline geht alles weiter – beim nächsten
+   Verbinden werden die eigenen Änderungen dazugemischt (gleiches Verfahren wie beim Live-Lager einer Freizeit). */
+var HL = {};
+function myDev(){
+  if(!G.dev || !/^[A-Za-z0-9]{16,64}$/.test(G.dev)){ var a = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789", r = new Uint8Array(32), x = ""; try{ crypto.getRandomValues(r); }catch(e){ for(var j=0;j<32;j++) r[j] = Math.floor(Math.random()*256); } for(var i=0;i<32;i++) x += a[r[i]%a.length]; G.dev = x; saveLocal(); }
+  return G.dev;
+}
+function hlC(id){ return HL[id] = HL[id] || {retry:0}; }
+function hlSnapSave(id){ var c = HL[id]; if(!c || !c.base) return; try{ localStorage.setItem("fk-hls-"+id, JSON.stringify(c.base)); }catch(e){} }
+function hlSnapLoad(id){ try{ var d = JSON.parse(localStorage.getItem("fk-hls-"+id)||"null"); return isObj(d) && d.lgMeta ? d : null; }catch(e){ return null; } }
+function hlSnapDel(id){ try{ localStorage.removeItem("fk-hls-"+id); }catch(e){} }
+function hlConnect(id, k){
+  var l = lagerById(id); if(!l || !l.hl || !aiOn() || !liveUrl()) return;
+  var c = hlC(id); if(c.ws || c.fatal) return;
+  var ws;
+  try{ ws = new WebSocket(liveUrl()+"?hl="+encodeURIComponent(id)+"&dev="+myDev()+"&name="+encodeURIComponent(deviceLabel())+"&color="+encodeURIComponent(myColor())+(k?"&k="+encodeURIComponent(k):"")); }catch(e){ return; }
+  c.ws = ws; c.open = false;
+  ws.onopen = function(){ if(c.ws!==ws) return; c.open = true; c.retry = 0; clearInterval(c.ping); c.ping = setInterval(function(){ try{ ws.send('{"t":"ping"}'); }catch(e){} }, 25000); };
+  ws.onmessage = function(e){ if(c.ws!==ws) return; var m; try{ m = JSON.parse(e.data); }catch(x){ return; } hlMsg(id, m); };
+  ws.onclose = function(){ if(c.ws!==ws) return; c.ws = null; c.open = false; clearInterval(c.ping); hlBits(); if(c.fatal) return; c.retry++; clearTimeout(c.timer); c.timer = setTimeout(function(){ if(document.visibilityState!=="hidden") hlConnect(id); }, [1500,4000,10000,30000,60000][Math.min(c.retry-1,4)]); };
+  ws.onerror = function(){};
+}
+function hlClose(id){ var c = HL[id]; if(!c) return; clearTimeout(c.timer); clearInterval(c.ping); clearTimeout(c.sendT); if(c.ws){ var w = c.ws; c.ws = null; try{ w.onclose = null; w.close(); }catch(e){} } c.open = false; }
+function hlConnectAll(){ G.lager.forEach(function(l){ if(l.hl) hlConnect(l.id); }); }
+function hlSend(id, o){ var c = HL[id]; if(c && c.ws && c.open){ try{ c.ws.send(JSON.stringify(o)); return true; }catch(e){} } return false; }
+function hlSched(id){
+  var c = HL[id]; if(!c || !c.base) return;
+  clearTimeout(c.sendT);
+  c.sendT = setTimeout(function(){ var l = lagerById(id); if(!l || !l.hl || !c.base) return; var pt = makePatch(c.base, lgPackL(l)); if(pt) hlSend(id, {t:"patch", patch:pt}); }, 350);
+}
+function hlSchedAll(){ G.lager.forEach(function(l){ if(l.hl) hlSched(l.id); }); }
+function hlMerge(id, srv, pending){
+  var c = hlC(id); c.base = srv;
+  var ch = lgApply(pending ? applyPatchC(srv, pending) : srv);
+  hlSnapSave(id);
+  if(ch){ saveLocal(); hlRefresh(); }
+  if(pending) hlSched(id);
+}
+function hlMsg(id, m){
+  var c = hlC(id), l = lagerById(id);
+  if(m.t==="error"){ hlFatal(id, m.e); return; }
+  if(!l) return;
+  if(m.t==="people"){ c.people = m.people||[]; return; }
+  if(m.t==="welcome"){
+    c.id = m.id; c.vis = m.vis; c.n = m.n; c.people = (m.people||[]).filter(function(p){ return p.id!==m.id; });
+    var nr = m.role==="admin" ? 2 : 1; if(l.hl!==nr){ l.hl = nr; saveLocal(); }
+    var srv = lgNorm(m.data||{}, {}); if(!srv.lgMeta || srv.lgMeta.id!==id) return;
+    var snap = c.join ? null : hlSnapLoad(id), pend = snap ? makePatch(snap, lgPackL(l)) : null;
+    var was = c.join; c.join = false;
+    hlMerge(id, srv, pend); hlBits();
+    if(was && !c.auto) toast("🏠 Du bist jetzt im Haus-Lager „"+l.name+"“");
+    else if(was && c.auto) toast("🏠 Haus-Lager „"+l.name+"“ aus eurer Freizeit ist jetzt bei dir");
+    return;
+  }
+  if(m.t==="state"){ var s2 = lgNorm(m.data||{}, {}); if(!s2.lgMeta) return; hlMerge(id, s2, c.base ? makePatch(c.base, lgPackL(l)) : null); return; }
+  if(m.t==="patch" && c.base){
+    if(m.from===c.id){ c.base = applyPatchC(c.base, m.patch); hlSnapSave(id); return; }
+    var pend = makePatch(c.base, lgPackL(l));
+    hlMerge(id, lgNorm(applyPatchC(c.base, m.patch), {}), pend);
+    if(m.by) setSaveNote("✏️ "+m.by+" im Haus-Lager „"+l.name+"“");
+  }
+}
+function hlFatal(id, e){
+  var c = hlC(id), l = lagerById(id); c.fatal = e; hlClose(id);
+  if(!l) return;
+  if(e==="left") return;
+  if(c.join){   // Beitreten hat nicht geklappt → Platzhalter wieder weg
+    hlDrop(id); if(!c.auto) render();
+    if(!c.auto) toast(e==="invite" ? "„"+l.name+"“ geht nur mit Einladungslink – frag die Verwalter" : e==="banned" ? "Du wurdest aus diesem Haus-Lager entfernt" : "Dieses Haus-Lager gibt es nicht mehr");
+    return;
+  }
+  if(e==="banned" || e==="deleted" || e==="not_found"){
+    l.hl = undefined; hlSnapDel(id); l.name = l.name.replace(/ \(Kopie\)$/,"").slice(0,32)+" (Kopie)"; save(); render();
+    toast(e==="banned" ? "Du wurdest aus dem Haus-Lager entfernt – deine Kopie bleibt nur auf diesem Handy" : "Das Haus-Lager wurde gelöscht – deine Kopie bleibt nur auf diesem Handy");
+  }
+}
+function hlDrop(id){ hlClose(id); delete HL[id]; hlSnapDel(id); G.lager = G.lager.filter(function(x){ return x.id!==id; }); delete G.inv[id]; if(G.gear) delete G.gear[id]; G.projects.forEach(function(p){ if(p.lager===id) p.lager = ""; }); if(curLager===id) curLager = ""; hlNo[id] = 1; saveLocal(); }
+var hlNo = {};
+function hlRefresh(){ LS_CACHE = {}; if(tab==="lager" || tab==="einkauf" || tab==="reste" || tab==="utensilien") refreshView(); }
+function hlBits(){ if(tab==="lager") refreshView(); }
+function hlJoin(id, k, name, auto){
+  var l = lagerById(id);
+  if(l){ if(!auto){ curLager = id; lagerMode = "food"; tab = "lager"; closeSheet(); render(); window.scrollTo(0,0); } return; }
+  if(!aiOn()){ if(!auto) toast("Ohne Verbindung zum Mengo-Server geht das nicht"); return; }
+  if(!auto) delete hlNo[id];
+  if(G.lager.length>=30){ if(!auto) toast("Es gehen höchstens 30 Lager"); return; }
+  G.lager.push({id:id, hl:1, name:(name||"Haus-Lager").slice(0,40), where:"", upd:0, areas:[]}); G.inv[id] = []; G.gear = G.gear||{}; G.gear[id] = [];
+  var c = hlC(id); c.join = true; c.auto = !!auto; c.fatal = false; saveLocal();
+  hlConnect(id, k);
+  if(!auto){ curLager = id; lagerMode = "food"; tab = "lager"; closeSheet(); render(); window.scrollTo(0,0); toast("Haus-Lager wird geladen …"); }
+}
+function hlFromProj(d){ if(d && isObj(d.lgHaus) && !lagerById(d.lgHaus.id) && !hlNo[d.lgHaus.id]) hlJoin(d.lgHaus.id, "", d.lgHaus.name, true); }
+function nameField(){ return myName() ? '' : '<label class="fl">Dein Name (sehen die anderen im Lager)<input id="hlName" maxlength="24" placeholder="z. B. Steve"></label>'; }
+function takeName(){ var el = $("hlName"); if(el){ var n = el.value.trim(); if(!n){ toast("Bitte gib deinen Namen ein"); el.focus(); return false; } setMyName(n); } return true; }
+function hlJoinPrompt(id, k){
+  var l = lagerById(id); if(l){ hlJoin(id); return; }
+  if(!aiOn()){ toast("Ohne Verbindung zum Mengo-Server geht das nicht"); return; }
+  showSheet(sheetHead("🏠 Haus-Lager")+'<p class="muted">Wird geladen …</p>');
+  aiCall({task:"hl_peek", id:id, dev:myDev()}).then(function(r){
+    if(r.banned){ showSheet(sheetHead("🏠 Haus-Lager")+'<p>Du wurdest aus diesem Haus-Lager entfernt. Wenn das ein Versehen war, frag die Verwalter.</p>'); return; }
+    hlPending = {id:id, k:k, name:r.name};
+    showSheet(sheetHead("🏠 Haus-Lager beitreten")+'<p><b>„'+esc(r.name)+'“</b>'+(r.where?' · '+esc(r.where):'')+'<br><span class="muted small">'+r.n+' Mitglied'+(r.n===1?'':'er')+'</span></p><p class="muted small">Alle Mitglieder sehen und bearbeiten die Vorräte und Geräte – Änderungen kommen sofort bei allen an.</p>'+nameField()+'<button class="btn primary wide" data-act="hlJoinGo">Beitreten</button>');
+  }).catch(function(e){ showSheet(sheetHead("🏠 Haus-Lager")+'<p>'+(String(e.message)==="not_found"?'Dieses Haus-Lager gibt es nicht (mehr).':'Das hat nicht geklappt – bist du online?')+'</p>'); });
+}
+var hlPending = null;
+function hlFind(){
+  if(!aiOn()){ toast("Ohne Verbindung zum Mengo-Server geht das nicht"); return; }
+  showSheet(sheetHead("🏠 Haus-Lager finden")+'<p class="muted">Wird geladen …</p>');
+  aiCall({task:"hl_list"}).then(function(r){
+    var list = r.lager||[];
+    var h = sheetHead("🏠 Haus-Lager finden")+'<p class="muted small">Lager, die ein Lager-Team (z. B. Jugendwerk, Dekanat, KJR) für alle freigegeben hat. Wer beitritt, sieht den Bestand immer aktuell und kann mit eintragen.</p>';
+    if(!list.length) h += '<p class="muted center">Noch keine Haus-Lager. Ein Lager-Team kann im Lager auf „🏠 Zum Haus-Lager machen“ tippen.</p>';
+    h += '<div class="hllist">'+list.map(function(e){ var mine = !!lagerById(e.id); return '<div class="hlrow"><div><b>'+esc(e.name)+'</b><div class="muted small">'+(e.where?esc(e.where)+' · ':'')+e.n+' Mitglied'+(e.n===1?'':'er')+'</div></div><button class="btn'+(mine?'':' primary')+'" data-act="hlPick" data-id="'+esc(e.id)+'" data-n="'+esc(e.name)+'">'+(mine?'Öffnen':'Beitreten')+'</button></div>'; }).join('')+'</div>';
+    showSheet(h);
+  }).catch(function(){ showSheet(sheetHead("🏠 Haus-Lager finden")+'<p>Die Liste konnte nicht geladen werden – bist du online?</p>'); });
+}
+function hlMakeSheet(l){
+  showSheet(sheetHead("🏠 Zum Haus-Lager machen")+'<p>„'+esc(l.name)+'“ liegt danach dauerhaft auf dem Mengo-Server – für das Lager-Team und alle, die es nutzen. Alle Mitglieder können Vorräte und Geräte eintragen und ändern, live und auch ohne gemeinsame Freizeit.</p>'+
+    '<p class="lab">Wer darf es finden?</p><div class="seg" id="hlVisSeg"><button class="on" data-act="hlVisPick" data-v="all">Alle in Mengo</button><button data-act="hlVisPick" data-v="invite">Nur mit Einladung</button></div>'+
+    '<p class="muted small" id="hlVisTxt">Das Lager steht in der Liste „Haus-Lager finden“ – jede*r kann beitreten.</p>'+nameField()+
+    '<p class="muted small">Du bist Verwalter*in: Du kannst Leute einladen, rauswerfen und weitere Verwalter bestimmen. Gespeichert werden nur das Lager und die Namen der Mitglieder.</p>'+
+    '<button class="btn primary wide" data-act="hlMakeGo">🏠 Haus-Lager anlegen</button>');
+}
+function hlMakeGo(){
+  var l = lagerById(curLager); if(!l || l.hl) return; if(!takeName()) return;
+  var on = document.querySelector('#hlVisSeg .on'), vis = on ? on.getAttribute("data-v") : "all";
+  var b = document.querySelector('[data-act="hlMakeGo"]'); if(b){ b.disabled = true; b.textContent = "Wird angelegt …"; }
+  var data = lgPackL(l);
+  aiCall({task:"hl_create", id:l.id, dev:myDev(), name:deviceLabel(), data:data, vis:vis}).then(function(r){
+    l.hl = 2; var c = hlC(l.id); c.fatal = false; c.join = false; c.base = lgNorm(data, {}); hlSnapSave(l.id); save(); hlConnect(l.id);
+    closeSheet(); render(); toast("🏠 „"+l.name+"“ ist jetzt ein Haus-Lager"); setTimeout(function(){ hlInfo(l.id); }, 400);
+  }).catch(function(e){ var m = String(e.message); if(b){ b.disabled = false; b.textContent = "🏠 Haus-Lager anlegen"; } toast(m==="limit" ? "Heute wurden schon genug Haus-Lager angelegt – morgen wieder" : m==="too_big" ? "Das Lager ist zu groß" : "Das hat nicht geklappt – bist du online?"); });
+}
+function hlLink(id, k){ return location.origin+location.pathname+"?hl="+encodeURIComponent(id)+(k?"&k="+encodeURIComponent(k):""); }
+var hlInfoData = null;
+function hlInfo(id){
+  var l = lagerById(id); if(!l) return;
+  showSheet(sheetHead("🏠 "+l.name)+'<p class="muted">Wird geladen …</p>');
+  aiCall({task:"hl_info", id:id, dev:myDev()}).then(function(r){
+    hlInfoData = r; hlInfoData.id = id;
+    var adm = r.role==="admin", c = HL[id]||{}, on = {}; (c.people||[]).forEach(function(p){ on[p.name] = 1; });
+    var h = sheetHead("🏠 "+r.name);
+    h += '<p class="muted small">☁️ Liegt dauerhaft auf dem Mengo-Server · '+(c.open?'🟢 verbunden':'📴 gerade offline – Änderungen werden nachgeholt')+'</p>';
+    h += '<p class="lab">Wer darf es finden?</p>';
+    if(adm) h += '<div class="seg"><button class="'+(r.vis==="all"?'on':'')+'" data-act="hlVis" data-v="all">Alle in Mengo</button><button class="'+(r.vis!=="all"?'on':'')+'" data-act="hlVis" data-v="invite">Nur mit Einladung</button></div>';
+    else h += '<p>'+(r.vis==="all"?'Alle in Mengo – es steht in der Liste „Haus-Lager finden“.':'Nur mit Einladungslink.')+'</p>';
+    if(r.inv || r.vis==="all"){
+      var link = hlLink(id, r.vis==="all" ? "" : r.inv);
+      h += '<p class="lab">Einladen</p><div class="invlink">'+esc(link.replace(/^https?:\/\//,""))+'</div><div class="tb2"><button class="btn primary" data-act="hlShareLink">📤 Link teilen</button>'+(adm && r.vis!=="all"?'<button class="btn" data-act="hlNewInv">Neuer Link</button>':'')+'</div>';
+      if(adm && r.vis!=="all") h += '<p class="muted small">„Neuer Link“ macht alte Einladungslinks ungültig. Wer schon drin ist, bleibt drin.</p>';
+    } else h += '<p class="muted small">Einladen können nur die Verwalter.</p>';
+    h += '<p class="lab">Mitglieder ('+r.members.length+')</p><div class="hllist">'+r.members.map(function(m){
+      var b = '';
+      if(adm && !m.me) b = '<div class="tb2"><button class="btn small" data-act="hlRole" data-k="'+esc(m.k)+'" data-r="'+(m.role==="admin"?'member':'admin')+'">'+(m.role==="admin"?'Verwalter entfernen':'Zum Verwalter')+'</button><button class="btn small danger" data-act="hlKick" data-k="'+esc(m.k)+'" data-n="'+esc(m.name)+'">Rauswerfen</button></div>';
+      return '<div class="hlrow"><div><b>'+esc(m.name)+(m.me?' (du)':'')+'</b> '+(m.role==="admin"?'<span class="hlbadge">Verwalter</span>':'')+'<div class="muted small">'+(on[m.name]||m.me?'🟢 gerade da':'zuletzt da '+new Date(m.seen).toLocaleDateString("de-DE"))+'</div></div>'+b+'</div>';
+    }).join('')+'</div>';
+    h += '<div class="tb2 hlfoot"><button class="btn" data-act="hlLeave">Haus-Lager verlassen</button>'+(adm?'<button class="btn danger" data-act="hlDelete">Für alle löschen</button>':'')+'</div>';
+    showSheet(h);
+  }).catch(function(e){ var m = String(e.message); if(m==="not_member" || m==="banned" || m==="not_found"){ closeSheet(); hlFatal(id, m==="not_member"?"banned":m); } else showSheet(sheetHead("🏠 "+l.name)+'<p>Das hat nicht geklappt – bist du online?</p>'); });
+}
+function hlAdmin(o, done){ var d = hlInfoData; if(!d) return; aiCall(Object.assign({task:"hl_admin", id:d.id, dev:myDev()}, o)).then(function(r){ if(done) done(r); hlInfo(d.id); }).catch(function(){ toast("Das hat nicht geklappt – bist du online?"); }); }
+function hlLeaveAsk(l){
+  ask((l.hl===2?"Du bist Verwalter*in. ":"")+"Haus-Lager „"+l.name+"“ verlassen? Es verschwindet von diesem Handy. Für die anderen bleibt es erhalten"+(l.hl===2?" – ist niemand sonst Verwalter, wird das älteste Mitglied Verwalter*in.":"."), "Verlassen", function(){
+    var id = l.id; hlC(id).fatal = "left";
+    aiCall({task:"hl_leave", id:id, dev:myDev()}).catch(function(){}).then(function(){ hlDrop(id); closeSheet(); render(); toast("Haus-Lager verlassen"); });
+  });
+}
 function viewLager(){
   var h = '<div class="card"><h2>📦 Lager & Vorräte</h2><p class="muted small">Jedes Lager ist getrennt – z. B. „Dekanat Freising“, „KJR“ oder eine Kirchengemeinde. Ein Lager kannst du in <b>Bereiche</b> unterteilen, z. B. „Küchenkiste“, „Keller“ oder „Gemeinde Moosburg“. Bei der nächsten Freizeit wählst du einfach das Lager oder einen Bereich aus.</p>';
   if(!curLager || !lagerById(curLager)) curLager = (S && S.lager) || (G.lager[0]||{}).id || "";
-  if(G.lager.length) h += '<div class="chips lchips">'+G.lager.map(function(l){ return '<button class="chip'+(l.id===curLager?' on':'')+'" data-act="pickLager" data-id="'+esc(l.id)+'">'+esc(l.name)+'</button>'; }).join('')+'</div>';
-  h += '<div class="addrow"><input id="lgN" maxlength="40" aria-label="Name des neuen Lagers" placeholder="Neues Lager, z. B. Dekanat Landshut"><button class="btn" data-act="addLager">＋ Lager</button></div></div>';
+  if(G.lager.length) h += '<div class="chips lchips">'+G.lager.map(function(l){ return '<button class="chip'+(l.id===curLager?' on':'')+'" data-act="pickLager" data-id="'+esc(l.id)+'">'+(l.hl?'🏠 ':'')+esc(l.name)+'</button>'; }).join('')+'</div>';
+  h += '<div class="addrow"><input id="lgN" maxlength="40" aria-label="Name des neuen Lagers" placeholder="Neues Lager, z. B. Dekanat Landshut"><button class="btn" data-act="addLager">＋ Lager</button></div>';
+  if(aiOn()) h += '<button class="link hlfind" data-act="hlFind">🏠 Haus-Lager von Jugendwerk, Dekanat & Co. finden</button>';
+  h += '</div>';
   var l = lagerById(curLager);
   if(!l) return h + '<p class="muted center">Noch kein Lager angelegt.</p>';
   l.areas = l.areas || [];
   if(curArea && !areaName(l, curArea)) curArea = "";
-  var lvp = lagerLiveIn(l.id);
+  var lvp = l.hl ? [] : lagerLiveIn(l.id);
+  if(l.hl){ var hc = HL[l.id]||{}; h += '<div class="lglive'+(hc.open?' on':'')+'" role="status"><b>🏠 Haus-Lager</b> – '+(hc.open?'immer aktuell für alle Mitglieder'+(hc.people&&hc.people.length?' · gerade auch da: '+hc.people.slice(0,4).map(function(p){ return esc(p.name); }).join(', '):''):'gerade offline – deine Änderungen werden nachgeholt')+' <button class="link" data-act="hlInfo">👥 Mitglieder & Einladen</button></div>'; }
   if(lvp.length){ var lvOn = S && S.share && S.lager===l.id; h += '<div class="lglive'+(lvOn?' on':'')+'" role="status"><b>'+(lvOn?'🟢 Live':'🔗 Geteilt')+'</b> – dieses Lager ist mit '+(lvp.length>1?'den Freizeiten ':'der Freizeit ')+lvp.map(function(p){ return '„'+esc(p.name)+'“'; }).join(', ')+' verknüpft. Alle im Team sehen dieselben Vorräte'+(lvOn?' und Änderungen kommen sofort an.':'; deine Änderungen gehen raus, sobald du die Freizeit öffnest.')+'</div>'; }
   var gearN = ((G.gear||{})[l.id]||[]).length;
   h += '<div class="seg lmode" role="tablist"><button role="tab" class="'+(lagerMode!=="gear"?'on':'')+'" aria-selected="'+(lagerMode!=="gear")+'"'+(lagerMode==="gear"?' data-act="lagerMode" data-m="food"':'')+'>🍲 Vorräte ('+(G.inv[l.id]||[]).length+')</button><button role="tab" class="'+(lagerMode==="gear"?'on':'')+'" aria-selected="'+(lagerMode==="gear")+'"'+(lagerMode!=="gear"?' data-act="lagerMode" data-m="gear"':'')+'>🧰 Geräte & Utensilien ('+gearN+')</button></div>';
@@ -5041,7 +5253,8 @@ function viewLager(){
   } else h += spiceSplit(items);
   h += '<div class="tb lgscan"><button class="btn" data-act="lagerScanStart">📷 Barcode scannen</button><label class="btn">🖼️ Foto erkennen<input type="file" id="lagerPhotoFile" accept="image/*" multiple class="hidden"></label></div>';
   h += '<details class="how zadd"'+(items.length&&!keepInvOpen?'':' open')+'><summary>＋ Von Hand eintragen'+(curArea?' in „'+esc(areaName(l,curArea))+'“':'')+'</summary>'+itemForm(null, l)+'</details></div>';
-  h += '<div class="card"><h3>Teilen mit deinem Team</h3><p class="muted small">'+(lagerLiveIn(l.id).length?'Dieses Lager wird über eure geteilte Freizeit automatisch abgeglichen. Für Leute, die nicht in der Freizeit sind, kannst du es zusätzlich als Datei schicken.':'Die Daten liegen nur auf diesem Handy. Eine Person ist für das Lager zuständig und schickt die Datei z. B. per Messenger an die anderen. <b>Tipp:</b> Verknüpfst du das Lager mit einer geteilten Freizeit, bleibt es für alle darin automatisch aktuell.')+'</p><div class="tb"><button class="btn" data-act="lagerExport">📤 Lager als Datei teilen</button><label class="btn">📥 Datei laden<input type="file" id="lagerFile" accept=".json,application/json" class="hidden"></label></div></div>';
+  if(l.hl) return h;
+  h += '<div class="card"><h3>Teilen mit deinem Team</h3>'+(aiOn()?'<p class="muted small"><b>Für Lager-Teams</b> (Jugendwerk, Dekanat, Hauptamtliche): Macht das Lager zum Haus-Lager – dann liegt es dauerhaft auf dem Server und alle, die ihr reinlasst, sehen und pflegen Vorräte und Geräte immer aktuell.</p><button class="btn wide" data-act="hlMake">🏠 Zum Haus-Lager machen</button>':'')+'<p class="muted small">'+(lagerLiveIn(l.id).length?'Dieses Lager wird über eure geteilte Freizeit automatisch abgeglichen. Für Leute, die nicht in der Freizeit sind, kannst du es zusätzlich als Datei schicken.':'Die Daten liegen nur auf diesem Handy. Eine Person ist für das Lager zuständig und schickt die Datei z. B. per Messenger an die anderen. <b>Tipp:</b> Verknüpfst du das Lager mit einer geteilten Freizeit, bleibt es für alle darin automatisch aktuell.')+'</p><div class="tb"><button class="btn" data-act="lagerExport">📤 Lager als Datei teilen</button><label class="btn">📥 Datei laden<input type="file" id="lagerFile" accept=".json,application/json" class="hidden"></label></div></div>';
   return h;
 }
 function itemForm(x, l){
@@ -5523,6 +5736,22 @@ document.addEventListener("click", function(e){
     case "joinPrompt": joinPrompt(); break;
     case "shareOpen": shareOpen(); break;
     case "dnShare": dnShare(); break;
+    case "dnGo": var dgd = S.days[Number(t.getAttribute("data-di"))]; if(!dgd) break; dnOpen[dgd.id] = true; render(); setTimeout(function(){ var ta = document.querySelector('.zcol[data-di="'+t.getAttribute("data-di")+'"] textarea[data-f="gut"]'); if(ta){ ta.scrollIntoView({block:"center"}); ta.focus(); } }, 60); break;
+    case "hlFind": hlFind(); break;
+    case "hlPick": hlJoin(t.getAttribute("data-id"), "", t.getAttribute("data-n")); break;
+    case "hlJoinGo": if(!hlPending || !takeName()) break; var hp = hlPending; hlPending = null; hlJoin(hp.id, hp.k, hp.name); break;
+    case "hlMake": var hml = lagerById(curLager); if(hml) hlMakeSheet(hml); break;
+    case "hlVisPick": document.querySelectorAll('#hlVisSeg button').forEach(function(b){ b.classList.toggle("on", b===t); }); var hvt = $("hlVisTxt"); if(hvt) hvt.textContent = t.getAttribute("data-v")==="all" ? "Das Lager steht in der Liste „Haus-Lager finden“ – jede*r kann beitreten." : "Das Lager steht in keiner Liste – rein kommt nur, wer einen Einladungslink von euch bekommt."; break;
+    case "hlMakeGo": hlMakeGo(); break;
+    case "hlInfo": hlInfo(curLager); break;
+    case "hlVis": hlAdmin({act:"vis", vis:t.getAttribute("data-v")}); break;
+    case "hlNewInv": hlAdmin({act:"newinv"}, function(){ toast("Neuer Einladungslink – der alte gilt nicht mehr"); }); break;
+    case "hlRole": hlAdmin({act:"role", target:t.getAttribute("data-k"), role:t.getAttribute("data-r")}); break;
+    case "hlKick": var hkk = t.getAttribute("data-k"), hkn = t.getAttribute("data-n"); ask(hkn+" aus dem Haus-Lager rauswerfen? "+hkn+" kann danach nicht mehr zugreifen – auch nicht mit Einladungslink.", "Rauswerfen", function(){ hlAdmin({act:"kick", target:hkk}, function(){ toast(hkn+" wurde entfernt"); }); }); break;
+    case "hlShareLink": if(!hlInfoData) break; var hsl = hlLink(hlInfoData.id, hlInfoData.vis==="all" ? "" : hlInfoData.inv), hst = "Komm in unser Mengo-Lager „"+hlInfoData.name+"“: "+hsl;
+      if(navigator.share){ navigator.share({title:"Mengo – "+hlInfoData.name, text:hst}).catch(function(){}); } else { try{ navigator.clipboard.writeText(hsl).then(function(){ toast("Link kopiert"); }); }catch(e){ toast(hsl); } } break;
+    case "hlLeave": var hll = lagerById(hlInfoData && hlInfoData.id); if(hll) hlLeaveAsk(hll); break;
+    case "hlDelete": var hdl = lagerById(hlInfoData && hlInfoData.id); if(!hdl) break; ask("Haus-Lager „"+hdl.name+"“ für ALLE löschen? Alle Mitglieder verlieren den Zugriff (sie behalten nur eine Kopie auf ihrem Handy).", "Für alle löschen", function(){ var hid = hdl.id; hlC(hid).fatal = "left"; aiCall({task:"hl_admin", id:hid, dev:myDev(), act:"delete"}).then(function(){ hlClose(hid); hlSnapDel(hid); hdl.hl = undefined; save(); closeSheet(); render(); toast("Haus-Lager gelöscht – deine Kopie bleibt auf diesem Handy"); }).catch(function(){ toast("Das hat nicht geklappt – bist du online?"); }); }); break;
     case "dnMood": var dmd = S.days[Number(t.getAttribute("data-di"))]; if(!dmd) break; var dmv = Number(t.getAttribute("data-v")); dnOpen[dmd.id] = true; dnSet(dmd, "mood", dnGet(dmd,"mood")===dmv ? 0 : dmv); save(); renderKeepScroll(); break;
     case "shareNative": shareNative(); break;
     case "shareCopyLink": shareCopyLink(); break;
@@ -5544,7 +5773,7 @@ document.addEventListener("click", function(e){
     case "addLager": var ln = ($("lgN").value||"").trim().slice(0,40); if(!ln){ toast("Bitte einen Namen eingeben"); break; } var nl = {id:dayId(), name:ln, where:"", upd:0, areas:[]}; G.lager.push(nl); G.inv[nl.id] = []; curLager = nl.id; if(S && !S.lager) S.lager = nl.id; save(); render(); toast("Lager angelegt"); break;
     case "editLager": var el = lagerById(curLager); if(!el) break; showSheet('<div class="sh-head"><h2>Lager bearbeiten</h2><button class="x" data-act="close">✕</button></div><label class="fl">Name<input id="elN" maxlength="40" value="'+esc(el.name)+'"></label><label class="fl">Wo / wer ist zuständig? <span class="muted small">(optional)</span><input id="elW" maxlength="80" placeholder="z. B. Keller Gemeindehaus · Steve" value="'+esc(el.where||"")+'"></label>'+((el.areas||[]).length?'<h3>Bereiche</h3>'+el.areas.map(function(a){ return '<div class="arow"><input class="arn" data-id="'+esc(a.id)+'" maxlength="40" value="'+esc(a.name)+'"><button class="x" data-act="delArea" data-id="'+esc(a.id)+'">🗑</button></div>'; }).join(''):'')+'<div class="sh-foot"><button class="btn primary" data-act="saveLagerMeta">Speichern</button><button class="btn danger-o" data-act="delLager">Lager löschen</button></div>'); break;
     case "saveLagerMeta": var el2 = lagerById(curLager); if(el2){ el2.name = ($("elN").value.trim()||el2.name).slice(0,40); el2.where = $("elW").value.trim().slice(0,80); document.querySelectorAll(".arn").forEach(function(inp){ (el2.areas||[]).forEach(function(a){ if(a.id===inp.getAttribute("data-id") && inp.value.trim()) a.name = inp.value.trim().slice(0,40); }); }); save(); } closeSheet(); render(); break;
-    case "delLager": var el3 = lagerById(curLager); if(!el3) break; ask("Lager „"+el3.name+"“ mit allen Vorräten löschen?"+(lagerLiveIn(el3.id).length?" Es wird auch von der geteilten Freizeit gelöst – die anderen im Team behalten ihre Kopie.":""), "Löschen", function(){ G.lager = G.lager.filter(function(l){ return l.id!==el3.id; }); delete G.inv[el3.id]; if(G.gear) delete G.gear[el3.id]; G.projects.forEach(function(p){ if(p.lager===el3.id) p.lager = ""; }); curLager = ""; save(); render(); }); break;
+    case "delLager": var el3 = lagerById(curLager); if(!el3) break; if(el3.hl){ hlLeaveAsk(el3); break; } ask("Lager „"+el3.name+"“ mit allen Vorräten löschen?"+(lagerLiveIn(el3.id).length?" Es wird auch von der geteilten Freizeit gelöst – die anderen im Team behalten ihre Kopie.":""), "Löschen", function(){ G.lager = G.lager.filter(function(l){ return l.id!==el3.id; }); delete G.inv[el3.id]; if(G.gear) delete G.gear[el3.id]; G.projects.forEach(function(p){ if(p.lager===el3.id) p.lager = ""; }); curLager = ""; save(); render(); }); break;
     case "addItem": var ni = readItem(t.closest(".iform")||t.closest(".sheet")||document); if(!ni) break; addToLager(curLager, ni); keepInvOpen = true; save(); renderKeepScroll(); var f = $("ivN"); if(f) f.focus(); toast("„"+ni.n+"“ eingetragen – nächstes?"); break;
     case "editItem": var ei = (G.inv[curLager]||[]).filter(function(x){ return x.id===t.getAttribute("data-id"); })[0]; if(ei) showSheet('<div class="sh-head"><h2>Vorrat ändern</h2><button class="x" data-act="close">✕</button></div>'+itemForm(ei, lagerById(curLager))); break;
     case "saveItem": var si = readItem(t.closest(".iform")||document.querySelector(".sheet-bg.show .sheet")); if(!si) break; var sid = t.getAttribute("data-id"); (G.inv[curLager]||[]).forEach(function(x){ if(x.id===sid){ x.n = si.n; x.q = si.q; x.u = si.u; x.mhd = si.mhd; x.open = si.open; x.c = si.c; x.b = si.b||""; x.sp = si.sp; x.date = Date.now(); } }); touchLager(curLager); save(); closeSheet(); render(); break;
@@ -5646,6 +5875,7 @@ initStore();
 initSample();
 handleShare();
 handleJoinLink();
+setTimeout(hlConnectAll, 400);
 handleOpenLink();
 timersLoad();
 (function(){

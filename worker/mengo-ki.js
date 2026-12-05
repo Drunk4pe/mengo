@@ -321,13 +321,125 @@ export class Room {
     const st = await this.load();
     st.data = data; st.rev = (st.rev || 0) + 1; st.by = by || "";
     await this.ctx.storage.put({ data: st.data, rev: st.rev, by: st.by, upd: Date.now() });
+    const hl = await this.ctx.storage.get("hl");
+    if (hl) {
+      // Haus-Lager: bleibt, solange es genutzt wird (2 Jahre ohne Änderung → gelöscht). Eine Sicherung pro Tag, 14 Tage lang.
+      try { await this.ctx.storage.setAlarm(Date.now() + 730 * 864e5); } catch (e) {}
+      const day = new Date().toISOString().slice(0, 10);
+      if (!(await this.ctx.storage.get("bk:" + day))) {
+        await this.ctx.storage.put("bk:" + day, data);
+        const bks = await this.ctx.storage.list({ prefix: "bk:" }); const keys = [...bks.keys()].sort();
+        for (const k of keys.slice(0, Math.max(0, keys.length - 14))) await this.ctx.storage.delete(k);
+      }
+      const m = data && data.lgMeta;
+      if (m && (txt(m.name, 40) !== hl.name || txt(m.where, 80) !== (hl.where || ""))) { hl.name = txt(m.name, 40) || hl.name; hl.where = txt(m.where, 80); await this.ctx.storage.put("hl", hl); await this.dirUpdate(); }
+      return st.rev;
+    }
     // Datensparsam: 180 Tage nach der letzten Änderung wird die geteilte Freizeit gelöscht
     try { await this.ctx.storage.setAlarm(Date.now() + 180 * 24 * 3600 * 1000); } catch (e) {}
     return st.rev;
   }
   async alarm() {
     if ((await this.ctx.storage.get("kind")) === "push") return this.pushAlarm();
+    const hl = await this.ctx.storage.get("hl");
+    if (hl) await this.dirCall({ op: "d_del", id: hl.id });
     await this.ctx.storage.deleteAll(); this.cache = null;
+  }
+
+  // ---- Haus-Lager (ein Raum "hl:<id>" pro Lager) ----
+  // Jedes Gerät hat einen geheimen Geräte-Schlüssel; gespeichert wird nur dessen Prüfsumme (dk) + der selbst gewählte Name.
+  // vis "all": alle App-Nutzer sehen das Lager in der Liste und können beitreten; "invite": nur mit Einladungslink.
+  // Wer drin ist, bleibt drin, bis ein Verwalter ihn rauswirft.
+  async dirCall(o) {
+    try { const r = await this.env.ROOMS.get(this.env.ROOMS.idFromName("__hldir__")).fetch(new Request("https://room/", { method: "POST", body: JSON.stringify(o) })); return await r.json(); } catch (e) { return { error: "dir" }; }
+  }
+  async members() { const all = await this.ctx.storage.list({ prefix: "m:" }); const out = []; all.forEach((v, k) => out.push(Object.assign({ k: k.slice(2) }, v))); return out; }
+  async dirUpdate() {
+    const hl = await this.ctx.storage.get("hl"); if (!hl) return;
+    const n = (await this.members()).length;
+    await this.dirCall({ op: "d_put", e: { id: hl.id, name: hl.name, where: hl.where || "", vis: hl.vis, n, upd: Date.now() } });
+  }
+  async devKey(dev) { return /^[A-Za-z0-9]{16,64}$/.test(String(dev || "")) ? (await sha("mengo-dev:" + dev)).slice(0, 24) : ""; }
+  kickSockets(dk, e) {
+    this.ctx.getWebSockets().forEach(w => { try { const a = w.deserializeAttachment() || {}; if (!dk || a.dk === dk) { w.send(JSON.stringify({ t: "error", e })); w.close(4003, e); } } catch (x) {} });
+  }
+  async hlConnect(ws, url) {
+    const st = this.ctx.storage;
+    const fail = e => { try { ws.send(JSON.stringify({ t: "error", e })); ws.close(4003, e); } catch (x) {} };
+    const dk = await this.devKey(url.searchParams.get("dev"));
+    if (!dk) return fail("bad_dev");
+    const hl = await st.get("hl"); if (!hl) return fail("not_found");
+    if (await st.get("ban:" + dk)) return fail("banned");
+    const name = txt(url.searchParams.get("name"), 30) || "Jemand";
+    let m = await st.get("m:" + dk), fresh = false;
+    if (!m) {
+      if (hl.vis !== "all" && String(url.searchParams.get("k") || "") !== hl.inv) return fail("invite");
+      m = { name, role: "member", ts: Date.now() }; fresh = true;
+    }
+    m.name = name; m.seen = Date.now();
+    await st.put("m:" + dk, m);
+    if (fresh) await this.dirUpdate();
+    const id = Math.random().toString(36).slice(2, 10);
+    ws.serializeAttachment({ id, name, color: color(url.searchParams.get("color")), tab: "", item: "", dk });
+    const s2 = await this.load();
+    ws.send(JSON.stringify({ t: "welcome", id, data: s2.data, rev: s2.rev, by: s2.by, people: this.people(), role: m.role, vis: hl.vis, n: (await this.members()).length }));
+    this.broadcast({ t: "people", people: this.people() }, ws);
+  }
+  async hlOps(b) {
+    const st = this.ctx.storage, now = Date.now();
+    const dk = await this.devKey(b.dev); if (!dk) return { error: "bad_dev" };
+    if (b.op === "h_create") {
+      if (await st.get("hl")) return { error: "taken" };
+      const d = b.data; if (!d || typeof d !== "object" || !d.lgMeta) return { error: "no_data" };
+      if (JSON.stringify(d).length > 1500000) return { error: "too_big" };
+      const hl = { id: txt(b.id, 30), name: txt(d.lgMeta.name, 40) || "Lager", where: txt(d.lgMeta.where, 80), vis: b.vis === "invite" ? "invite" : "all", inv: Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 8), created: now };
+      await st.put({ kind: "hl", hl });
+      await st.put("m:" + dk, { name: txt(b.name, 30) || "Jemand", role: "admin", ts: now, seen: now });
+      await this.load(); const rev = await this.commit(d, txt(b.name, 30));
+      await this.dirUpdate();
+      return { ok: true, rev, inv: hl.inv, vis: hl.vis };
+    }
+    const hl = await st.get("hl"); if (!hl) return { error: "not_found" };
+    const me = await st.get("m:" + dk);
+    if (b.op === "h_peek") return { ok: true, name: hl.name, where: hl.where || "", vis: hl.vis, member: !!me, banned: !!(await st.get("ban:" + dk)), n: (await this.members()).length };
+    if (!me) return { error: (await st.get("ban:" + dk)) ? "banned" : "not_member" };
+    if (b.op === "h_info") {
+      const ms = (await this.members()).sort((x, y) => (x.role === "admin" ? 0 : 1) - (y.role === "admin" ? 0 : 1) || x.ts - y.ts);
+      return { ok: true, name: hl.name, where: hl.where || "", vis: hl.vis, role: me.role, inv: me.role === "admin" || hl.vis === "all" ? hl.inv : "",
+        members: ms.map(x => ({ k: x.k.slice(0, 12), name: x.name, role: x.role, seen: x.seen || x.ts, me: x.k === dk })) };
+    }
+    if (b.op === "h_leave") {
+      await st.delete("m:" + dk); this.kickSockets(dk, "left");
+      const rest = await this.members();
+      if (!rest.length) { await this.dirCall({ op: "d_del", id: hl.id }); await st.deleteAll(); this.cache = null; return { ok: true, gone: true }; }
+      if (me.role === "admin" && !rest.some(x => x.role === "admin")) { const o = rest.sort((x, y) => x.ts - y.ts)[0]; await st.put("m:" + o.k, { name: o.name, role: "admin", ts: o.ts, seen: o.seen }); }
+      await this.dirUpdate(); return { ok: true };
+    }
+    if (b.op === "h_admin") {
+      if (me.role !== "admin") return { error: "not_admin" };
+      const ms = await this.members(); const t = ms.filter(x => x.k.slice(0, 12) === String(b.target || ""))[0];
+      if (b.act === "kick" || b.act === "role") {
+        if (!t || t.k === dk) return { error: "bad_target" };
+        if (b.act === "kick") { await st.delete("m:" + t.k); await st.put("ban:" + t.k, { name: t.name, ts: now }); this.kickSockets(t.k, "banned"); await this.dirUpdate(); }
+        else await st.put("m:" + t.k, { name: t.name, role: b.role === "admin" ? "admin" : "member", ts: t.ts, seen: t.seen });
+        return { ok: true };
+      }
+      if (b.act === "vis") { hl.vis = b.vis === "invite" ? "invite" : "all"; await st.put("hl", hl); await this.dirUpdate(); return { ok: true, vis: hl.vis }; }
+      if (b.act === "newinv") { hl.inv = Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 8); await st.put("hl", hl); return { ok: true, inv: hl.inv }; }
+      if (b.act === "delete") { this.kickSockets("", "deleted"); await this.dirCall({ op: "d_del", id: hl.id }); await st.deleteAll(); this.cache = null; return { ok: true }; }
+      return { error: "bad_act" };
+    }
+    return { error: "bad_op" };
+  }
+  // ---- Liste der für alle sichtbaren Haus-Lager (nur im Raum "__hldir__") ----
+  async dirOps(b) {
+    const st = this.ctx.storage;
+    if (b.op === "d_put") { const e = b.e || {}; if (!/^[A-Za-z0-9]{3,30}$/.test(e.id || "")) return { error: "bad_id" }; if (e.vis === "all" && !(await st.get("hide:" + e.id))) await st.put("d:" + e.id, e); else await st.delete("d:" + e.id); return { ok: true }; }
+    if (b.op === "d_del") { await st.delete("d:" + txt(b.id, 30)); return { ok: true }; }
+    if (b.op === "d_hide") { await st.put("hide:" + txt(b.id, 30), 1); await st.delete("d:" + txt(b.id, 30)); return { ok: true }; }
+    if (b.op === "d_list") { const all = await st.list({ prefix: "d:" }); const out = []; all.forEach(v => out.push(v)); out.sort((x, y) => String(x.name).localeCompare(String(y.name), "de")); return { ok: true, lager: out.slice(0, 300) }; }
+    if (b.op === "d_cnt") { return { ok: await this.counter("hlc:" + txt(b.ip, 64), 5) }; }
+    return { error: "bad_op" };
   }
 
   // ---- Erinnerungen per Web-Push (nur im Raum "__push__") ----
@@ -434,7 +546,8 @@ export class Room {
       const pair = new WebSocketPair();
       const client = pair[0], server = pair[1];
       this.ctx.acceptWebSocket(server);
-      await this.onConnect(server, code, url.searchParams.get("name"), url.searchParams.get("color"));
+      if (url.searchParams.get("hl")) await this.hlConnect(server, url);
+      else await this.onConnect(server, code, url.searchParams.get("name"), url.searchParams.get("color"));
       return new Response(null, { status: 101, webSocket: client });
     }
     let body = {};
@@ -455,6 +568,8 @@ export class Room {
     if (body.op === "stats") return json({ day: await this.ctx.storage.get("day"), tot: (await this.ctx.storage.get("tot")) || 0 });
     if (body.op && body.op.indexOf("t_") === 0) return json(await this.tickets(body));
     if (body.op && body.op.indexOf("p_") === 0) return json(await this.pushOps(body));
+    if (body.op && body.op.indexOf("h_") === 0) return json(await this.hlOps(body));
+    if (body.op && body.op.indexOf("d_") === 0) return json(await this.dirOps(body));
     return json({ error: "bad_op" }, 400);
   }
   async webSocketMessage(ws, raw) {
@@ -475,6 +590,7 @@ export class Room {
       ws.send(JSON.stringify({ t: "state", data: st.data, rev: st.rev, by: st.by, from: "" })); return;
     }
     if (m.t === "patch" && m.patch && typeof m.patch === "object") {
+      if (a.dk && !(await this.ctx.storage.get("m:" + a.dk))) { try { ws.send(JSON.stringify({ t: "error", e: "banned" })); ws.close(4003, "banned"); } catch (e) {} return; }
       const st = await this.load();
       if (st.data === null && !m.init) { ws.send(JSON.stringify({ t: "error", e: "no_data" })); return; }
       const next = applyPatch(st.data || {}, m.patch);
@@ -562,6 +678,10 @@ export class Room {
 }
 
 function roomStub(env, code) { return env.ROOMS.get(env.ROOMS.idFromName("fz:" + code)); }
+function hlStub(env, id) { return env.ROOMS.get(env.ROOMS.idFromName("hl:" + id)); }
+function cleanHl(v) { return String(v || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 30); }
+async function dirOp(env, o) { const r = await env.ROOMS.get(env.ROOMS.idFromName("__hldir__")).fetch(new Request("https://room/", { method: "POST", body: JSON.stringify(o) })); return r.json(); }
+async function hlOp(env, id, o) { const r = await hlStub(env, id).fetch(new Request("https://room/", { method: "POST", body: JSON.stringify(o) })); return r.json(); }
 async function roomOp(env, code, op, extra) {
   const req = new Request("https://room/?code=" + encodeURIComponent(code), { method: "POST", body: JSON.stringify(Object.assign({ op }, extra || {})) });
   return roomStub(env, code).fetch(req);
@@ -623,6 +743,7 @@ async function handleAdmin(env, body, ip) {
     }
     return json({ ok: true, aiToday: lim.day === new Date().toISOString().slice(0, 10) ? lim.tot : 0, aiLimit: parseInt(env.AI_DAY_LIMIT || "400", 10), book, hidden, hasAi: !!env.ANTHROPIC_API_KEY });
   }
+  if (a === "admin_hl_hide") return json(await dirOp(env, { op: "d_hide", id: cleanHl(body.id) }));
   if (a === "admin_book_hide") {
     if (!env.SHARE_KV) return json({ error: "no_store" }, 500);
     let h = []; try { h = JSON.parse((await env.SHARE_KV.get(BOOK_HIDE)) || "[]") || []; } catch (e) {}
@@ -646,13 +767,15 @@ export default {
     if (url.pathname === "/room") {
       if (request.headers.get("Upgrade") !== "websocket") return json({ error: "expected_websocket" }, 426, ch);
       if (origin && allow.indexOf(origin) < 0) return json({ error: "origin" }, 403, ch);
+      const hlid = cleanHl(url.searchParams.get("hl"));
+      if (hlid) { if (hlid.length < 3 || !env.ROOMS) return json({ error: "bad_id" }, 400, ch); return hlStub(env, hlid).fetch(request); }
       const code = cleanCode(url.searchParams.get("code"));
       if (code.length < 6) return json({ error: "bad_code" }, 400, ch);
       if (!env.ROOMS) return json({ error: "no_rooms" }, 500, ch);
       return roomStub(env, code).fetch(request);
     }
 
-    if (request.method === "GET") return json({ ok: true, service: "mengo-ki", v: 7, shopcheck: true, live: !!env.ROOMS, push: !!env.ROOMS, feedback: !!env.ROOMS, admin: !!String(env.ADMIN_KEY || "").trim(), adminLen: String(env.ADMIN_KEY || "").trim().length >= 8 ? "ok" : "kurz" }, 200, ch);
+    if (request.method === "GET") return json({ ok: true, service: "mengo-ki", v: 8, shopcheck: true, hauslager: true, live: !!env.ROOMS, push: !!env.ROOMS, feedback: !!env.ROOMS, admin: !!String(env.ADMIN_KEY || "").trim(), adminLen: String(env.ADMIN_KEY || "").trim().length >= 8 ? "ok" : "kurz" }, 200, ch);
     if (request.method !== "POST") return json({ error: "method" }, 405, ch);
 
     let body;
@@ -667,6 +790,23 @@ export default {
       if (!map[task]) return json({ error: "bad_task" }, 400, ch);
       try { return json(await pushOp(env, { op: map[task], sub: body.sub, endpoint: body.endpoint || "https://none.invalid/x0000000000", items: body.items, rooms: body.rooms, room: body.room, title: body.title, body: body.body, url: body.url }), 200, ch); }
       catch (e) { return json({ error: "server", message: String(e).slice(0, 200) }, 500, ch); }
+    }
+    if (task.indexOf("hl_") === 0) {
+      if (origin && allow.indexOf(origin) < 0) return json({ error: "origin" }, 403, ch);
+      if (!env.ROOMS) return json({ error: "no_rooms" }, 500, ch);
+      try {
+        let o;
+        const id = cleanHl(body.id);
+        if (task === "hl_list") o = await dirOp(env, { op: "d_list" });
+        else if (id.length < 3) o = { error: "bad_id" };
+        else if (task === "hl_create") { const c = await dirOp(env, { op: "d_cnt", ip }); o = c.ok ? await hlOp(env, id, { op: "h_create", id, dev: body.dev, name: body.name, data: body.data, vis: body.vis }) : { error: "limit" }; }
+        else if (task === "hl_peek") o = await hlOp(env, id, { op: "h_peek", dev: body.dev });
+        else if (task === "hl_info") o = await hlOp(env, id, { op: "h_info", dev: body.dev });
+        else if (task === "hl_leave") o = await hlOp(env, id, { op: "h_leave", dev: body.dev });
+        else if (task === "hl_admin") o = await hlOp(env, id, { op: "h_admin", dev: body.dev, act: body.act, target: body.target, vis: body.vis, role: body.role });
+        else o = { error: "bad_task" };
+        return json(o, o.error ? (o.error === "limit" ? 429 : 400) : 200, ch);
+      } catch (e) { return json({ error: "server", message: String(e).slice(0, 200) }, 500, ch); }
     }
     if (task === "feedback" || task === "feedback_mine" || task.indexOf("admin_") === 0) {
       if (origin && allow.indexOf(origin) < 0) return json({ error: "origin" }, 403, ch);
