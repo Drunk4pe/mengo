@@ -887,6 +887,11 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
 .tdcard{margin:8px 10px 6px;padding:10px 12px;border-radius:14px;background:var(--acc2);border:1px solid var(--line)}.tdh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px}.tdh b{font-size:16px}
 .tdr{display:flex;align-items:flex-start;gap:9px;padding:7px 0;border-top:1px solid rgba(0,0,0,.06);font-size:14px;line-height:1.35}.tdr>span{font-size:17px;line-height:1.2}.tdr>div{flex:1}.tdr.late{color:#8a4b00}
 .tdck{flex:none;width:38px;height:38px;border-radius:50%;border:2px solid var(--acc);background:#fff;color:var(--acc);font-size:18px;font-weight:700;cursor:pointer}
+.lgtop{padding-bottom:12px}.lgname{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin:2px 0 10px}.lgname h2{margin:0 0 2px;font-size:21px}.lgst{color:var(--muted)}.lgst.on{color:var(--acc-d);font-weight:600}
+.lgmore{flex:none}.lgacts{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;margin-top:10px}.lgacts .btn{margin:0;padding-left:6px;padding-right:6px;white-space:nowrap}
+.lgq{width:100%;box-sizing:border-box;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:15px}
+.lghint{padding:2px 12px 6px;margin:0}.lgempty p{line-height:1.45}.lgmenu .btn{text-align:left;justify-content:flex-start}.mline{display:block;font-weight:400;margin-top:2px}.brandsub{font-size:.62em;color:var(--acc);font-weight:700;letter-spacing:.02em}
+.sheet-bg.show ~ .toast{bottom:auto;top:calc(14px + env(safe-area-inset-top))}.it.inv .chev{flex:none;color:var(--muted);font-size:22px;padding:0 6px 0 10px}.it.inv .itx{cursor:pointer}
 </style>
 <style>
 /* Ladebildschirm: Mengo rollt, bis die App bereit ist */
@@ -911,7 +916,7 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
 @media(min-width:620px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .dish{min-width:0;overflow-wrap:anywhere}
 .booktile-row{flex-wrap:wrap}.booktile{min-width:170px}
-.chip{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.chip{max-width:100%;white-space:normal;overflow-wrap:break-word}
 .it,.card h3,.card b,.lh{overflow-wrap:anywhere}
 body{overflow-x:clip}
 /* Tippflächen mindestens ~36 px (Finger) */
@@ -1855,7 +1860,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "5.2";
+var APP_VERSION = "5.3";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -1944,6 +1949,7 @@ function sanitize(d){
   if(!d || typeof d!=="object") return o;
   o.seenIntro = !!d.seenIntro;
   if(/^[A-Za-z0-9]{16,64}$/.test(d.dev||"")) o.dev = d.dev;
+  if(d.mode==="lager") o.mode = "lager";
   o.hints = {}; if(d.hints && typeof d.hints==="object") Object.keys(TAB_HINTS).forEach(function(k){ if(d.hints[k]) o.hints[k] = true; });
   o.aiProxy = safeUrl(d.aiProxy);
   o.adminServer = safeUrl(d.adminServer);
@@ -2073,13 +2079,14 @@ function render(){
   try{ localStorage.setItem("fk-tab", tab); }catch(e){}
   var h = '';
   if(!S && PROJECT_TABS.indexOf(tab)>=0) tab = "home";
+  if(!S && G.mode==="lager" && tab==="home") tab = "lager";   // Lager-Modus: das Lager ist die Startseite
   if(S && tab==="home") tab = S.plan.length ? "zeitplan" : "gruppe";
   if(S && S.mv!==2){ migrateDays(S); save(); }
   if(S){
     var sub = (S.start ? fRange(S.start, S.end).replace(/(\d\.)\d{4}$/, '$1')+' · ' : '')+S.persons+' Pers.'+(S.closed?' · abgeschlossen':'');
     h += '<header class="phead"><div class="hd"><button class="back" data-act="closeProj" aria-label="Zu allen Freizeiten">‹</button><button class="hdt" data-act="editProj" title="Freizeit bearbeiten"><h1>'+esc(S.name)+'</h1><span class="sub">'+esc(sub)+'</span></button><div id="liveBar">'+liveBarHtml()+'</div><button class="iconbtn hbtn" data-act="helpFromProj" aria-label="Mehr: Scanner, Hygiene, Kochbuch, Hilfe">'+icon("more",22)+(fbUnread()?'<i class="dot"></i>':'')+'</button></div></header>';
-  } else if(tab==="home"){
-    h += '<header class="hhead"><div class="hd"><img class="logo" src="icon-192.png" alt="" width="34" height="34"><span class="brand">Mengo</span><button class="iconbtn" data-tab="mehr" aria-label="Einstellungen & Hilfe'+(fbUnread()?' – neue Antwort':'')+'">'+icon("settings",22)+(fbUnread()?'<i class="dot"></i>':'')+'</button></div></header>';
+  } else if(tab==="home" || (G.mode==="lager" && tab==="lager")){
+    h += '<header class="hhead"><div class="hd"><img class="logo" src="icon-192.png" alt="" width="34" height="34"><span class="brand">Mengo'+(G.mode==="lager"?' <small class="brandsub">Lager</small>':'')+'</span><button class="iconbtn" data-tab="mehr" aria-label="Einstellungen & Hilfe'+(fbUnread()?' – neue Antwort':'')+'">'+icon("settings",22)+(fbUnread()?'<i class="dot"></i>':'')+'</button></div></header>';
   } else {
     var pbk = projBack && ["mehr","scan","wissen"].indexOf(tab)>=0 && G.projects.some(function(x){ return x.id===projBack; });
     h += '<header class="phead"><div class="hd">'+(pbk?'<button class="back" data-act="backToProj" aria-label="Zurück zur Freizeit">‹</button>':'<button class="back" data-tab="home" aria-label="Zurück zur Startseite">‹</button>')+'<div class="hdt"><h1>'+esc(TOOL_TITLES[tab]||"Mengo")+'</h1></div></div></header>';
@@ -2124,7 +2131,8 @@ function appBack(){
       return true;
     }
     if(S){ closeProj(); return true; }
-    if(tab!=="home"){ stopScan(); projBack = ""; tab = "home"; render(); window.scrollTo(0,0); return true; }
+    var root = G.mode==="lager" ? "lager" : "home";
+    if(tab!==root && !(root==="lager" && tab==="home")){ stopScan(); projBack = ""; tab = root; render(); window.scrollTo(0,0); return true; }
     return false;
   } finally { navBacking = false; }
 }
@@ -2709,7 +2717,8 @@ function viewWissen(){
 var openFaq = null;
 var adminTaps = 0, adminOpen = false, projBack = "";
 function viewMehr(){
-  var h = feedbackCard();
+  var h = '<div class="card"><h2>📱 Wofür nutzt du Mengo?</h2><div class="seg"><button class="'+(G.mode!=="lager"?'on':'')+'" data-act="modePick" data-m="">🍳 Freizeiten planen</button><button class="'+(G.mode==="lager"?'on':'')+'" data-act="modePick" data-m="lager">📦 Nur Lager</button></div><p class="muted small">'+(G.mode==="lager"?'Lager-Modus: Mengo startet direkt im Lager, Freizeiten werden ausgeblendet. Gedacht für Lager-Teams wie Jugendwerk oder Hauptamtliche.':'Mit „Nur Lager“ startet Mengo direkt im Lager und blendet die Freizeiten aus – gedacht für Lager-Teams wie Jugendwerk oder Hauptamtliche.')+'</p></div>';
+  h += feedbackCard();
   var mk = '<details class="card how"'+((G.avoid||[]).length?' open':'')+'><summary><b>🚫 Marken meiden</b> <span class="muted small">(optional)</span></summary><p class="muted small">Ihr entscheidet selbst, welche Marken ihr nicht kaufen wollt. Mengo markiert dann in Einkaufsliste und Rezepten die Artikel, bei denen diese Marken oft im Regal stehen, und der Scanner warnt beim Scannen.</p>';
   if(!(G.avoid||[]).length) mk += '<p class="muted">Noch keine Marken ausgewählt.</p>';
   (G.avoid||[]).forEach(function(a, i){
@@ -4436,7 +4445,8 @@ function viewHome(){
   if(past.length) h += '<details class="past"><summary>Vergangene Freizeiten ('+past.length+')</summary><div class="projs">'+past.map(projCard).join('')+'</div></details>';
   h += '<h3 class="h-s">Werkzeuge</h3><div class="tools">';
   h += tool("book","openBook","Kochbuch","Rezepte vom Team")+tool("lager","","Lager","Vorräte & Geräte",G.lager.length?G.lager.length:"")+tool("scan","","Scanner","Allergene prüfen")+tool("wissen","","Wissen","Hygiene & Tipps");
-  if(adminKey()) h += tool("admin","","Admin",adm.tickets?(adminNewCount()?adminNewCount()+" neue Tickets":"Keine neuen Tickets"):"Tickets & Server", adminNewCount()||"");
+  h += '</div><button class="joinlink" data-act="modePick" data-m="lager">Du kümmerst dich nur ums Lager? <u>Lager-Modus</u></button><div class="tools" hidden>';
+  if(adminKey()) h += '</div><div class="tools">'+tool("admin","","Admin",adm.tickets?(adminNewCount()?adminNewCount()+" neue Tickets":"Keine neuen Tickets"):"Tickets & Server", adminNewCount()||"");
   h += '</div>';
   return h;
 }
@@ -5049,7 +5059,7 @@ function spiceSplit(list){
 }
 function invRow(x){
   var st = mhdState(x.mhd);
-  return '<div class="it inv'+(st?' '+st:'')+'"><span class="itx" data-act="editItem" data-id="'+esc(x.id)+'"><span><b>'+esc(x.n)+'</b> <span class="q">'+qText(x.q, x.u)+'</span>'+(x.open?' <span class="tag">angebrochen</span>':'')+(st==="exp"?' <span class="tag red">abgelaufen</span>':st==="soon"?' <span class="tag org">läuft bald ab</span>':'')+'</span><small>'+(x.mhd?'MHD '+esc(fDate(x.mhd)+x.mhd.slice(0,4))+(x.from?' · ':''):'<span class="nomhd">ohne MHD</span>')+(x.from?(x.mhd?'':' · ')+esc(x.from):'')+'</small></span><button class="x" data-act="delItem" data-id="'+esc(x.id)+'">✕</button></div>';
+  return '<div class="it inv'+(st?' '+st:'')+'"><span class="itx" data-act="editItem" data-id="'+esc(x.id)+'"><span><b>'+esc(x.n)+'</b> <span class="q">'+qText(x.q, x.u)+'</span>'+(x.open?' <span class="tag">angebrochen</span>':'')+(st==="exp"?' <span class="tag red">abgelaufen</span>':st==="soon"?' <span class="tag org">läuft bald ab</span>':'')+'</span><small>'+(x.mhd?'MHD '+esc(fDate(x.mhd)+x.mhd.slice(0,4))+(x.from?' · ':''):'')+(x.from?(x.mhd?'':' · ')+esc(x.from):'')+'</small></span><span class="chev" data-act="editItem" data-id="'+esc(x.id)+'" aria-hidden="true">›</span></div>';
 }
 /* ===== Haus-Lager: ein Lager, das dauerhaft auf dem Mengo-Server liegt (z. B. Jugendwerk, Dekanat) =====
    Alle Mitglieder sehen und bearbeiten Vorräte und Geräte live. Für alle sichtbare Haus-Lager stehen in einer Liste,
@@ -5154,7 +5164,7 @@ function hlJoinPrompt(id, k){
   aiCall({task:"hl_peek", id:id, dev:myDev()}).then(function(r){
     if(r.banned){ showSheet(sheetHead("🏠 Haus-Lager")+'<p>Du wurdest aus diesem Haus-Lager entfernt. Wenn das ein Versehen war, frag die Verwalter.</p>'); return; }
     hlPending = {id:id, k:k, name:r.name};
-    showSheet(sheetHead("🏠 Haus-Lager beitreten")+'<p><b>„'+esc(r.name)+'“</b>'+(r.where?' · '+esc(r.where):'')+'<br><span class="muted small">'+r.n+' Mitglied'+(r.n===1?'':'er')+'</span></p><p class="muted small">Alle Mitglieder sehen und bearbeiten die Vorräte und Geräte – Änderungen kommen sofort bei allen an.</p>'+nameField()+'<button class="btn primary wide" data-act="hlJoinGo">Beitreten</button>');
+    showSheet(sheetHead("🏠 Haus-Lager beitreten")+'<p><b>„'+esc(r.name)+'“</b>'+(r.where?' · '+esc(r.where):'')+'<br><span class="muted small">'+r.n+' Mitglied'+(r.n===1?'':'er')+'</span></p><p class="muted small">Alle Mitglieder sehen und bearbeiten die Vorräte und Geräte – Änderungen kommen sofort bei allen an.</p>'+nameField()+(G.mode!=="lager"?'<label class="ckl"><input type="checkbox" id="hlOnly"'+(G.projects.length?'':' checked')+'>  <span>Ich nutze Mengo nur fürs Lager<br><span class="muted small">Lager-Modus – lässt sich jederzeit ändern</span></span></label>':'')+'<button class="btn primary wide" data-act="hlJoinGo">Beitreten</button>');
   }).catch(function(e){ showSheet(sheetHead("🏠 Haus-Lager")+'<p>'+(String(e.message)==="not_found"?'Dieses Haus-Lager gibt es nicht (mehr).':'Das hat nicht geklappt – bist du online?')+'</p>'); });
 }
 var hlPending = null;
@@ -5220,29 +5230,41 @@ function hlLeaveAsk(l){
     aiCall({task:"hl_leave", id:id, dev:myDev()}).catch(function(){}).then(function(){ hlDrop(id); closeSheet(); render(); toast("Haus-Lager verlassen"); });
   });
 }
+function lagerStatus(l){
+  if(l.hl){ var hc = HL[l.id]||{}; return '<span class="lgst'+(hc.open?' on':'')+'">🏠 Haus-Lager · '+(hc.open?'🟢 live'+(hc.n?' · '+hc.n+' Mitglied'+(hc.n===1?'':'er'):''):'📴 offline – wird nachgeholt')+'</span>'; }
+  var lvp = lagerLiveIn(l.id);
+  if(lvp.length){ var on = S && S.share && S.lager===l.id; return '<span class="lgst'+(on?' on':'')+'">'+(on?'🟢 live':'🔗')+' geteilt über „'+esc(lvp[0].name)+'“</span>'; }
+  return '<span class="lgst">📱 nur auf diesem Handy</span>';
+}
 function viewLager(){
-  var h = '<div class="card"><h2>📦 Lager & Vorräte</h2><p class="muted small">Jedes Lager ist getrennt – z. B. „Dekanat Freising“, „KJR“ oder eine Kirchengemeinde. Ein Lager kannst du in <b>Bereiche</b> unterteilen, z. B. „Küchenkiste“, „Keller“ oder „Gemeinde Moosburg“. Bei der nächsten Freizeit wählst du einfach das Lager oder einen Bereich aus.</p>';
   if(!curLager || !lagerById(curLager)) curLager = (S && S.lager) || (G.lager[0]||{}).id || "";
-  if(G.lager.length) h += '<div class="chips lchips">'+G.lager.map(function(l){ return '<button class="chip'+(l.id===curLager?' on':'')+'" data-act="pickLager" data-id="'+esc(l.id)+'">'+(l.hl?'🏠 ':'')+esc(l.name)+'</button>'; }).join('')+'</div>';
-  h += '<div class="addrow"><input id="lgN" maxlength="40" aria-label="Name des neuen Lagers" placeholder="Neues Lager, z. B. Dekanat Landshut"><button class="btn" data-act="addLager">＋ Lager</button></div>';
-  if(aiOn()) h += '<button class="link hlfind" data-act="hlFind">🏠 Haus-Lager von Jugendwerk, Dekanat & Co. finden</button>';
-  h += '</div>';
-  var l = lagerById(curLager);
-  if(!l) return h + '<p class="muted center">Noch kein Lager angelegt.</p>';
+  var l = lagerById(curLager), h = '';
+  if(!l){
+    h += '<div class="card lgempty"><h2>📦 Euer Lager in Mengo</h2><p>Hier steht, was im Lager ist: <b>Vorräte</b> (Nudeln, Gewürze, Dosen …) und <b>Geräte</b> (Töpfe, Gaskocher …). Bei einer Freizeit gleicht Mengo das mit der Einkaufsliste ab – was da ist, müsst ihr nicht kaufen.</p>';
+    if(aiOn()) h += '<button class="btn primary wide" data-act="hlFind">🏠 Lager vom Jugendwerk, Dekanat & Co. öffnen</button><p class="muted small center">oder</p>';
+    h += '<div class="addrow"><input id="lgN" maxlength="40" aria-label="Name des neuen Lagers" placeholder="Name, z. B. Gemeinde Moosburg"><button class="btn" data-act="addLager">＋ Eigenes Lager</button></div></div>';
+    return h;
+  }
   l.areas = l.areas || [];
   if(curArea && !areaName(l, curArea)) curArea = "";
-  var lvp = l.hl ? [] : lagerLiveIn(l.id);
-  if(l.hl){ var hc = HL[l.id]||{}; h += '<div class="lglive'+(hc.open?' on':'')+'" role="status"><b>🏠 Haus-Lager</b> – '+(hc.open?'immer aktuell für alle Mitglieder'+(hc.people&&hc.people.length?' · gerade auch da: '+hc.people.slice(0,4).map(function(p){ return esc(p.name); }).join(', '):''):'gerade offline – deine Änderungen werden nachgeholt')+' <button class="link" data-act="hlInfo">👥 Mitglieder & Einladen</button></div>'; }
-  if(lvp.length){ var lvOn = S && S.share && S.lager===l.id; h += '<div class="lglive'+(lvOn?' on':'')+'" role="status"><b>'+(lvOn?'🟢 Live':'🔗 Geteilt')+'</b> – dieses Lager ist mit '+(lvp.length>1?'den Freizeiten ':'der Freizeit ')+lvp.map(function(p){ return '„'+esc(p.name)+'“'; }).join(', ')+' verknüpft. Alle im Team sehen dieselben Vorräte'+(lvOn?' und Änderungen kommen sofort an.':'; deine Änderungen gehen raus, sobald du die Freizeit öffnest.')+'</div>'; }
-  var gearN = ((G.gear||{})[l.id]||[]).length;
-  h += '<div class="seg lmode" role="tablist"><button role="tab" class="'+(lagerMode!=="gear"?'on':'')+'" aria-selected="'+(lagerMode!=="gear")+'"'+(lagerMode==="gear"?' data-act="lagerMode" data-m="food"':'')+'>🍲 Vorräte ('+(G.inv[l.id]||[]).length+')</button><button role="tab" class="'+(lagerMode==="gear"?'on':'')+'" aria-selected="'+(lagerMode==="gear")+'"'+(lagerMode!=="gear"?' data-act="lagerMode" data-m="gear"':'')+'>🧰 Geräte & Utensilien ('+gearN+')</button></div>';
+  var inv = G.inv[l.id]||[], gearN = ((G.gear||{})[l.id]||[]).length;
+  h += '<div class="card lgtop">';
+  if(G.lager.length>1) h += '<div class="chips lchips" aria-label="Lager wählen">'+G.lager.map(function(x){ return '<button class="chip'+(x.id===curLager?' on':'')+'" data-act="pickLager" data-id="'+esc(x.id)+'">'+(x.hl?'🏠 ':'')+esc(x.name)+'</button>'; }).join('')+'</div>';
+  h += '<div class="lgname"><div><h2>'+esc(l.name)+'</h2><div class="small">'+lagerStatus(l)+(l.where?' <span class="muted">· '+esc(l.where)+'</span>':'')+'</div></div><button class="iconbtn lgmore" data-act="lagerMenu" aria-label="Lager-Menü: ändern, teilen, Mitglieder, weiteres Lager">'+icon("more",22)+'</button></div>';
+  h += '<div class="seg lmode" role="tablist"><button role="tab" class="'+(lagerMode!=="gear"?'on':'')+'" aria-selected="'+(lagerMode!=="gear")+'"'+(lagerMode==="gear"?' data-act="lagerMode" data-m="food"':'')+'>🍲 Vorräte ('+inv.length+')</button><button role="tab" class="'+(lagerMode==="gear"?'on':'')+'" aria-selected="'+(lagerMode==="gear")+'"'+(lagerMode!=="gear"?' data-act="lagerMode" data-m="gear"':'')+'>🧰 Geräte ('+gearN+')</button></div>';
+  if(lagerMode!=="gear"){
+    h += '<div class="lgacts"><button class="btn primary" data-act="lagerAdd">＋ Eintragen</button><button class="btn" data-act="lagerScanStart">📷 Scannen</button><label class="btn">🖼️ Foto<input type="file" id="lagerPhotoFile" accept="image/*" multiple class="hidden"></label></div>';
+    if(inv.length>6) h += '<input id="lgQ" class="lgq" type="search" placeholder="🔍 Suchen, z. B. Nudeln" aria-label="Im Lager suchen" autocomplete="off">';
+  }
+  h += '</div>';
   if(lagerMode==="gear") return h + viewGear(l);
-  var all = (G.inv[l.id]||[]).slice().sort(function(a,b){ return a.n.localeCompare(b.n,"de"); });
-  h += '<div class="card list"><div class="lhead"><div><h3>'+esc(l.name)+'</h3><small class="muted">'+(l.where?esc(l.where)+' · ':'')+(l.upd?'Stand vom '+new Date(l.upd).toLocaleDateString("de-DE"):'noch leer')+'</small></div><button class="x" data-act="editLager" title="Lager bearbeiten">✏️</button></div>';
+  var all = inv.slice().sort(function(a,b){ return a.n.localeCompare(b.n,"de"); });
+  h += '<div class="card list">';
   var spN = all.filter(isSpice).length;
-  h += '<div class="achips"><button class="chip'+(!curArea&&!curSpice?' on':'')+'" data-act="pickArea" data-id="">Alles ('+all.length+')</button>'+l.areas.map(function(a){ var n = all.filter(function(x){ return x.b===a.id; }).length; return '<button class="chip'+(curArea===a.id&&!curSpice?' on':'')+'" data-act="pickArea" data-id="'+esc(a.id)+'">'+esc(a.name)+' ('+n+')</button>'; }).join('')+(spN?'<button class="chip'+(curSpice?' on':'')+'" data-act="pickSpice">🧂 Gewürze ('+spN+')</button>':'')+'<button class="chip add" data-act="addArea">＋ Bereich</button></div>';
+  if(l.areas.length || spN) h += '<div class="achips"><button class="chip'+(!curArea&&!curSpice?' on':'')+'" data-act="pickArea" data-id="">Alles ('+all.length+')</button>'+l.areas.map(function(a){ var n = all.filter(function(x){ return x.b===a.id; }).length; return '<button class="chip'+(curArea===a.id&&!curSpice?' on':'')+'" data-act="pickArea" data-id="'+esc(a.id)+'">'+esc(a.name)+' ('+n+')</button>'; }).join('')+(spN?'<button class="chip'+(curSpice?' on':'')+'" data-act="pickSpice">🧂 Gewürze ('+spN+')</button>':'')+'</div>';
   var items = curSpice ? all.filter(isSpice) : curArea ? all.filter(function(x){ return x.b===curArea; }) : all;
-  if(!items.length) h += '<p class="muted pad">Noch nichts drin. Trag unten ein, was da ist – oder scanne Produkte mit dem 📷 Scanner.</p>';
+  if(!items.length) h += '<p class="muted pad">'+(all.length?'Hier ist noch nichts drin.':'Noch leer. Tipp oben auf <b>＋ Eintragen</b> – oder scanne Produkte mit 📷.')+'</p>';
+  else h += '<p class="muted small lghint">Antippen = Menge, Haltbarkeit oder Bereich ändern</p>';
   if(curSpice){
     var sgroups = [{id:"", name:"Ohne Bereich"}].concat(l.areas);
     if(l.areas.length) sgroups.forEach(function(g){ var gi = items.filter(function(x){ return (x.b||"")===g.id; }); if(!gi.length) return; h += '<div class="zblock">'+esc(g.name)+'</div>'+gi.map(invRow).join(''); });
@@ -5251,11 +5273,30 @@ function viewLager(){
     var groups = [{id:"", name:"Ohne Bereich"}].concat(l.areas);
     groups.forEach(function(g){ var gi = items.filter(function(x){ return (x.b||"")===g.id; }); if(!gi.length) return; h += '<div class="zblock">'+esc(g.name)+'</div>'+spiceSplit(gi); });
   } else h += spiceSplit(items);
-  h += '<div class="tb lgscan"><button class="btn" data-act="lagerScanStart">📷 Barcode scannen</button><label class="btn">🖼️ Foto erkennen<input type="file" id="lagerPhotoFile" accept="image/*" multiple class="hidden"></label></div>';
-  h += '<details class="how zadd"'+(items.length&&!keepInvOpen?'':' open')+'><summary>＋ Von Hand eintragen'+(curArea?' in „'+esc(areaName(l,curArea))+'“':'')+'</summary>'+itemForm(null, l)+'</details></div>';
-  if(l.hl) return h;
-  h += '<div class="card"><h3>Teilen mit deinem Team</h3>'+(aiOn()?'<p class="muted small"><b>Für Lager-Teams</b> (Jugendwerk, Dekanat, Hauptamtliche): Macht das Lager zum Haus-Lager – dann liegt es dauerhaft auf dem Server und alle, die ihr reinlasst, sehen und pflegen Vorräte und Geräte immer aktuell.</p><button class="btn wide" data-act="hlMake">🏠 Zum Haus-Lager machen</button>':'')+'<p class="muted small">'+(lagerLiveIn(l.id).length?'Dieses Lager wird über eure geteilte Freizeit automatisch abgeglichen. Für Leute, die nicht in der Freizeit sind, kannst du es zusätzlich als Datei schicken.':'Die Daten liegen nur auf diesem Handy. Eine Person ist für das Lager zuständig und schickt die Datei z. B. per Messenger an die anderen. <b>Tipp:</b> Verknüpfst du das Lager mit einer geteilten Freizeit, bleibt es für alle darin automatisch aktuell.')+'</p><div class="tb"><button class="btn" data-act="lagerExport">📤 Lager als Datei teilen</button><label class="btn">📥 Datei laden<input type="file" id="lagerFile" accept=".json,application/json" class="hidden"></label></div></div>';
+  h += '<p class="muted small lgnone" hidden>Nichts gefunden.</p></div>';
   return h;
+}
+function lagerMenu(){
+  var l = lagerById(curLager); if(!l) return;
+  var h = sheetHead("📦 "+l.name)+'<div class="menu lgmenu">';
+  h += '<button class="btn wide" data-act="editLager">✏️ Name, Ort & Bereiche ändern</button>';
+  if(!l.areas || !l.areas.length) h += '<button class="btn wide" data-act="addArea">🗂️ Bereiche anlegen <span class="muted small">(z. B. Küchenkiste, Keller)</span></button>';
+  if(l.hl) h += '<button class="btn wide" data-act="hlInfo">👥 Mitglieder & Einladen</button>';
+  else{
+    if(aiOn()) h += '<button class="btn wide" data-act="hlMake">🏠 Mit dem Team teilen (Haus-Lager)<span class="muted small mline">Liegt dann dauerhaft online – alle, die ihr reinlasst, sehen und pflegen es live.</span></button>';
+    h += '<button class="btn wide" data-act="lagerExport">📤 Als Datei verschicken</button><label class="btn wide">📥 Lager-Datei laden<input type="file" id="lagerFile" accept=".json,application/json" class="hidden"></label>';
+  }
+  h += '<p class="lab">Weitere Lager</p><div class="addrow"><input id="lgN" maxlength="40" aria-label="Name des neuen Lagers" placeholder="Neues Lager, z. B. Gemeinde Moosburg"><button class="btn" data-act="addLager">＋ Anlegen</button></div>';
+  if(aiOn()) h += '<button class="btn wide" data-act="hlFind">🏠 Lager vom Jugendwerk, Dekanat & Co. öffnen</button>';
+  h += '<button class="btn wide" data-act="modeSwitch">'+(G.mode==="lager"?'🍳 Zur Freizeit-Planung wechseln':'📦 Lager-Modus: Mengo nur fürs Lager nutzen')+'</button>';
+  h += '<button class="btn wide danger-o" data-act="delLager">'+(l.hl?'🚪 Haus-Lager verlassen':'🗑 Lager löschen')+'</button></div>';
+  showSheet(h);
+}
+function lagerAddSheet(){ var l = lagerById(curLager); if(!l) return; showSheet(sheetHead("＋ In „"+l.name+"“ eintragen")+itemForm(null, l)+'<p class="muted small">Nach dem Eintragen bleibt das Fenster offen – so kannst du gleich das Nächste eintragen.</p>'); setTimeout(function(){ var f = $("ivN"); if(f) f.focus(); }, 80); }
+function modeSet(m){
+  G.mode = m==="lager" ? "lager" : undefined; projBack = ""; navStack = []; save();
+  if(G.mode==="lager"){ if(S) closeProj(); tab = "lager"; closeSheet(); render(); window.scrollTo(0,0); toast("📦 Lager-Modus: Mengo zeigt jetzt nur das Lager"); }
+  else{ tab = "home"; closeSheet(); render(); window.scrollTo(0,0); toast("🍳 Freizeit-Planung – das Lager findest du unter Werkzeuge"); }
 }
 function itemForm(x, l){
   x = x || {n:"", q:"", u:"g", mhd:"", open:false, b:curArea};
@@ -5738,8 +5779,12 @@ document.addEventListener("click", function(e){
     case "dnShare": dnShare(); break;
     case "dnGo": var dgd = S.days[Number(t.getAttribute("data-di"))]; if(!dgd) break; dnOpen[dgd.id] = true; render(); setTimeout(function(){ var ta = document.querySelector('.zcol[data-di="'+t.getAttribute("data-di")+'"] textarea[data-f="gut"]'); if(ta){ ta.scrollIntoView({block:"center"}); ta.focus(); } }, 60); break;
     case "hlFind": hlFind(); break;
+    case "lagerMenu": lagerMenu(); break;
+    case "lagerAdd": lagerAddSheet(); break;
+    case "modeSwitch": modeSet(G.mode==="lager" ? "" : "lager"); break;
+    case "modePick": modeSet(t.getAttribute("data-m")); break;
     case "hlPick": hlJoin(t.getAttribute("data-id"), "", t.getAttribute("data-n")); break;
-    case "hlJoinGo": if(!hlPending || !takeName()) break; var hp = hlPending; hlPending = null; hlJoin(hp.id, hp.k, hp.name); break;
+    case "hlJoinGo": if(!hlPending || !takeName()) break; var hp = hlPending; hlPending = null; var hob = $("hlOnly"); if(hob && hob.checked){ G.mode = "lager"; navStack = []; } hlJoin(hp.id, hp.k, hp.name); break;
     case "hlMake": var hml = lagerById(curLager); if(hml) hlMakeSheet(hml); break;
     case "hlVisPick": document.querySelectorAll('#hlVisSeg button').forEach(function(b){ b.classList.toggle("on", b===t); }); var hvt = $("hlVisTxt"); if(hvt) hvt.textContent = t.getAttribute("data-v")==="all" ? "Das Lager steht in der Liste „Haus-Lager finden“ – jede*r kann beitreten." : "Das Lager steht in keiner Liste – rein kommt nur, wer einen Einladungslink von euch bekommt."; break;
     case "hlMakeGo": hlMakeGo(); break;
@@ -5770,14 +5815,14 @@ document.addEventListener("click", function(e){
     case "saveArea": var an2 = ($("arN").value||"").trim().slice(0,40), la = lagerById(curLager); if(!an2 || !la){ toast("Bitte einen Namen eingeben"); break; } la.areas = la.areas||[]; var na = {id:dayId(), name:an2}; la.areas.push(na); curArea = na.id; save(); closeSheet(); render(); toast("Bereich „"+an2+"“ angelegt"); break;
     case "delArea": var la2 = lagerById(curLager), aid = t.getAttribute("data-id"); if(!la2) break; ask("Bereich „"+areaName(la2, aid)+"“ löschen? Die Sachen darin bleiben im Lager (ohne Bereich).", "Löschen", function(){ la2.areas = la2.areas.filter(function(a){ return a.id!==aid; }); (G.inv[la2.id]||[]).forEach(function(x){ if(x.b===aid) x.b = ""; }); G.projects.forEach(function(p){ if(p.area===aid) p.area = ""; }); curArea = ""; save(); render(); }); break;
     case "pickLager": keepInvOpen = false; curArea = ""; curLager = t.getAttribute("data-id"); render(); break;
-    case "addLager": var ln = ($("lgN").value||"").trim().slice(0,40); if(!ln){ toast("Bitte einen Namen eingeben"); break; } var nl = {id:dayId(), name:ln, where:"", upd:0, areas:[]}; G.lager.push(nl); G.inv[nl.id] = []; curLager = nl.id; if(S && !S.lager) S.lager = nl.id; save(); render(); toast("Lager angelegt"); break;
+    case "addLager": var ln = ($("lgN").value||"").trim().slice(0,40); if(!ln){ toast("Bitte einen Namen eingeben"); break; } var nl = {id:dayId(), name:ln, where:"", upd:0, areas:[]}; G.lager.push(nl); G.inv[nl.id] = []; curLager = nl.id; lagerMode = "food"; if(S && !S.lager) S.lager = nl.id; save(); closeSheet(); render(); toast("Lager „"+ln+"“ angelegt – jetzt eintragen, was da ist"); break;
     case "editLager": var el = lagerById(curLager); if(!el) break; showSheet('<div class="sh-head"><h2>Lager bearbeiten</h2><button class="x" data-act="close">✕</button></div><label class="fl">Name<input id="elN" maxlength="40" value="'+esc(el.name)+'"></label><label class="fl">Wo / wer ist zuständig? <span class="muted small">(optional)</span><input id="elW" maxlength="80" placeholder="z. B. Keller Gemeindehaus · Steve" value="'+esc(el.where||"")+'"></label>'+((el.areas||[]).length?'<h3>Bereiche</h3>'+el.areas.map(function(a){ return '<div class="arow"><input class="arn" data-id="'+esc(a.id)+'" maxlength="40" value="'+esc(a.name)+'"><button class="x" data-act="delArea" data-id="'+esc(a.id)+'">🗑</button></div>'; }).join(''):'')+'<div class="sh-foot"><button class="btn primary" data-act="saveLagerMeta">Speichern</button><button class="btn danger-o" data-act="delLager">Lager löschen</button></div>'); break;
     case "saveLagerMeta": var el2 = lagerById(curLager); if(el2){ el2.name = ($("elN").value.trim()||el2.name).slice(0,40); el2.where = $("elW").value.trim().slice(0,80); document.querySelectorAll(".arn").forEach(function(inp){ (el2.areas||[]).forEach(function(a){ if(a.id===inp.getAttribute("data-id") && inp.value.trim()) a.name = inp.value.trim().slice(0,40); }); }); save(); } closeSheet(); render(); break;
     case "delLager": var el3 = lagerById(curLager); if(!el3) break; if(el3.hl){ hlLeaveAsk(el3); break; } ask("Lager „"+el3.name+"“ mit allen Vorräten löschen?"+(lagerLiveIn(el3.id).length?" Es wird auch von der geteilten Freizeit gelöst – die anderen im Team behalten ihre Kopie.":""), "Löschen", function(){ G.lager = G.lager.filter(function(l){ return l.id!==el3.id; }); delete G.inv[el3.id]; if(G.gear) delete G.gear[el3.id]; G.projects.forEach(function(p){ if(p.lager===el3.id) p.lager = ""; }); curLager = ""; save(); render(); }); break;
-    case "addItem": var ni = readItem(t.closest(".iform")||t.closest(".sheet")||document); if(!ni) break; addToLager(curLager, ni); keepInvOpen = true; save(); renderKeepScroll(); var f = $("ivN"); if(f) f.focus(); toast("„"+ni.n+"“ eingetragen – nächstes?"); break;
-    case "editItem": var ei = (G.inv[curLager]||[]).filter(function(x){ return x.id===t.getAttribute("data-id"); })[0]; if(ei) showSheet('<div class="sh-head"><h2>Vorrat ändern</h2><button class="x" data-act="close">✕</button></div>'+itemForm(ei, lagerById(curLager))); break;
+    case "addItem": var ni = readItem(t.closest(".iform")||t.closest(".sheet")||document); if(!ni) break; addToLager(curLager, ni); keepInvOpen = true; save(); if(t.closest(".sheet")){ refreshView(); lagerAddSheet(); } else renderKeepScroll(); var f = $("ivN"); if(f) f.focus(); toast("„"+ni.n+"“ eingetragen – nächstes?"); break;
+    case "editItem": var ei = (G.inv[curLager]||[]).filter(function(x){ return x.id===t.getAttribute("data-id"); })[0]; if(ei) showSheet('<div class="sh-head"><h2>Vorrat ändern</h2><button class="x" data-act="close">✕</button></div>'+itemForm(ei, lagerById(curLager))+'<button class="btn wide danger-o" data-act="delItem" data-id="'+esc(ei.id)+'">🗑 Ist aufgebraucht – aus dem Lager nehmen</button>'); break;
     case "saveItem": var si = readItem(t.closest(".iform")||document.querySelector(".sheet-bg.show .sheet")); if(!si) break; var sid = t.getAttribute("data-id"); (G.inv[curLager]||[]).forEach(function(x){ if(x.id===sid){ x.n = si.n; x.q = si.q; x.u = si.u; x.mhd = si.mhd; x.open = si.open; x.c = si.c; x.b = si.b||""; x.sp = si.sp; x.date = Date.now(); } }); touchLager(curLager); save(); closeSheet(); render(); break;
-    case "delItem": var di = t.getAttribute("data-id"); G.inv[curLager] = (G.inv[curLager]||[]).filter(function(x){ return x.id!==di; }); touchLager(curLager); save(); renderKeepScroll(); break;
+    case "delItem": var di = t.getAttribute("data-id"), dgone = (G.inv[curLager]||[]).filter(function(x){ return x.id===di; })[0]; G.inv[curLager] = (G.inv[curLager]||[]).filter(function(x){ return x.id!==di; }); touchLager(curLager); save(); if(t.closest("#sheet")) closeSheet(); renderKeepScroll(); if(dgone) toast("„"+dgone.n+"“ aus dem Lager genommen"); break;
     case "lagerExport": exportLager(); break;
     case "takeLager": var tids = t.getAttribute("data-ids").split(","), on = tids.some(function(id){ return S.inUse.indexOf(id)>=0; }); S.inUse = S.inUse.filter(function(id){ return tids.indexOf(id)<0; }); if(!on) S.inUse = S.inUse.concat(tids); save(); renderKeepScroll(); break;
     case "resteSave": resteSave(); break;
@@ -5829,6 +5874,7 @@ function whoNames(){
 function toggleNoAlt(){ if(openState && openState.pi!=null && S.plan[openState.pi]){ var pi = S.plan[openState.pi]; if(pi.noAlt) delete pi.noAlt; else pi.noAlt = true; save(); openRecipe(pi.rid, openState.pi); } }
 function renderKeepScroll(){ var y = window.scrollY; render(); window.scrollTo(0,y); }
 document.addEventListener("input", function(e){
+  if(e.target.id==="lgQ"){ var q = e.target.value.trim().toLowerCase(), any = false; document.querySelectorAll(".card.list .it.inv").forEach(function(r){ var hit = !q || r.textContent.toLowerCase().indexOf(q)>=0; r.hidden = !hit; if(hit) any = true; }); var nn = document.querySelector(".lgnone"); if(nn) nn.hidden = any || !q; document.querySelectorAll(".card.list .zblock").forEach(function(z){ z.hidden = !!q; }); return; }
   if(!e.target.classList || !e.target.classList.contains("dntx") || !S) return;
   var el = e.target, d = S.days[Number(el.getAttribute("data-di"))]; if(!d) return;
   dnOpen[d.id] = true; dnSet(d, el.getAttribute("data-f"), el.value.slice(0, DN_MAX));
