@@ -321,6 +321,7 @@ export class Room {
     const st = await this.load();
     st.data = data; st.rev = (st.rev || 0) + 1; st.by = by || "";
     await this.ctx.storage.put({ data: st.data, rev: st.rev, by: st.by, upd: Date.now() });
+    if ((await this.ctx.storage.get("kind")) === "acc") { try { await this.ctx.storage.setAlarm(Date.now() + 730 * 864e5); } catch (e) {} return st.rev; }
     const hl = await this.ctx.storage.get("hl");
     if (hl) {
       // Haus-Lager: bleibt, solange es genutzt wird (2 Jahre ohne Änderung → gelöscht). Eine Sicherung pro Tag, 14 Tage lang.
@@ -482,6 +483,78 @@ export class Room {
     if (b.op === "v_delete") { await st.deleteAll(); this.cache = null; return { ok: true }; }
     return { error: "bad_op" };
   }
+  // ---- Mengo-Konto ----
+  // Anmelde-Raum "am:<Prüfsumme der E-Mail>": speichert NICHT die E-Mail, nur Konto-ID und gesalzene Prüfsummen von
+  // Passwort-Schlüssel (der schon auf dem Gerät per PBKDF2 berechnet wird) und Wiederherstellungs-Code.
+  // Daten-Raum "acc:<id>": der Datenstand (wie eine geteilte Freizeit) und die Anmelde-Schlüssel der Geräte.
+  accStub(id) { return this.env.ROOMS.get(this.env.ROOMS.idFromName("acc:" + id)); }
+  async accCall(id, o) { const r = await this.accStub(id).fetch(new Request("https://room/", { method: "POST", body: JSON.stringify(o) })); return r.json(); }
+  async loginOps(b) {
+    const st = this.ctx.storage, now = Date.now();
+    const lg = await st.get("lg");
+    const okKey = v => /^[0-9a-f]{64}$/.test(String(v || ""));
+    if (b.op === "a_register") {
+      if (lg) return { error: "exists" };
+      if (!okKey(b.ph) || String(b.rc || "").length < 12) return { error: "bad_input" };
+      const id = rnd(20), salt = rnd(24);
+      const r = await this.accCall(id, { op: "c_init", data: b.data, label: b.label });
+      if (r.error) return r;
+      await st.put({ kind: "am", lg: { acc: id, salt, ph: await sha(salt + b.ph), rc: await sha(salt + String(b.rc).toUpperCase().replace(/[^A-Z0-9]/g, "")), created: now, fails: [] } });
+      return { ok: true, acc: id, tok: r.tok };
+    }
+    if (!lg) return { error: "wrong" };   // gleiche Antwort wie falsches Passwort – verrät nicht, ob es die E-Mail gibt
+    lg.fails = (lg.fails || []).filter(t => now - t < 15 * 60000);
+    if (lg.fails.length >= 8) return { error: "locked" };
+    const fail = async () => { lg.fails.push(now); await st.put("lg", lg); return { error: "wrong" }; };
+    if (b.op === "a_login") {
+      if (!okKey(b.ph) || (await sha(lg.salt + b.ph)) !== lg.ph) return fail();
+      const r = await this.accCall(lg.acc, { op: "c_tok", label: b.label }); if (r.error) return r;
+      lg.fails = []; await st.put("lg", lg);
+      return { ok: true, acc: lg.acc, tok: r.tok };
+    }
+    if (b.op === "a_reset") {
+      if (!okKey(b.ph) || (await sha(lg.salt + String(b.rc || "").toUpperCase().replace(/[^A-Z0-9]/g, ""))) !== lg.rc) return fail();
+      lg.ph = await sha(lg.salt + b.ph); lg.fails = []; await st.put("lg", lg);
+      await this.accCall(lg.acc, { op: "c_revoke" });   // alle Geräte abmelden (z. B. Handy verloren)
+      const r = await this.accCall(lg.acc, { op: "c_tok", label: b.label });
+      return { ok: true, acc: lg.acc, tok: r.tok };
+    }
+    if (b.op === "a_delete") {
+      if (!okKey(b.ph) || (await sha(lg.salt + b.ph)) !== lg.ph) return fail();
+      await this.accCall(lg.acc, { op: "c_delete" }); await st.deleteAll(); this.cache = null;
+      return { ok: true };
+    }
+    return { error: "bad_op" };
+  }
+  async accOps(b) {
+    const st = this.ctx.storage, now = Date.now();
+    const newTok = async label => {
+      const all = await st.list({ prefix: "tk:" });
+      if (all.size >= 20) { const old = [...all.entries()].sort((x, y) => (x[1].seen || x[1].ts) - (y[1].seen || y[1].ts))[0]; await st.delete(old[0]); }
+      const tok = rnd(32);
+      await st.put("tk:" + (await sha("mengo-tok:" + tok)), { label: txt(label, 40) || "Gerät", ts: now, seen: now });
+      return tok;
+    };
+    if (b.op === "c_init") {
+      if (await st.get("kind")) return { error: "exists" };
+      const d = b.data && typeof b.data === "object" ? b.data : {};
+      if (JSON.stringify(d).length > 1800000) return { error: "too_big" };
+      await st.put("kind", "acc"); await this.load(); await this.commit(d, "");
+      return { ok: true, tok: await newTok(b.label) };
+    }
+    if ((await st.get("kind")) !== "acc") return { error: "not_found" };
+    if (b.op === "c_tok") return { ok: true, tok: await newTok(b.label) };
+    if (b.op === "c_revoke") { const all = await st.list({ prefix: "tk:" }); for (const k of all.keys()) await st.delete(k); this.kickSockets("", "auth"); return { ok: true }; }
+    if (b.op === "c_delete") { this.kickSockets("", "deleted"); await st.deleteAll(); this.cache = null; return { ok: true }; }
+    if (b.op === "c_logout" || b.op === "c_devices") {
+      const th = await sha("mengo-tok:" + String(b.tok || "")); const me = await st.get("tk:" + th);
+      if (!me) return { error: "auth" };
+      if (b.op === "c_logout") { await st.delete("tk:" + th); return { ok: true }; }
+      const all = await st.list({ prefix: "tk:" }); const out = []; all.forEach((v, k) => out.push({ label: v.label, seen: v.seen || v.ts, me: k === "tk:" + th }));
+      return { ok: true, devices: out.sort((x, y) => y.seen - x.seen) };
+    }
+    return { error: "bad_op" };
+  }
   // ---- Liste der für alle sichtbaren Haus-Lager (nur im Raum "__hldir__") ----
   async dirOps(b) {
     const st = this.ctx.storage;
@@ -597,7 +670,8 @@ export class Room {
       const pair = new WebSocketPair();
       const client = pair[0], server = pair[1];
       this.ctx.acceptWebSocket(server);
-      if (url.searchParams.get("hl")) await this.hlConnect(server, url);
+      if (url.searchParams.get("acc")) server.serializeAttachment({ id: Math.random().toString(36).slice(2, 10), name: txt(url.searchParams.get("name"), 30) || "Gerät", color: "#2b7fff", tab: "", item: "", acc: 1 });
+      else if (url.searchParams.get("hl")) await this.hlConnect(server, url);
       else await this.onConnect(server, code, url.searchParams.get("name"), url.searchParams.get("color"));
       return new Response(null, { status: 101, webSocket: client });
     }
@@ -622,6 +696,8 @@ export class Room {
     if (body.op && body.op.indexOf("h_") === 0) return json(await this.hlOps(body));
     if (body.op && body.op.indexOf("d_") === 0) return json(await this.dirOps(body));
     if (body.op && body.op.indexOf("v_") === 0) return json(await this.svOps(body));
+    if (body.op && body.op.indexOf("a_") === 0) return json(await this.loginOps(body));
+    if (body.op && body.op.indexOf("c_") === 0) return json(await this.accOps(body));
     return json({ error: "bad_op" }, 400);
   }
   async webSocketMessage(ws, raw) {
@@ -629,6 +705,16 @@ export class Room {
     try { m = JSON.parse(typeof raw === "string" ? raw : new TextDecoder().decode(raw)); } catch (e) { return; }
     if (!m || typeof m !== "object") return;
     const a = ws.deserializeAttachment() || {};
+    if (a.acc && !a.ok) {   // Konto-Verbindung: erst mit dem Anmelde-Schlüssel freischalten
+      if (m.t !== "auth") return;
+      const tk = await this.ctx.storage.get("tk:" + (await sha("mengo-tok:" + String(m.tok || ""))));
+      if (!tk) { try { ws.send(JSON.stringify({ t: "error", e: "auth" })); ws.close(4003, "auth"); } catch (e) {} return; }
+      a.ok = true; a.th = await sha("mengo-tok:" + String(m.tok || "")); ws.serializeAttachment(a);
+      await this.ctx.storage.put("tk:" + a.th, Object.assign(tk, { seen: Date.now() }));
+      const s2 = await this.load();
+      ws.send(JSON.stringify({ t: "welcome", id: a.id, data: s2.data, rev: s2.rev, by: s2.by, people: this.people() }));
+      return;
+    }
     if (m.t === "hello") {
       a.name = txt(m.name, 30) || a.name; a.color = color(m.color || a.color);
       ws.serializeAttachment(a); this.broadcast({ t: "people", people: this.people() }); return;
@@ -750,6 +836,7 @@ async function aiAllowed(env, request) {
 
 // ---- Web-Push-Hilfen ----
 function b64u(buf) { let s = ""; const a = new Uint8Array(buf); for (let i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+function rnd(n) { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, x => "abcdefghijkmnpqrstuvwxyz23456789"[x % 32]).join(""); }
 async function sha(s) { const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return b64u(h); }
 async function sendPush(endpoint, k) {
   const aud = new URL(endpoint).origin;
@@ -819,6 +906,8 @@ export default {
     if (url.pathname === "/room") {
       if (request.headers.get("Upgrade") !== "websocket") return json({ error: "expected_websocket" }, 426, ch);
       if (origin && allow.indexOf(origin) < 0) return json({ error: "origin" }, 403, ch);
+      const accid = String(url.searchParams.get("acc") || "").replace(/[^a-z0-9]/g, "").slice(0, 30);
+      if (accid) { if (accid.length < 10 || !env.ROOMS) return json({ error: "bad_id" }, 400, ch); return env.ROOMS.get(env.ROOMS.idFromName("acc:" + accid)).fetch(request); }
       const hlid = cleanHl(url.searchParams.get("hl"));
       if (hlid) { if (hlid.length < 3 || !env.ROOMS) return json({ error: "bad_id" }, 400, ch); return hlStub(env, hlid).fetch(request); }
       const code = cleanCode(url.searchParams.get("code"));
@@ -827,7 +916,7 @@ export default {
       return roomStub(env, code).fetch(request);
     }
 
-    if (request.method === "GET") return json({ ok: true, service: "mengo-ki", v: 9, shopcheck: true, hauslager: true, umfrage: true, live: !!env.ROOMS, push: !!env.ROOMS, feedback: !!env.ROOMS, admin: !!String(env.ADMIN_KEY || "").trim(), adminLen: String(env.ADMIN_KEY || "").trim().length >= 8 ? "ok" : "kurz" }, 200, ch);
+    if (request.method === "GET") return json({ ok: true, service: "mengo-ki", v: 10, shopcheck: true, hauslager: true, umfrage: true, konto: true, live: !!env.ROOMS, push: !!env.ROOMS, feedback: !!env.ROOMS, admin: !!String(env.ADMIN_KEY || "").trim(), adminLen: String(env.ADMIN_KEY || "").trim().length >= 8 ? "ok" : "kurz" }, 200, ch);
     if (request.method !== "POST") return json({ error: "method" }, 405, ch);
 
     let body;
@@ -842,6 +931,29 @@ export default {
       if (!map[task]) return json({ error: "bad_task" }, 400, ch);
       try { return json(await pushOp(env, { op: map[task], sub: body.sub, endpoint: body.endpoint || "https://none.invalid/x0000000000", items: body.items, rooms: body.rooms, room: body.room, title: body.title, body: body.body, url: body.url }), 200, ch); }
       catch (e) { return json({ error: "server", message: String(e).slice(0, 200) }, 500, ch); }
+    }
+    if (task.indexOf("acc_") === 0) {
+      if (origin && allow.indexOf(origin) < 0) return json({ error: "origin" }, 403, ch);
+      if (!env.ROOMS) return json({ error: "no_rooms" }, 500, ch);
+      try {
+        let o;
+        const em = String(body.email || "").trim().toLowerCase();
+        const lgStub = () => env.ROOMS.get(env.ROOMS.idFromName("am:" + body._eh));
+        const call = async (stub, x) => (await stub.fetch(new Request("https://room/", { method: "POST", body: JSON.stringify(x) }))).json();
+        if (task === "acc_logout" || task === "acc_devices") {
+          const id = String(body.acc || "").replace(/[^a-z0-9]/g, "").slice(0, 30);
+          o = id.length < 10 ? { error: "bad_id" } : await call(env.ROOMS.get(env.ROOMS.idFromName("acc:" + id)), { op: task === "acc_logout" ? "c_logout" : "c_devices", tok: body.tok });
+        } else {
+          if (!/^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,}$/.test(em)) return json({ error: "bad_email" }, 400, ch);
+          body._eh = await sha("mengo-mail:" + em);
+          if (task === "acc_register") { const c = await dirOp(env, { op: "d_cnt", ip: "acc:" + ip }); o = c.ok ? await call(lgStub(), { op: "a_register", ph: body.ph, rc: body.rc, data: body.data, label: body.label }) : { error: "limit" }; }
+          else if (task === "acc_login") o = await call(lgStub(), { op: "a_login", ph: body.ph, label: body.label });
+          else if (task === "acc_reset") o = await call(lgStub(), { op: "a_reset", ph: body.ph, rc: body.rc, label: body.label });
+          else if (task === "acc_delete") o = await call(lgStub(), { op: "a_delete", ph: body.ph });
+          else o = { error: "bad_task" };
+        }
+        return json(o, o.error ? (o.error === "limit" || o.error === "locked" ? 429 : 400) : 200, ch);
+      } catch (e) { return json({ error: "server", message: String(e).slice(0, 200) }, 500, ch); }
     }
     if (task.indexOf("sv_") === 0) {
       if (origin && allow.indexOf(origin) < 0) return json({ error: "origin" }, 403, ch);

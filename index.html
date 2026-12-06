@@ -922,6 +922,8 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
 .zcol.zev{border:2px solid var(--mango)}.zcol.zev .dayhead{background:var(--mango2)}@media(min-width:768px){.zcol.zev{flex-grow:1.35}}
 .poster .xevref{margin:4px 0;padding:5px 7px;border:1.5px dashed #ffb020;border-radius:6px;background:#fff8e6;font-size:.95em}.poster .xev col.xflow{width:24%}.poster .xev thead th{text-align:left}.poster .xev .xnotes td{vertical-align:top;color:#1e6b47}
 @media print{.ppage.poster + .ppage.poster{break-before:page;page-break-before:always}}
+.rcbox{font:700 22px/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;text-align:center;padding:14px;border:2px dashed var(--acc);border-radius:12px;background:var(--acc2);margin:10px 0;user-select:all}.okc{color:var(--acc-d);font-weight:600}
+.btn.primary .muted{color:rgba(255,255,255,.85)}
 </style>
 <style>
 /* Ladebildschirm: Mengo rollt, bis die App bereit ist */
@@ -1892,7 +1894,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "6.0";
+var APP_VERSION = "6.1";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -2027,7 +2029,7 @@ var store = {mode:"local", ref:null, timer:null, busy:false, again:false};
 function saveLocal(){ try{ localStorage.setItem(LS, JSON.stringify(G)); }catch(e){} }
 function loadLocal(){ try{ var v = JSON.parse(localStorage.getItem(LS)||"null"); if(v && v.v) return v; }catch(e){} return null; }
 function save(){
-  LS_CACHE = {}; hlSchedAll(); if(S) evAuto();
+  LS_CACHE = {}; hlSchedAll(); accSched(); if(S) evAuto();
   saveLocal();
   schedulePush();
   if(store.mode!=="db" || !store.ref) return;
@@ -2759,7 +2761,8 @@ function viewWissen(){
 var openFaq = null;
 var adminTaps = 0, adminOpen = false, projBack = "";
 function viewMehr(){
-  var h = '<div class="card"><h2>📱 Wofür nutzt du Mengo?</h2><div class="seg"><button class="'+(G.mode!=="lager"?'on':'')+'" data-act="modePick" data-m="">🍳 Freizeiten planen</button><button class="'+(G.mode==="lager"?'on':'')+'" data-act="modePick" data-m="lager">📦 Nur Lager</button></div><p class="muted small">'+(G.mode==="lager"?'Lager-Modus: Mengo startet direkt im Lager, Freizeiten werden ausgeblendet. Gedacht für Lager-Teams wie Jugendwerk oder Hauptamtliche.':'Mit „Nur Lager“ startet Mengo direkt im Lager und blendet die Freizeiten aus – gedacht für Lager-Teams wie Jugendwerk oder Hauptamtliche.')+'</p></div>';
+  var h = accCard();
+  h += '<div class="card"><h2>📱 Wofür nutzt du Mengo?</h2><div class="seg"><button class="'+(G.mode!=="lager"?'on':'')+'" data-act="modePick" data-m="">🍳 Freizeiten planen</button><button class="'+(G.mode==="lager"?'on':'')+'" data-act="modePick" data-m="lager">📦 Nur Lager</button></div><p class="muted small">'+(G.mode==="lager"?'Lager-Modus: Mengo startet direkt im Lager, Freizeiten werden ausgeblendet. Gedacht für Lager-Teams wie Jugendwerk oder Hauptamtliche.':'Mit „Nur Lager“ startet Mengo direkt im Lager und blendet die Freizeiten aus – gedacht für Lager-Teams wie Jugendwerk oder Hauptamtliche.')+'</p></div>';
   h += feedbackCard();
   var mk = '<details class="card how"'+((G.avoid||[]).length?' open':'')+'><summary><b>🚫 Marken meiden</b> <span class="muted small">(optional)</span></summary><p class="muted small">Ihr entscheidet selbst, welche Marken ihr nicht kaufen wollt. Mengo markiert dann in Einkaufsliste und Rezepten die Artikel, bei denen diese Marken oft im Regal stehen, und der Scanner warnt beim Scannen.</p>';
   if(!(G.avoid||[]).length) mk += '<p class="muted">Noch keine Marken ausgewählt.</p>';
@@ -2773,7 +2776,7 @@ function viewMehr(){
   h += '<div class="card"><h2>❓ Häufige Fragen</h2>'+FK_CONTENT.faq.map(function(f, i){ var o = String(i)===openFaq; return '<div class="faq'+(o?' open':'')+'"><button data-act="faq" data-i="'+i+'">'+esc(f[0])+'<span>'+(o?'−':'+')+'</span></button>'+(o?'<p>'+esc(f[1])+'</p>':'')+'</div>'; }).join('')+'</div>';
   h += mk;
   h += '<div class="card"><h2>💾 Deine Daten</h2><p class="muted small">Deine Freizeiten liegen auf diesem Gerät. Geteilte Freizeiten liegen zusätzlich auf dem Team-Server.</p><div class="tb"><button class="btn" data-act="exportData">Sicherung kopieren</button><button class="btn" data-act="importData">Sicherung einfügen</button><button class="btn danger-o" data-act="wipe">Alles löschen</button></div></div>';
-  h += '<details class="card how"><summary><b>🔒 Datenschutz</b></summary><p>Mengo speichert deine Eingaben (Gruppengröße, Anzahl der Personen mit Allergien/Essgewohnheiten, Gerichte, Listen) auf deinem Gerät. Es gibt kein Konto, kein Tracking und keine Werbung. Namen von Teilnehmenden werden nicht abgefragt – bitte auch keine eintragen.</p><p><b>Gemeinsam planen:</b> Wenn du eine Freizeit teilst oder einer beitrittst, wird sie auf dem Team-Server von Mengo (Cloudflare) gespeichert, damit alle mit der Einladung denselben Stand sehen. Den anderen wird live dein selbst gewählter Name, eine Farbe und der Bereich angezeigt, in dem du gerade bist. 180 Tage nach der letzten Änderung wird die geteilte Freizeit vom Server gelöscht.</p><p><b>Haus-Lager:</b> Ein Haus-Lager (z. B. vom Jugendwerk) liegt dauerhaft auf dem Team-Server, solange es genutzt wird – nach 2 Jahren ohne Änderung wird es gelöscht. Gespeichert werden die Vorräte, Geräte und für jedes Mitglied der selbst gewählte Name und wann es zuletzt da war; dein Gerät wird über einen zufälligen Schlüssel wiedererkannt. Verwalter*innen sehen die Mitgliederliste und können Mitglieder entfernen. Wenn du das Haus-Lager verlässt, wird dein Eintrag gelöscht.</p><p><b>Rezept per Foto/Link und Lager-Foto:</b> Der Text, das Foto oder der Link wird an den Team-Server und von dort an Anthropic (Claude) geschickt, um Zutaten bzw. Produkte zu erkennen. Bilder werden nicht gespeichert. Ist der Server nicht erreichbar, läuft die Texterkennung auf deinem Gerät (dafür werden einmalig Programmdateien von jsDelivr geladen).</p><p><b>Erinnerungen:</b> Wenn du bei einer Aufgabe die Glocke antippst, speichert der Team-Server die Uhrzeit, den Aufgabentext und eine technische Adresse deines Handys für Benachrichtigungen (vom Browser-Hersteller vergeben, ohne Namen). Nach der Freizeit werden sie automatisch gelöscht.</p><p><b>Rückmeldungen:</b> Was du unter „Rückmeldung schreiben“ eingibst (Text, freiwillig Name und Kontakt) wird zusammen mit App-Version und Gerätetyp auf dem Team-Server gespeichert. Nur das Mengo-Team (Admin) kann es lesen. Auf deinem Gerät wird eine Kennung gespeichert, damit du die Antwort sehen kannst. Erledigte Rückmeldungen löschen wir regelmäßig; auf Wunsch auch sofort.</p><p><b>Scannen:</b> Nur die Barcode-Nummer geht an Open Food Facts (Frankreich). Die Kamera wird nur während des Scannens genutzt; es werden keine Bilder gespeichert.</p><p>Beim Laden der App und bei jeder Server-Verbindung werden technisch Verbindungsdaten (z. B. IP-Adresse) verarbeitet.</p><p>Du kannst alle Daten auf diesem Gerät unter „Alles löschen“ entfernen.</p></details>';
+  h += '<details class="card how"><summary><b>🔒 Datenschutz</b></summary><p>Mengo speichert deine Eingaben (Gruppengröße, Anzahl der Personen mit Allergien/Essgewohnheiten, Gerichte, Listen) auf deinem Gerät. Es gibt kein Konto, kein Tracking und keine Werbung. Namen von Teilnehmenden werden nicht abgefragt – bitte auch keine eintragen.</p><p><b>Gemeinsam planen:</b> Wenn du eine Freizeit teilst oder einer beitrittst, wird sie auf dem Team-Server von Mengo (Cloudflare) gespeichert, damit alle mit der Einladung denselben Stand sehen. Den anderen wird live dein selbst gewählter Name, eine Farbe und der Bereich angezeigt, in dem du gerade bist. 180 Tage nach der letzten Änderung wird die geteilte Freizeit vom Server gelöscht.</p><p><b>Mengo-Konto (freiwillig):</b> Ohne Konto bleibt alles auf deinem Gerät. Legst du ein Konto an, liegt ein Abgleich-Stand deiner Daten (Freizeiten, eigene Rezepte, Lager, Einstellungen, Name) auf dem Team-Server, damit alle deine Geräte gleich sind. Deine E-Mail-Adresse wird dort nicht im Klartext gespeichert, nur eine Prüfsumme; dein Passwort wird schon auf dem Gerät verschlüsselt und kommt nie im Klartext beim Server an. Mengo verschickt keine E-Mails. Du kannst das Konto jederzeit unter Einstellungen → Geräte löschen; nach 2 Jahren ohne Nutzung wird es automatisch gelöscht.</p><p><b>Haus-Lager:</b> Ein Haus-Lager (z. B. vom Jugendwerk) liegt dauerhaft auf dem Team-Server, solange es genutzt wird – nach 2 Jahren ohne Änderung wird es gelöscht. Gespeichert werden die Vorräte, Geräte und für jedes Mitglied der selbst gewählte Name und wann es zuletzt da war; dein Gerät wird über einen zufälligen Schlüssel wiedererkannt. Verwalter*innen sehen die Mitgliederliste und können Mitglieder entfernen. Wenn du das Haus-Lager verlässt, wird dein Eintrag gelöscht.</p><p><b>Rezept per Foto/Link und Lager-Foto:</b> Der Text, das Foto oder der Link wird an den Team-Server und von dort an Anthropic (Claude) geschickt, um Zutaten bzw. Produkte zu erkennen. Bilder werden nicht gespeichert. Ist der Server nicht erreichbar, läuft die Texterkennung auf deinem Gerät (dafür werden einmalig Programmdateien von jsDelivr geladen).</p><p><b>Erinnerungen:</b> Wenn du bei einer Aufgabe die Glocke antippst, speichert der Team-Server die Uhrzeit, den Aufgabentext und eine technische Adresse deines Handys für Benachrichtigungen (vom Browser-Hersteller vergeben, ohne Namen). Nach der Freizeit werden sie automatisch gelöscht.</p><p><b>Rückmeldungen:</b> Was du unter „Rückmeldung schreiben“ eingibst (Text, freiwillig Name und Kontakt) wird zusammen mit App-Version und Gerätetyp auf dem Team-Server gespeichert. Nur das Mengo-Team (Admin) kann es lesen. Auf deinem Gerät wird eine Kennung gespeichert, damit du die Antwort sehen kannst. Erledigte Rückmeldungen löschen wir regelmäßig; auf Wunsch auch sofort.</p><p><b>Scannen:</b> Nur die Barcode-Nummer geht an Open Food Facts (Frankreich). Die Kamera wird nur während des Scannens genutzt; es werden keine Bilder gespeichert.</p><p>Beim Laden der App und bei jeder Server-Verbindung werden technisch Verbindungsdaten (z. B. IP-Adresse) verarbeitet.</p><p>Du kannst alle Daten auf diesem Gerät unter „Alles löschen“ entfernen.</p></details>';
   h += '<details class="card how"><summary><b>ℹ️ Impressum</b></summary><p>Ehrenamtliches, nicht-kommerzielles Projekt aus der Evangelischen Jugend / dem KJR Freising.</p><p>Verantwortlich: Steve Zimmerer<br>Kontakt: '+esc(FK_CONTENT.contact)+'</p><p class="muted small">Alle Angaben ohne Gewähr. Die App ersetzt keine Hygieneschulung und keine ärztliche Beratung.</p></details>';
   if(adminOpen || adminKey()) h += '<button class="btn wide" data-tab="admin">'+icon("shield",20)+' Admin-Bereich öffnen</button>';
   h += '<button class="version" data-act="verTap">Mengo · Version '+APP_VERSION+'</button>';
@@ -4116,6 +4119,171 @@ function svSend(){
   var b = document.querySelector('[data-act="svSend"]'); if(b){ b.disabled = true; b.textContent = "Wird gesendet …"; }
   aiCall({task:"sv_vote", code:svVote.code, dev:myDev(), picks:picks, name:name, note:note}).then(function(){ svVote.mine = {picks:picks, name:name, note:note}; svVote.sent = true; render(); window.scrollTo(0,0); }).catch(function(e){ if(b){ b.disabled = false; b.textContent = "Abschicken"; } toast(String(e.message)==="closed" ? "Die Umfrage ist schon beendet" : "Das hat nicht geklappt – bist du online?"); });
 }
+/* ===== Mengo-Konto (freiwillig): gleiche Daten auf PC und Handy, nichts weg beim Handywechsel =====
+   Ohne Konto = Gastmodus (alles nur auf diesem Gerät, wie bisher). Mit Konto liegt ein Abgleich-Stand auf dem
+   Mengo-Server (Raum "acc:<id>") und alle angemeldeten Geräte gleichen sich live ab – Freizeiten, eigene Rezepte,
+   Lager, Einstellungen, Name. Das Passwort verlässt das Gerät nie im Klartext (PBKDF2), die E-Mail-Adresse wird
+   auf dem Server nur als Prüfsumme gespeichert. Passwort vergessen → Wiederherstellungs-Code. */
+var ACC = {retry:0};
+function accCred(){ try{ var c = JSON.parse(localStorage.getItem("fk-acc")||"null"); return c && c.acc && c.tok ? c : null; }catch(e){ return null; } }
+function accSetCred(c){ try{ if(c) localStorage.setItem("fk-acc", JSON.stringify(c)); else localStorage.removeItem("fk-acc"); }catch(e){} }
+function accLabel(){ var u = navigator.userAgent||""; return (/iPad|Tablet/.test(u) ? "Tablet" : /Android|iPhone|Mobile/.test(u) ? "Handy" : "PC")+" · "+(/Edg\//.test(u)?"Edge":/OPR\/|Opera/.test(u)?"Opera":/Firefox/.test(u)?"Firefox":/Chrome/.test(u)?"Chrome":/Safari/.test(u)?"Safari":"Browser"); }
+function accHash(email, pw){
+  var enc = new TextEncoder();
+  return crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveBits"]).then(function(k){
+    return crypto.subtle.deriveBits({name:"PBKDF2", hash:"SHA-256", salt:enc.encode("mengo-konto:"+email.trim().toLowerCase()), iterations:150000}, k, 256);
+  }).then(function(b){ return Array.from(new Uint8Array(b)).map(function(x){ return ("0"+x.toString(16)).slice(-2); }).join(""); });
+}
+function accRc(){ var a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", r = new Uint8Array(16), x = ""; crypto.getRandomValues(r); for(var i=0;i<16;i++){ x += a[r[i]%32]; if(i%4===3 && i<15) x += "-"; } return x; }
+function cl(o){ return JSON.parse(JSON.stringify(o)); }
+function accPack(g){
+  g = g || G;
+  var o = {v:1, set:{mode:g.mode||"", avoid:cl(g.avoid||[]), hyg:cl(g.hyg||{}), hints:cl(g.hints||{}), seenIntro:!!g.seenIntro, dev:g.dev||"", name:myName()}, own:{}, projects:{}, lager:{}, inv:{}, gear:{}};
+  (g.own||[]).forEach(function(r){ o.own[r.id] = cl(r); });
+  (g.projects||[]).forEach(function(p){ var x = cl(p); if(x.share) x.share = {code:x.share.code}; o.projects[p.id] = x; });
+  (g.lager||[]).forEach(function(l){ var x = cl(l); delete x.upd; o.lager[l.id] = x; if(!l.hl){ o.inv[l.id] = cl((g.inv||{})[l.id]||[]); o.gear[l.id] = cl((g.gear||{})[l.id]||[]); } });
+  return o;
+}
+function accOrd(old, map){ old = old||[]; map = isObj(map) ? map : {}; var ids = old.map(function(x){ return x.id; }).filter(function(id){ return id in map; }); Object.keys(map).forEach(function(k){ if(ids.indexOf(k)<0 && !BAD_KEYS[k]) ids.push(k); }); return ids.map(function(k){ return cl(map[k]); }); }
+function accApply(d){
+  if(!isObj(d)) return false;
+  var before = JSON.stringify(accPack()), st = isObj(d.set) ? d.set : {};
+  var g = cl(G);
+  g.mode = st.mode==="lager" ? "lager" : undefined; g.avoid = Array.isArray(st.avoid) ? st.avoid : []; g.hyg = isObj(st.hyg) ? st.hyg : {}; g.hints = isObj(st.hints) ? st.hints : g.hints; g.seenIntro = !!st.seenIntro || g.seenIntro;
+  if(/^[A-Za-z0-9]{16,64}$/.test(st.dev||"")) g.dev = st.dev;
+  g.own = accOrd(G.own, d.own);
+  g.projects = accOrd(G.projects, d.projects).map(function(p){ var loc = G.projects.filter(function(x){ return x.id===p.id; })[0]; if(p.share && p.share.code) p.share = {code:p.share.code, rev:(loc && loc.share && loc.share.code===p.share.code) ? loc.share.rev : 0}; return p; });
+  g.lager = accOrd(G.lager, d.lager).map(function(l){ var loc = lagerById(l.id); l.upd = loc ? loc.upd : Date.now(); if(loc && loc.hl && !l.hl) l.hl = loc.hl; return l; });
+  g.inv = {}; g.gear = {};
+  g.lager.forEach(function(l){ if(l.hl){ g.inv[l.id] = G.inv[l.id]||[]; g.gear[l.id] = (G.gear||{})[l.id]||[]; } else { g.inv[l.id] = (d.inv||{})[l.id]||[]; g.gear[l.id] = (d.gear||{})[l.id]||[]; } });
+  var n = sanitize(g); n.mode = g.mode; n.aiProxy = G.aiProxy; n.adminServer = G.adminServer;
+  if(JSON.stringify(accPack(n))===before && (st.name||"")===(myName()||"")) return false;
+  if(st.name && st.name!==myName()) setMyName(st.name);
+  var open = S ? S.id : "";
+  n.cur = G.cur; setRoot(n);
+  if(open && !S){ liveClose(true); tab = G.mode==="lager" ? "lager" : "home"; }
+  rebuildRecipes(); LS_CACHE = {}; saveLocal();
+  G.lager.forEach(function(l){ if(l.hl && !(HL[l.id] && (HL[l.id].ws || HL[l.id].fatal))) hlConnect(l.id); });
+  return true;
+}
+function accUnion(srv, mine){   // beim ersten Anmelden: nichts geht verloren – was es nur hier gibt, kommt dazu
+  var o = cl(srv||{}); ["own","projects","lager","inv","gear"].forEach(function(k){ o[k] = isObj(o[k]) ? o[k] : {}; Object.keys(mine[k]||{}).forEach(function(id){ if(!(id in o[k])) o[k][id] = mine[k][id]; }); });
+  if(!isObj(o.set)) o.set = mine.set; return o;
+}
+function accSnapSave(){ try{ if(ACC.base) localStorage.setItem("fk-accs", JSON.stringify(ACC.base)); }catch(e){} }
+function accSnapLoad(){ try{ var d = JSON.parse(localStorage.getItem("fk-accs")||"null"); return isObj(d) ? d : null; }catch(e){ return null; } }
+function accConnect(){
+  var c = accCred(); if(!c || ACC.ws || !liveUrl()) return;
+  var ws; try{ ws = new WebSocket(liveUrl()+"?acc="+encodeURIComponent(c.acc)+"&name="+encodeURIComponent(accLabel())); }catch(e){ return; }
+  ACC.ws = ws; ACC.open = false;
+  ws.onopen = function(){ if(ACC.ws!==ws) return; try{ ws.send(JSON.stringify({t:"auth", tok:c.tok})); }catch(e){} clearInterval(ACC.ping); ACC.ping = setInterval(function(){ try{ ws.send('{"t":"ping"}'); }catch(e){} }, 25000); };
+  ws.onmessage = function(e){ if(ACC.ws!==ws) return; var m; try{ m = JSON.parse(e.data); }catch(x){ return; } accMsg(m); };
+  ws.onclose = function(){ if(ACC.ws!==ws) return; ACC.ws = null; ACC.open = false; clearInterval(ACC.ping); accBits(); if(!accCred()) return; ACC.retry++; clearTimeout(ACC.timer); ACC.timer = setTimeout(function(){ if(document.visibilityState!=="hidden") accConnect(); }, [1500,4000,10000,30000,60000][Math.min(ACC.retry-1,4)]); };
+  ws.onerror = function(){};
+}
+function accClose(){ clearTimeout(ACC.timer); clearInterval(ACC.ping); clearTimeout(ACC.sendT); if(ACC.ws){ var w = ACC.ws; ACC.ws = null; try{ w.onclose = null; w.close(); }catch(e){} } ACC.open = false; }
+function accSched(){
+  if(!ACC.base) return; clearTimeout(ACC.sendT);
+  ACC.sendT = setTimeout(function(){ if(!ACC.base || !ACC.ws || !ACC.open) return; var pt = makePatch(ACC.base, accPack()); if(pt){ try{ ACC.ws.send(JSON.stringify({t:"patch", patch:pt})); }catch(e){} } }, 500);
+}
+function accMerge(srv, pending){
+  ACC.base = srv; accSnapSave();
+  var ch = accApply(pending ? applyPatchC(srv, pending) : srv);
+  if(ch) refreshView();
+  if(ch || pending) accSched();
+}
+function accMsg(m){
+  if(m.t==="error"){
+    if(m.e==="auth" || m.e==="deleted"){ accClose(); accSetCred(null); try{ localStorage.removeItem("fk-accs"); }catch(e){} ACC.base = null; render(); toast(m.e==="auth" ? "Du wurdest abgemeldet (Passwort geändert?) – deine Daten bleiben auf diesem Gerät" : "Das Konto wurde gelöscht – deine Daten bleiben auf diesem Gerät"); }
+    return;
+  }
+  if(m.t==="welcome"){
+    ACC.open = true; ACC.retry = 0; ACC.id = m.id;
+    var srv = isObj(m.data) ? m.data : {}, mine = accPack(), first = ACC.first; ACC.first = "";
+    if(first==="merge") accMerge(srv, makePatch(srv, accUnion(srv, mine)));
+    else if(first==="replace") accMerge(srv, null);
+    else { var snap = accSnapLoad(); accMerge(srv, snap ? makePatch(snap, mine) : makePatch(srv, accUnion(srv, mine))); }
+    accBits(); return;
+  }
+  if(m.t==="state" && isObj(m.data)){ accMerge(m.data, ACC.base ? makePatch(ACC.base, accPack()) : null); return; }
+  if(m.t==="patch" && ACC.base){
+    if(m.from===ACC.id){ ACC.base = applyPatchC(ACC.base, m.patch); accSnapSave(); return; }
+    var pend = makePatch(ACC.base, accPack());
+    accMerge(applyPatchC(ACC.base, m.patch), pend);
+  }
+}
+function accBits(){ if(tab==="mehr") refreshView(); }
+function accErr(e){ var m = String(e && e.message || e); return m==="wrong" ? "E-Mail oder Passwort stimmt nicht" : m==="exists" ? "Für diese E-Mail gibt es schon ein Konto – melde dich an" : m==="locked" ? "Zu viele Versuche – bitte in 15 Minuten nochmal" : m==="bad_email" ? "Bitte eine gültige E-Mail-Adresse eingeben" : m==="limit" ? "Heute wurden von hier schon genug Konten angelegt" : "Das hat nicht geklappt – bist du online?"; }
+function accField(id, label, type, ph, val){ return '<label class="fl">'+label+'<input id="'+id+'" type="'+type+'" autocomplete="'+(type==="password"?(id==="acP"?"current-password":"new-password"):type==="email"?"email":"off")+'" placeholder="'+esc(ph||"")+'" value="'+esc(val||"")+'"></label>'; }
+function accSheet(kind){
+  var h;
+  if(kind==="register") h = sheetHead("☁️ Mengo-Konto anlegen")+'<p class="muted small">Damit hast du auf PC und Handy dieselben Freizeiten, Rezepte und Lager – und beim Handywechsel geht nichts verloren. Deine E-Mail-Adresse dient nur zum Anmelden: Der Server speichert sie nicht im Klartext und schickt dir nie etwas.</p>'+accField("acE","E-Mail","email","du@beispiel.de")+accField("acP1","Passwort (mind. 8 Zeichen)","password","")+accField("acP2","Passwort wiederholen","password","")+(myName()?'':accField("acN","Dein Name (sehen andere in geteilten Freizeiten)","text","z. B. Steve"))+'<button class="btn primary wide" data-act="accRegGo">Konto anlegen</button><p class="muted small center">Schon ein Konto? <button class="link" data-act="accLogin">Anmelden</button></p>';
+  else if(kind==="login") h = sheetHead("☁️ Anmelden")+accField("acE","E-Mail","email","du@beispiel.de")+accField("acP","Passwort","password","")+'<button class="btn primary wide" data-act="accLoginGo">Anmelden</button><p class="muted small center"><button class="link" data-act="accReset">Passwort vergessen?</button> · <button class="link" data-act="accRegister">Neues Konto</button></p>';
+  else if(kind==="reset") h = sheetHead("🔑 Neues Passwort")+'<p class="muted small">Gib den Wiederherstellungs-Code ein, den du beim Anlegen des Kontos bekommen hast. Danach werden alle anderen Geräte abgemeldet.</p>'+accField("acE","E-Mail","email","du@beispiel.de")+accField("acR","Wiederherstellungs-Code","text","XXXX-XXXX-XXXX-XXXX")+accField("acP1","Neues Passwort (mind. 8 Zeichen)","password","")+'<button class="btn primary wide" data-act="accResetGo">Passwort ändern & anmelden</button>';
+  showSheet(h); setTimeout(function(){ var f = $("acE"); if(f) f.focus(); }, 80);
+}
+function accBusy(act, on, txt){ var b = document.querySelector('[data-act="'+act+'"]'); if(b){ b.disabled = on; if(txt) b.textContent = txt; } }
+function accVals(){ return {e:(($("acE")||{}).value||"").trim(), p:($("acP")||{}).value||"", p1:($("acP1")||{}).value||"", p2:($("acP2")||{}).value||"", r:(($("acR")||{}).value||"").trim(), n:(($("acN")||{}).value||"").trim()}; }
+function accStart(r, email, first){
+  accSetCred({acc:r.acc, tok:r.tok, email:email}); ACC.first = first; ACC.base = null; try{ localStorage.removeItem("fk-accs"); }catch(e){} accClose(); ACC.retry = 0; accConnect();
+}
+function accRegGo(){
+  var v = accVals();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v.e)){ toast("Bitte eine gültige E-Mail-Adresse eingeben"); return; }
+  if(v.p1.length<8){ toast("Das Passwort braucht mindestens 8 Zeichen"); return; }
+  if(v.p1!==v.p2){ toast("Die Passwörter sind nicht gleich"); return; }
+  if($("acN")){ if(!v.n){ toast("Bitte gib deinen Namen ein"); return; } setMyName(v.n); }
+  if(!aiOn()){ toast("Ohne Verbindung zum Mengo-Server geht das nicht"); return; }
+  accBusy("accRegGo", true, "Wird angelegt …"); myDev();
+  var rc = accRc();
+  accHash(v.e, v.p1).then(function(ph){ return aiCall({task:"acc_register", email:v.e, ph:ph, rc:rc, data:accPack(), label:accLabel()}); }).then(function(r){
+    accStart(r, v.e.toLowerCase(), "replace");
+    showSheet(sheetHead("🔑 Dein Wiederherstellungs-Code")+'<p>Das Konto ist angelegt. Falls du dein Passwort mal vergisst, brauchst du diesen Code – <b>ohne ihn ist das Konto dann weg</b>. Schreib ihn auf oder mach einen Screenshot:</p><div class="rcbox">'+rc+'</div><div class="tb2"><button class="btn" data-act="accRcCopy" data-rc="'+rc+'">📋 Kopieren</button></div><button class="btn primary wide" data-act="close">Ich habe ihn notiert</button>');
+  }).catch(function(e){ accBusy("accRegGo", false, "Konto anlegen"); toast(accErr(e)); });
+}
+function accHasLocal(){ return G.projects.length || G.own.length || G.lager.length; }
+function accLoginGo(mode){
+  var v = accVals();
+  if(!v.e || !v.p){ toast("Bitte E-Mail und Passwort eingeben"); return; }
+  if(!mode && accHasLocal()){
+    accLoginTmp = v;
+    showSheet(sheetHead("☁️ Anmelden")+'<p>Auf diesem Gerät gibt es schon Daten ('+[G.projects.length?G.projects.length+' Freizeit'+(G.projects.length===1?'':'en'):'', G.lager.length?G.lager.length+' Lager':'', G.own.length?G.own.length+' eigene Rezepte':''].filter(Boolean).join(', ')+'). Was soll damit passieren?</p><button class="btn primary wide" data-act="accLoginMerge">Mit dem Konto zusammenführen <span class="muted small mline">empfohlen – nichts geht verloren</span></button><button class="btn wide" data-act="accLoginReplace">Nur die Daten aus dem Konto verwenden <span class="muted small mline">was nur auf diesem Gerät ist, wird ersetzt</span></button>');
+    return;
+  }
+  accBusy("accLoginGo", true, "Wird angemeldet …");
+  accHash(v.e, v.p).then(function(ph){ return aiCall({task:"acc_login", email:v.e, ph:ph, label:accLabel()}); }).then(function(r){
+    accStart(r, v.e.toLowerCase(), mode==="replace" ? "replace" : "merge"); closeSheet(); render(); toast("☁️ Angemeldet – deine Daten werden abgeglichen");
+  }).catch(function(e){ accBusy("accLoginGo", false, "Anmelden"); toast(accErr(e)); if(mode) accSheet("login"); });
+}
+var accLoginTmp = null;
+function accResetGo(){
+  var v = accVals();
+  if(v.p1.length<8){ toast("Das Passwort braucht mindestens 8 Zeichen"); return; }
+  accBusy("accResetGo", true, "Wird geändert …");
+  accHash(v.e, v.p1).then(function(ph){ return aiCall({task:"acc_reset", email:v.e, rc:v.r, ph:ph, label:accLabel()}); }).then(function(r){
+    accStart(r, v.e.toLowerCase(), "merge"); closeSheet(); render(); toast("🔑 Neues Passwort gesetzt – alle anderen Geräte sind abgemeldet");
+  }).catch(function(e){ accBusy("accResetGo", false, "Passwort ändern & anmelden"); toast(String(e.message)==="wrong" ? "E-Mail oder Wiederherstellungs-Code stimmt nicht" : accErr(e)); });
+}
+function accLogout(){
+  ask("Auf diesem Gerät abmelden? Deine Daten bleiben hier (Gastmodus), werden aber nicht mehr abgeglichen.", "Abmelden", function(){
+    var c = accCred(); if(c) aiCall({task:"acc_logout", acc:c.acc, tok:c.tok}).catch(function(){});
+    accClose(); accSetCred(null); ACC.base = null; try{ localStorage.removeItem("fk-accs"); }catch(e){} render(); toast("Abgemeldet – Gastmodus");
+  });
+}
+function accDevices(){
+  var c = accCred(); if(!c) return;
+  showSheet(sheetHead("📱 Angemeldete Geräte")+'<p class="muted">Wird geladen …</p>');
+  aiCall({task:"acc_devices", acc:c.acc, tok:c.tok}).then(function(r){
+    showSheet(sheetHead("📱 Angemeldete Geräte")+'<div class="hllist">'+r.devices.map(function(d){ return '<div class="hlrow"><div><b>'+esc(d.label)+(d.me?' (dieses Gerät)':'')+'</b><div class="muted small">zuletzt '+new Date(d.seen).toLocaleString("de-DE",{day:"numeric",month:"numeric",year:"numeric",hour:"2-digit",minute:"2-digit"})+'</div></div></div>'; }).join('')+'</div><p class="muted small">Ein Gerät verloren? Über „Passwort vergessen?“ mit deinem Wiederherstellungs-Code ein neues Passwort setzen – dann sind alle anderen Geräte abgemeldet.</p><div class="tb2 hlfoot"><button class="btn danger" data-act="accDel">Konto löschen</button></div>');
+  }).catch(function(){ showSheet(sheetHead("📱 Angemeldete Geräte")+'<p>Das hat nicht geklappt – bist du online?</p>'); });
+}
+function accDelSheet(){ var c = accCred(); showSheet(sheetHead("Konto löschen")+'<p>Das Konto und alle Daten auf dem Server werden gelöscht. Auf diesem Gerät bleiben deine Daten (Gastmodus). Zur Sicherheit bitte das Passwort eingeben:</p>'+accField("acE","E-Mail","email","",c?c.email:"")+accField("acP","Passwort","password","")+'<button class="btn danger wide" data-act="accDelGo">Konto endgültig löschen</button>'); }
+function accDelGo(){ var v = accVals(); accHash(v.e, v.p).then(function(ph){ return aiCall({task:"acc_delete", email:v.e, ph:ph}); }).then(function(){ accClose(); accSetCred(null); ACC.base = null; try{ localStorage.removeItem("fk-accs"); }catch(e){} closeSheet(); render(); toast("Konto gelöscht – deine Daten bleiben auf diesem Gerät"); }).catch(function(e){ toast(accErr(e)); }); }
+function accCard(){
+  var c = accCred();
+  if(!c) return '<div class="card"><h2>☁️ Mengo-Konto</h2><p>Du nutzt Mengo im <b>Gastmodus</b> – alles liegt nur auf diesem Gerät.</p><p class="muted small">Mit einem Konto hast du auf PC und Handy dasselbe (live abgeglichen) und beim Handywechsel geht nichts verloren. Freiwillig und kostenlos.</p><div class="tb2"><button class="btn primary" data-act="accRegister">Konto anlegen</button><button class="btn" data-act="accLogin">Anmelden</button></div></div>';
+  return '<div class="card"><h2>☁️ Mengo-Konto</h2><p>Angemeldet als <b>'+esc(c.email||"")+'</b><br><span class="small '+(ACC.open?'okc':'muted')+'">'+(ACC.open?'🟢 Alles abgeglichen – PC und Handy sind gleich':'📴 Gerade offline – Änderungen werden nachgeholt')+'</span></p><div class="tb2"><button class="btn" data-act="accDevices">📱 Geräte</button><button class="btn" data-act="accLogout">Abmelden</button></div></div>';
+}
 function viewZeitplan(){
   var h = notifAsk()+shiftNotes()+tabHint("zeitplan");
   var ztools = '<div class="card ztools"><h2 class="h-s">Zeitplan-Werkzeuge</h2><div class="tb"><button class="btn" data-act="evNew">🎉 Bunter Abend / Festessen</button><button class="btn" data-act="icsMine">📅 Meine Termine in den Kalender</button><button class="btn" data-act="icsAll">📅 Ganzer Zeitplan</button></div>'+'<div class="tb"><button class="btn" data-act="dayAdd">＋ Tag</button>'+""+(S.days.length?'<button class="btn" data-act="dayCopy">📋 Kopieren</button><button class="btn" data-act="printAll">🖨️ Drucken</button><button class="btn" data-act="dnShare">📝 Reflexion teilen</button>':'')+'</div>'+(S.days.length?toolsEntry():'')+'</div>';
@@ -4921,7 +5089,7 @@ function httpPush(){
   if(!S || !S.share) return; var code = S.share.code;
   aiCall({task:"share_put", code:code, data:projPayload(S), by:deviceLabel()}).then(function(r){ if(S && S.share && S.share.code===code){ S.share.rev = r.rev; live.base = {data:projPayload(S)}; lgSnapSave(); saveLocal(); } }).catch(function(){ lastSyncErr = true; });
 }
-document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible") hlConnectAll(); });
+document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible"){ hlConnectAll(); accConnect(); } });
 document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible" && S && S.share && aiOn()){ if(live.mode==="http") httpPull(); else if(!live.open) liveConnect(); } });
 function presItem(){ if(sheetOpen() && openState){ if(openState.pi!=null && openState.pi!=="") return "plan:"+openState.pi; if(openState.id) return "rec:"+openState.id; } return ""; }
 function livePresence(){ if(!live.open) return; var item = presItem(), key = tab+"|"+item; if(key===live.lastPres) return; live.lastPres = key; liveSend({t:"presence", tab:tab, item:item}); }
@@ -5997,6 +6165,18 @@ document.addEventListener("click", function(e){
     case "hlFind": hlFind(); break;
     case "lagerMenu": lagerMenu(); break;
     case "evNew": evNewSheet(); break;
+    case "accRegister": accSheet("register"); break;
+    case "accLogin": accSheet("login"); break;
+    case "accReset": accSheet("reset"); break;
+    case "accRegGo": accRegGo(); break;
+    case "accLoginGo": accLoginGo(); break;
+    case "accLoginMerge": case "accLoginReplace": if(accLoginTmp){ showSheet(sheetHead("☁️ Anmelden")+'<p class="muted">Wird angemeldet …</p><input id="acE" type="hidden" value="'+esc(accLoginTmp.e)+'"><input id="acP" type="hidden" value="'+esc(accLoginTmp.p)+'">'); accLoginTmp = null; accLoginGo(a==="accLoginMerge" ? "merge" : "replace"); } break;
+    case "accResetGo": accResetGo(); break;
+    case "accRcCopy": try{ navigator.clipboard.writeText(t.getAttribute("data-rc")).then(function(){ toast("Code kopiert – gut aufheben!"); }); }catch(e){} break;
+    case "accLogout": accLogout(); break;
+    case "accDevices": accDevices(); break;
+    case "accDel": accDelSheet(); break;
+    case "accDelGo": accDelGo(); break;
     case "evCreate": evCreate(); break;
     case "svOpenSheet": svSheet(Number(t.getAttribute("data-di"))); break;
     case "svToEssen": closeSheet(); tab = "gerichte"; render(); break;
@@ -6154,6 +6334,7 @@ initSample();
 handleShare();
 handleJoinLink();
 setTimeout(hlConnectAll, 400);
+setTimeout(accConnect, 300);
 handleOpenLink();
 timersLoad();
 (function(){
