@@ -1033,7 +1033,8 @@ var DIETS = [
   {k:"fisch", l:"Kein Fisch", e:"🐟", t:["fisch"]},
   {k:"sellerie", l:"Kein Sellerie", e:"🥬", t:["sellerie"]}
 ];
-function lc(s){ return String(s||"").toLowerCase(); }
+// „gehackt“/„hacken“ (gehackte Nüsse, Petersilie hacken) ist kein Hackfleisch → für den Abgleich entschärfen
+function lc(s){ return String(s||"").toLowerCase().replace(/(ge|zer|klein)hack/g,"$1h-ck").replace(/hacken/g,"h-cken"); }
 function has(s, arr){ for(var i=0;i<arr.length;i++){ if(s.indexOf(arr[i])>=0) return true; } return false; }
 function allergens(name){
   var n = lc(name), t = [];
@@ -1361,7 +1362,10 @@ function prepRecipe(r){
   ing.forEach(function(i){ if(i.s==="l" && i.u==="ml" && i.q!=null && i.q/base>=150){ i.s = "m"; } }); // Suppe: Brühe ist das Gericht
   return {id:r.id, name:r.name, e:r.e||"🍽️", meal:r.meal||"", base:base, own:!!r.own, tip:r.tip||"", steps:r.steps||[], prep:r.prep||[], ing: ing};
 }
-function customTag(custom){ var w = lc(custom).trim(); var m = [["erdnüss","erdnuss"],["fleisch","fleisch"],["schwein","schwein"],["gelatine","schwein"],["alkohol","alkohol"],["sellerie","sellerie"],["senf","senf"],["gluten","gluten"],["weizen","gluten"],["laktose","milch"],["milch","milch"],["erdnuss","erdnuss"],["nuss","nuss"],["nüsse","nuss"],["soja","soja"],["fisch","fisch"]]; for(var i=0;i<m.length;i++){ if(w.indexOf(m[i][0])>=0) return m[i][1]; } if(/^(ei|eier)$/.test(w)) return "ei"; return ""; }
+function customTag(custom){ var w = lc(custom).trim();
+  // eine bestimmte Nuss („ohne Cashewnüsse“) heißt nicht „ohne alle Nüsse“ – dann nur nach dem Namen gehen
+  if(/cashew|hasel|walnu|mandel|pistazie|pekan|macadamia|paranu/.test(w)) return "";
+  var m = [["erdnüss","erdnuss"],["fleisch","fleisch"],["schwein","schwein"],["gelatine","schwein"],["alkohol","alkohol"],["sellerie","sellerie"],["senf","senf"],["gluten","gluten"],["weizen","gluten"],["laktose","milch"],["milch","milch"],["erdnuss","erdnuss"],["nuss","nuss"],["nüsse","nuss"],["soja","soja"],["fisch","fisch"]]; for(var i=0;i<m.length;i++){ if(w.indexOf(m[i][0])>=0) return m[i][1]; } if(/^(ei|eier)$/.test(w)) return "ei"; return ""; }
 function customHitIng(ing, custom){ if(customHit(ing.n, custom)) return true; var t = customTag(custom); return !!(t && (ing.a||[]).indexOf(t)>=0); }
 function customHit(ingName, custom){
   var n = lc(ingName), w = lc(custom).trim();
@@ -1904,7 +1908,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "6.2";
+var APP_VERSION = "6.3";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -2266,7 +2270,7 @@ function noobTips(r, P, res){
   if(reis>=500 && !/milchreis/.test(r.name.toLowerCase())){ var lr = Math.round(reis*2/100)/10; out.push(dz(Math.round(reis/100)/10)+" kg Reis + ca. "+dz(lr)+" l Wasser → "+pots(reis*3.5/1000)+". Nach dem Aufkochen auf kleiner Hitze mit Deckel quellen lassen, nicht umrühren."); }
   if(kart>=2000) out.push("Kartoffeln: Wasser soll sie gerade bedecken – "+Math.round(kart/1000)+" kg → "+pots(kart*1.5/1000)+". Gleich große Stücke garen gleichmäßig.");
   if(!pan && /backofen|im ofen|in den ofen|überback|backblech|1[5-9]0 °c|2[0-2]0 °c/.test(all+" "+tipTxt)){ var f = Math.max(1, Math.ceil(P/8)); out.push("Für "+P+" Personen braucht ihr ca. "+f+" große Auflaufformen oder Bleche (je ca. 8 Portionen). Passt nicht alles in den Ofen? In 2 Runden backen und die erste Runde mit Alufolie warm halten."); }
-  var hack = q(/hack|gyros|geschnetzel|hähnchen|fleisch/);
+  var hack = q(/(^|[^e])hack|gyros|geschnetzel|hähnchen|fleisch/);
   if(hack>=1000) out.push("Fleisch/Hack in Portionen anbraten (höchstens 500 g pro Pfanne) – sonst wird es grau und kocht statt zu braten. Immer ganz durchgaren und rohes Fleisch nicht mit anderen Sachen auf ein Brett.");
   var zw = 0; res.rows.forEach(function(x){ if(/zwiebel/i.test(x.ing.n) && !/röst/i.test(x.ing.n) && x.ing.u==="Stk" && x.q) zw += x.q; });
   if(zw>=10) out.push(Math.ceil(zw)+" Zwiebeln schneiden dauert alleine ca. "+Math.round(zw*1.5)+" Min. – lieber zu zweit, mit scharfem Messer und Zwiebeln vorher kurz kühlen (weniger Tränen).");
