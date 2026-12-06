@@ -466,12 +466,14 @@ export class Room {
       const vk = await this.devKey(b.dev); if (!vk) return { error: "bad_dev" };
       const known = !!(await st.get("vt:" + vk));
       if (!known && (await st.list({ prefix: "vt:" })).size >= 500) return { error: "full" };
+      if (!known && !(await this.counter("vip:" + (await sha("ip:" + String(b.ip || ""))).slice(0, 12), 120))) return { error: "limit" };   // gegen Stimmen-Fluten von einem Anschluss (ein ganzes Freizeit-WLAN passt locker rein)
       const picks = {};
       sv.courses.forEach(c => { const ids = c.opts.map(o => o.id); const got = b.picks && Array.isArray(b.picks[c.k]) ? b.picks[c.k] : []; picks[c.k] = got.filter((x, i) => ids.indexOf(x) >= 0 && got.indexOf(x) === i); });
       await st.put("vt:" + vk, { name: txt(b.name, 30), note: txt(b.note, 160), picks, ts: now });
       try { await st.setAlarm(now + 120 * 864e5); } catch (e) {}
       return { ok: true };
     }
+    if (b.op === "v_unvote") { const vk = await this.devKey(b.dev); if (!vk) return { error: "bad_dev" }; await st.delete("vt:" + vk); return { ok: true }; }
     const dk = await this.devKey(b.dev);
     if (!dk || dk !== sv.owner) return { error: "not_owner" };
     if (b.op === "v_results") { const all = await st.list({ prefix: "vt:" }); const votes = []; all.forEach(v => votes.push(v)); return { ok: true, def: pub(), votes }; }
@@ -503,13 +505,16 @@ export class Room {
       return { ok: true, acc: id, tok: r.tok };
     }
     if (!lg) return { error: "wrong" };   // gleiche Antwort wie falsches Passwort – verrät nicht, ob es die E-Mail gibt
-    lg.fails = (lg.fails || []).filter(t => now - t < 15 * 60000);
-    if (lg.fails.length >= 8) return { error: "locked" };
-    const fail = async () => { lg.fails.push(now); await st.put("lg", lg); return { error: "wrong" }; };
+    // Fehlversuche je Anschluss zählen (8 in 15 Min.) – so kann ein Fremder das Konto nicht für den Besitzer sperren.
+    // Zusätzlich insgesamt höchstens 60 Fehlversuche in 15 Min. gegen verteiltes Durchprobieren.
+    const ipk = (await sha("ip:" + String(b.ip || ""))).slice(0, 12);
+    lg.fails = (Array.isArray(lg.fails) ? lg.fails : []).filter(f => f && now - f.t < 15 * 60000);
+    if (lg.fails.filter(f => f.ip === ipk).length >= 8 || lg.fails.length >= 60) return { error: "locked" };
+    const fail = async () => { lg.fails.push({ t: now, ip: ipk }); await st.put("lg", lg); return { error: "wrong" }; };
     if (b.op === "a_login") {
       if (!okKey(b.ph) || (await sha(lg.salt + b.ph)) !== lg.ph) return fail();
       const r = await this.accCall(lg.acc, { op: "c_tok", label: b.label }); if (r.error) return r;
-      lg.fails = []; await st.put("lg", lg);
+      lg.fails = lg.fails.filter(f => f.ip !== ipk); await st.put("lg", lg);
       return { ok: true, acc: lg.acc, tok: r.tok };
     }
     if (b.op === "a_reset") {
@@ -654,7 +659,7 @@ export class Room {
   }
   broadcast(msg, except) {
     const s = JSON.stringify(msg);
-    this.ctx.getWebSockets().forEach(w => { if (w !== except) { try { w.send(s); } catch (e) {} } });
+    this.ctx.getWebSockets().forEach(w => { if (w === except) return; try { const a = w.deserializeAttachment() || {}; if (a.acc && !a.ok) return; w.send(s); } catch (e) {} });   // Konto: nur freigeschaltete Geräte bekommen Daten
   }
   async onConnect(ws, code, name, col) {
     const id = Math.random().toString(36).slice(2, 10);
@@ -947,9 +952,9 @@ export default {
           if (!/^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,}$/.test(em)) return json({ error: "bad_email" }, 400, ch);
           body._eh = await sha("mengo-mail:" + em);
           if (task === "acc_register") { const c = await dirOp(env, { op: "d_cnt", ip: "acc:" + ip }); o = c.ok ? await call(lgStub(), { op: "a_register", ph: body.ph, rc: body.rc, data: body.data, label: body.label }) : { error: "limit" }; }
-          else if (task === "acc_login") o = await call(lgStub(), { op: "a_login", ph: body.ph, label: body.label });
-          else if (task === "acc_reset") o = await call(lgStub(), { op: "a_reset", ph: body.ph, rc: body.rc, label: body.label });
-          else if (task === "acc_delete") o = await call(lgStub(), { op: "a_delete", ph: body.ph });
+          else if (task === "acc_login") o = await call(lgStub(), { op: "a_login", ph: body.ph, label: body.label, ip });
+          else if (task === "acc_reset") o = await call(lgStub(), { op: "a_reset", ph: body.ph, rc: body.rc, label: body.label, ip });
+          else if (task === "acc_delete") o = await call(lgStub(), { op: "a_delete", ph: body.ph, ip });
           else o = { error: "bad_task" };
         }
         return json(o, o.error ? (o.error === "limit" || o.error === "locked" ? 429 : 400) : 200, ch);
@@ -960,10 +965,10 @@ export default {
       if (!env.ROOMS) return json({ error: "no_rooms" }, 500, ch);
       const code = String(body.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 16);
       if (code.length < 6) return json({ error: "bad_code" }, 400, ch);
-      const ops = { sv_create: "v_create", sv_get: "v_get", sv_vote: "v_vote", sv_results: "v_results", sv_update: "v_update", sv_delete: "v_delete" };
+      const ops = { sv_unvote: "v_unvote", sv_create: "v_create", sv_get: "v_get", sv_vote: "v_vote", sv_results: "v_results", sv_update: "v_update", sv_delete: "v_delete" };
       if (!ops[task]) return json({ error: "bad_task" }, 400, ch);
       try {
-        const r = await env.ROOMS.get(env.ROOMS.idFromName("sv:" + code)).fetch(new Request("https://room/", { method: "POST", body: JSON.stringify({ op: ops[task], dev: body.dev, def: body.def, picks: body.picks, name: body.name, note: body.note, open: body.open }) }));
+        const r = await env.ROOMS.get(env.ROOMS.idFromName("sv:" + code)).fetch(new Request("https://room/", { method: "POST", body: JSON.stringify({ op: ops[task], dev: body.dev, def: body.def, picks: body.picks, name: body.name, note: body.note, open: body.open, ip }) }));
         const o = await r.json();
         return json(o, o.error ? 400 : 200, ch);
       } catch (e) { return json({ error: "server", message: String(e).slice(0, 200) }, 500, ch); }
