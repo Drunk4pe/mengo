@@ -1901,14 +1901,14 @@ if(typeof module!=="undefined") module.exports = FK_SCAN;</script>
 var $ = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
 function safeUrl(u){ try{ var x = new URL(String(u||"")); return /^https?:$/.test(x.protocol) ? x.href : ""; }catch(e){ return ""; } }
-var SLOTS = [{k:"fr",l:"Frühstück",e:"🌅",t:"08:00"},{k:"mi",l:"Mittagessen",e:"☀️",t:"12:30"},{k:"ka",l:"Kaffee & Kuchen",e:"☕",t:"15:30"},{k:"ab",l:"Abendessen",e:"🌙",t:"18:30"},{k:"vs",l:"Vorspeise",e:"🥗",t:"19:00",menu:1},{k:"hg",l:"Hauptgang",e:"🍲",t:"19:45",menu:1},{k:"ns",l:"Nachspeise",e:"🍨",t:"20:45",menu:1}];
-var SLOT_KEYS = ["fr","mi","ka","ab","vs","hg","ns"];
+var SLOTS = [{k:"fr",l:"Frühstück",e:"🌅",t:"08:00"},{k:"mi",l:"Mittagessen",e:"☀️",t:"12:30"},{k:"ka",l:"Kaffee & Kuchen",e:"☕",t:"15:30"},{k:"ab",l:"Abendessen",e:"🌙",t:"18:30"},{k:"mn",l:"Mitternachtssnack",e:"🌜",t:"23:00"},{k:"vs",l:"Vorspeise",e:"🥗",t:"19:00",menu:1},{k:"hg",l:"Hauptgang",e:"🍲",t:"19:45",menu:1},{k:"ns",l:"Nachspeise",e:"🍨",t:"20:45",menu:1}];
+var SLOT_KEYS = ["fr","mi","ka","ab","mn","vs","hg","ns"];
 var SLOT_BY = {}; SLOTS.forEach(function(x){ SLOT_BY[x.k] = x; });
 function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(typeof m[k]==="string" && m[k].trim()) o[k] = m[k].trim().slice(0,40); }); return o; }
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "6.3";
+var APP_VERSION = "6.4";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
