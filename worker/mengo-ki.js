@@ -485,6 +485,55 @@ export class Room {
     if (b.op === "v_delete") { await st.deleteAll(); this.cache = null; return { ok: true }; }
     return { error: "bad_op" };
   }
+  // ---- Anonyme Rückmeldung der Teilnehmenden am Ende der Freizeit (Raum "fb:<code>") ----
+  // Antworten liegen unter einer Prüfsumme des Geräts (nur damit man seine Antwort ändern kann) – das Küchenteam
+  // bekommt nur die Antworten selbst, ohne Geräte-Kennung und ohne Uhrzeit. Nach 120 Tagen wird alles gelöscht.
+  async fbOps(b) {
+    const st = this.ctx.storage, now = Date.now();
+    const fb = await st.get("fb");
+    const cleanFb = d => {
+      if (!d || typeof d !== "object") return null;
+      const dishes = (Array.isArray(d.dishes) ? d.dishes : []).slice(0, 40).map(o => ({ id: txt(o && o.id, 40), n: txt(o && o.n, 60), e: txt(o && o.e, 8) })).filter(o => o.id && o.n);
+      return { title: txt(d.title, 80) || "Rückmeldung", dishes };
+    };
+    if (b.op === "f_create") {
+      if (fb) return { error: "taken" };
+      const dk = await this.devKey(b.dev); if (!dk) return { error: "bad_dev" };
+      const def = cleanFb(b.def); if (!def) return { error: "bad_def" };
+      await st.put({ kind: "fb", fb: Object.assign(def, { open: true, owner: dk, created: now }) });
+      try { await st.setAlarm(now + 120 * 864e5); } catch (e) {}
+      return { ok: true };
+    }
+    if (!fb) return { error: "not_found" };
+    const pub = () => ({ title: fb.title, dishes: fb.dishes, open: fb.open });
+    const ak = async () => { const dk = await this.devKey(b.dev); return dk ? "fa:" + (await sha("mengo-fb:" + dk)).slice(0, 24) : ""; };
+    if (b.op === "f_get") { const k = await ak(); const out = { ok: true, def: pub() }; if (k) { const mine = await st.get(k); if (mine) out.mine = mine; } return out; }
+    if (b.op === "f_send") {
+      if (!fb.open) return { error: "closed" };
+      const k = await ak(); if (!k) return { error: "bad_dev" };
+      const known = !!(await st.get(k));
+      if (!known && (await st.list({ prefix: "fa:" })).size >= 500) return { error: "full" };
+      if (!known && !(await this.counter("fip:" + (await sha("ip:" + String(b.ip || ""))).slice(0, 12), 120))) return { error: "limit" };
+      const a = b.ans && typeof b.ans === "object" ? b.ans : {};
+      const n15 = v => { v = Math.round(Number(v)); return v >= 1 && v <= 5 ? v : 0; };
+      const ids = fb.dishes.map(o => o.id);
+      const ans = { f: n15(a.f), g: n15(a.g), m: [1, 2, 3].indexOf(Number(a.m)) >= 0 ? Number(a.m) : 0, fav: ids.indexOf(a.fav) >= 0 ? a.fav : "", gut: txt(a.gut, 400), bes: txt(a.bes, 400) };
+      if (!ans.f && !ans.g && !ans.m && !ans.fav && !ans.gut && !ans.bes) return { error: "empty" };
+      await st.put(k, ans);
+      return { ok: true };
+    }
+    if (b.op === "f_unsend") { const k = await ak(); if (!k) return { error: "bad_dev" }; await st.delete(k); return { ok: true }; }
+    const dk = await this.devKey(b.dev);
+    if (!dk || dk !== fb.owner) return { error: "not_owner" };
+    if (b.op === "f_results") { const all = await st.list({ prefix: "fa:" }); const ans = []; all.forEach(v => ans.push(v)); for (let i = ans.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = ans[i]; ans[i] = ans[j]; ans[j] = t; } return { ok: true, def: pub(), ans }; }
+    if (b.op === "f_update") {
+      if (b.def) { const def = cleanFb(b.def); if (def) Object.assign(fb, def); }
+      if (typeof b.open === "boolean") fb.open = b.open;
+      await st.put("fb", fb); return { ok: true, open: fb.open };
+    }
+    if (b.op === "f_delete") { await st.deleteAll(); this.cache = null; return { ok: true }; }
+    return { error: "bad_op" };
+  }
   // ---- Mengo-Konto ----
   // Anmelde-Raum "am:<Prüfsumme der E-Mail>": speichert NICHT die E-Mail, nur Konto-ID und gesalzene Prüfsummen von
   // Passwort-Schlüssel (der schon auf dem Gerät per PBKDF2 berechnet wird) und Wiederherstellungs-Code.
@@ -701,6 +750,7 @@ export class Room {
     if (body.op && body.op.indexOf("h_") === 0) return json(await this.hlOps(body));
     if (body.op && body.op.indexOf("d_") === 0) return json(await this.dirOps(body));
     if (body.op && body.op.indexOf("v_") === 0) return json(await this.svOps(body));
+    if (body.op && body.op.indexOf("f_") === 0) return json(await this.fbOps(body));
     if (body.op && body.op.indexOf("a_") === 0) return json(await this.loginOps(body));
     if (body.op && body.op.indexOf("c_") === 0) return json(await this.accOps(body));
     return json({ error: "bad_op" }, 400);
@@ -921,7 +971,7 @@ export default {
       return roomStub(env, code).fetch(request);
     }
 
-    if (request.method === "GET") return json({ ok: true, service: "mengo-ki", v: 10, shopcheck: true, hauslager: true, umfrage: true, konto: true, live: !!env.ROOMS, push: !!env.ROOMS, feedback: !!env.ROOMS, admin: !!String(env.ADMIN_KEY || "").trim(), adminLen: String(env.ADMIN_KEY || "").trim().length >= 8 ? "ok" : "kurz" }, 200, ch);
+    if (request.method === "GET") return json({ ok: true, service: "mengo-ki", v: 11, shopcheck: true, rueckmeldung: true, hauslager: true, umfrage: true, konto: true, live: !!env.ROOMS, push: !!env.ROOMS, feedback: !!env.ROOMS, admin: !!String(env.ADMIN_KEY || "").trim(), adminLen: String(env.ADMIN_KEY || "").trim().length >= 8 ? "ok" : "kurz" }, 200, ch);
     if (request.method !== "POST") return json({ error: "method" }, 405, ch);
 
     let body;
@@ -971,6 +1021,19 @@ export default {
         const r = await env.ROOMS.get(env.ROOMS.idFromName("sv:" + code)).fetch(new Request("https://room/", { method: "POST", body: JSON.stringify({ op: ops[task], dev: body.dev, def: body.def, picks: body.picks, name: body.name, note: body.note, open: body.open, ip }) }));
         const o = await r.json();
         return json(o, o.error ? 400 : 200, ch);
+      } catch (e) { return json({ error: "server", message: String(e).slice(0, 200) }, 500, ch); }
+    }
+    if (task.indexOf("fb_") === 0) {
+      if (origin && allow.indexOf(origin) < 0) return json({ error: "origin" }, 403, ch);
+      if (!env.ROOMS) return json({ error: "no_rooms" }, 500, ch);
+      const code = String(body.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 16);
+      if (code.length < 6) return json({ error: "bad_code" }, 400, ch);
+      const ops = { fb_create: "f_create", fb_get: "f_get", fb_send: "f_send", fb_unsend: "f_unsend", fb_results: "f_results", fb_update: "f_update", fb_delete: "f_delete" };
+      if (!ops[task]) return json({ error: "bad_task" }, 400, ch);
+      try {
+        const r = await env.ROOMS.get(env.ROOMS.idFromName("fb:" + code)).fetch(new Request("https://room/", { method: "POST", body: JSON.stringify({ op: ops[task], dev: body.dev, def: body.def, ans: body.ans, open: body.open, ip }) }));
+        const o = await r.json();
+        return json(o, o.error ? (o.error === "limit" ? 429 : 400) : 200, ch);
       } catch (e) { return json({ error: "server", message: String(e).slice(0, 200) }, 500, ch); }
     }
     if (task.indexOf("hl_") === 0) {
