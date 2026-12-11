@@ -954,6 +954,7 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
 .fbdish{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}.fbd{padding:7px 11px;border:1.5px solid var(--line,#dfe6df);border-radius:999px;cursor:pointer;background:#fff;font-size:14px}
 .fbd:has(input:checked){border-color:#b5531c;background:#fff1e6;font-weight:600}
 .mgsay{margin:8px 0;text-align:left}.mgsay .mg{width:44px;height:48px}.empty .mgsay{justify-content:center}div.mengo{display:flex;gap:10px;align-items:center}div.mengo p{margin:0}.fbform .mengo{margin:0 0 6px}.fbform h2{margin:0}.fbthx{justify-content:center}.fbthx .mg{width:80px;height:86px}.fbbig{font-size:20px}
+.zfilter{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}.zfilter .chip{flex:none;white-space:nowrap;background:#fff;border:1px solid var(--line);font:inherit;font-size:14px;padding:6px 12px;cursor:pointer;min-height:36px}.zfilter .chip.on{background:var(--acc);border-color:var(--acc);color:#fff}.zhid{text-align:center;margin:8px 0}
 </style>
 <style>
 /* Ladebildschirm: Mengo rollt, bis die App bereit ist */
@@ -1928,7 +1929,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "6.6";
+var APP_VERSION = "6.7";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -1978,7 +1979,7 @@ function sanitizeProject(d, ids){
   if(Array.isArray(d.plan)) o.plan = d.plan.slice(0,60).filter(function(p){ return p && ids.indexOf(p.rid)>=0; }).map(function(p){ var q = {rid:p.rid}; if(p.persons) q.persons = Math.max(1, Math.round(num0(p.persons,500))); if(p.label) q.label = str(p.label,40); if(p.noAlt) q.noAlt = true; if(p.with && ids.indexOf(p.with)>=0 && p.with!==p.rid) q.with = p.with; if(p.who) q.who = str(p.who,30); if(p.ov && typeof p.ov==="object"){ var ovo = {}, ovn = 0; Object.keys(p.ov).slice(0,60).forEach(function(k){ var v = Number(p.ov[k]); if(isFinite(v) && v>=0 && v<1e7){ ovo[str(k,80)] = Math.round(v*100)/100; ovn++; } }); if(ovn) q.ov = ovo; } if(/^[a-z0-9]{3,30}$/i.test(p.day||"") && SLOT_KEYS.indexOf(p.slot)>=0){ q.day = p.day; q.slot = p.slot; } return q; });
   if(Array.isArray(d.checked)) o.checked = d.checked.slice(0,500).map(function(x){ return str(x,120); });
   if(Array.isArray(d.extra)) o.extra = d.extra.slice(0,100).filter(function(e){ return e && str(e.n,80); }).map(function(e){ return {n:str(e.n,80), q:str(e.q,30), done:!!e.done}; });
-  if(Array.isArray(d.days)) o.days = d.days.slice(0,14).filter(function(x){ return x && /^[a-z0-9]{3,30}$/i.test(x.id||""); }).map(function(x){ return {id:x.id, ev:(x.ev?1:undefined), sv:(/^[A-Z0-9]{6,16}$/.test(x.sv||"")?x.sv:undefined), svr:(x.svr?1:undefined), name:str(x.name,30)||"Tag", date:(/^\d{4}-\d{2}-\d{2}$/.test(x.date||"")?x.date:""), slots:(Array.isArray(x.slots)?x.slots.filter(function(k){ return SLOT_KEYS.indexOf(k)>=0; }):null), mt:cleanMt(x.mt), ct:cleanMt(x.ct), mn:cleanMn(x.mn), hc:(Array.isArray(x.hc)?x.hc.filter(function(k){ return SLOT_KEYS.indexOf(k)>=0; }):[]), shift:cleanShift(x.shift), md:(Array.isArray(x.md)?x.md.slice(0,40).map(function(v){ return str(v,80); }):[]), tl:str(x.tl,40), kl:str(x.kl,40), schlaf:str(x.schlaf,60), einkauf:str(x.einkauf,60), ts:str(x.ts,120), items:(Array.isArray(x.items)?x.items:[]).slice(0,60).filter(function(it){ return it && /^[a-z0-9]{3,30}$/i.test(it.id||""); }).map(function(it){ return {id:it.id, t:/^\d{2}:\d{2}$/.test(it.t||"")?it.t:"", k:it.k==="meal"?"meal":"task", text:str(it.text,80), rid:(ids.indexOf(it.rid)>=0?it.rid:""), who:str(it.who,30), by:str(it.by,30), done:!!it.done}; })}; });
+  if(Array.isArray(d.days)) o.days = d.days.slice(0,14).filter(function(x){ return x && /^[a-z0-9]{3,30}$/i.test(x.id||""); }).map(function(x){ return {id:x.id, ev:(x.ev?1:undefined), sv:(/^[A-Z0-9]{6,16}$/.test(x.sv||"")?x.sv:undefined), svr:(x.svr?1:undefined), name:str(x.name,30)||"Tag", date:(/^\d{4}-\d{2}-\d{2}$/.test(x.date||"")?x.date:""), slots:(Array.isArray(x.slots)?x.slots.filter(function(k){ return SLOT_KEYS.indexOf(k)>=0; }):null), mt:cleanMt(x.mt), ct:cleanMt(x.ct), mn:cleanMn(x.mn), hc:(Array.isArray(x.hc)?x.hc.filter(function(k){ return SLOT_KEYS.indexOf(k)>=0; }):[]), hh:(Array.isArray(x.hh)?x.hh.slice(0,40).filter(function(k){ return /^(hy:[a-z:]{2,12}|kd:[a-z]{2}|fb:end)$/.test(k); }):[]), shift:cleanShift(x.shift), md:(Array.isArray(x.md)?x.md.slice(0,40).map(function(v){ return str(v,80); }):[]), tl:str(x.tl,40), kl:str(x.kl,40), schlaf:str(x.schlaf,60), einkauf:str(x.einkauf,60), ts:str(x.ts,120), items:(Array.isArray(x.items)?x.items:[]).slice(0,60).filter(function(it){ return it && /^[a-z0-9]{3,30}$/i.test(it.id||""); }).map(function(it){ return {id:it.id, t:/^\d{2}:\d{2}$/.test(it.t||"")?it.t:"", k:it.k==="meal"?"meal":"task", text:str(it.text,80), rid:(ids.indexOf(it.rid)>=0?it.rid:""), who:str(it.who,30), by:str(it.by,30), done:!!it.done}; })}; });
   o.mv = d.mv===2 ? 2 : 0;
   if(isObj(d.kd) && Array.isArray(d.kd.g) && d.kd.g.length){ o.kd = {g:d.kd.g.slice(0,12).map(function(x){ return str(x,30); }).filter(Boolean), t:(Array.isArray(d.kd.t)?d.kd.t:[]).slice(0,6).map(function(x){ return str(x,30); }).filter(Boolean)}; if(!o.kd.g.length || !o.kd.t.length) o.kd = null; } else o.kd = null;
   o.hyOff = !!d.hyOff; o.fb = /^[A-Z0-9]{6,16}$/.test(d.fb||"") ? d.fb : "";
@@ -3073,6 +3074,13 @@ function nowHM(){ var d = new Date(); return String(d.getHours()).padStart(2,"0"
 var nowScroll = false;
 function firstMealOf(items, k){ var f = items.filter(function(x){ return x.k==="meal" && x.slot===k && !x.empty; })[0]; return f ? f.id : ""; }
 var zOpen = {};
+var ZF = (function(){ try{ var o = JSON.parse(localStorage.getItem("fk-zf")||"{}"); return {c:o.c||"alle", d:!!o.d}; }catch(e){ return {c:"alle", d:false}; } })();
+var ZF_CATS = [["alle","Alle"],["essen","🍽️ Essen"],["auf","✅ Aufgaben"],["kd","🧽 Dienste"],["hyg","🧼 Hygiene"]];
+function zCat(it){ return it.hy ? "hyg" : it.kd ? "kd" : (it.k==="meal" || it.cook) ? "essen" : "auf"; }
+function zShow(it){ if(ZF.d && it.done) return false; return ZF.c==="alle" || zCat(it)===ZF.c; }
+function zFilterBar(){
+  return '<div class="zfilter" role="toolbar" aria-label="Zeitplan filtern">'+ZF_CATS.map(function(c){ return '<button class="chip'+(ZF.c===c[0]?' on':'')+'" data-act="zFilt" data-c="'+c[0]+'" aria-pressed="'+(ZF.c===c[0])+'">'+c[1]+'</button>'; }).join('')+'<button class="chip'+(ZF.d?' on':'')+'" data-act="zFiltDone" aria-pressed="'+ZF.d+'">'+(ZF.d?'👁 Erledigte zeigen':'🙈 Erledigte ausblenden')+'</button></div>';
+}
 function nowLine(t){ return '<div class="nowline" id="nowLine" role="note"><span>Jetzt '+esc(t)+'</span></div>'; }
 setInterval(function(){
   if(!S || tab!=="zeitplan" || todayIdx()<0) return;
@@ -3978,6 +3986,7 @@ function sortedItems(d){
   });
   hyItems(d).forEach(function(x){ all.push(x); });
   if(S.days.length>1 && d===S.days[S.days.length-1] && S.plan.length){ var lk = daySlots(d).filter(function(k){ return slotItems(d,k).length; }), lt = lk.length ? slotTime(d, lk[lk.length-1]) : "12:00", lm = hmMin(lt)+40; all.push({id:"fb:end", t:("0"+Math.floor(lm/60)%24).slice(-2)+":"+("0"+lm%60).slice(-2), k:"task", fb:1, virtual:true, text:"💬 Rückmeldung der Teilnehmenden", done:false}); }
+  var hh = d.hh||[]; if(hh.length) all = all.filter(function(x){ return hh.indexOf(x.id)<0; });
   return all.sort(function(a,b){ return (a.t||"99").localeCompare(b.t||"99"); });
 }
 function roleInput(di, f, label, val, max, wide){
@@ -4362,7 +4371,6 @@ function kdPrintHtml(){
 }
 /* ===== Hygiene-Protokoll: steht zur richtigen Zeit im Zeitplan (S.hy = {"<tagId>:<was>": …}) ===== */
 var HY_TEMP_MAX = 7;
-var HY_RP_SLOTS = ["mi","ab","mn","vs","hg","ns"];   // warme Hauptmahlzeiten: Rückstellprobe
 function hyOn(){ return S && !S.hyOff; }
 function hyGet(d, k){ return (S.hy||{})[d.id+":"+k]; }
 function hyItems(d){
@@ -4373,7 +4381,6 @@ function hyItems(d){
   out.push({id:"hy:temp:am", t:am, k:"task", hy:"temp", virtual:true, text:"🌡️ Kühlschrank-Temperatur messen", done:!!ta, hv:ta});
   var hcN = FK_CONTENT.hygiene[1].items.filter(function(_, i){ return hyGet(d,"hc:"+i); }).length;
   out.push({id:"hy:check", t:am, k:"task", hy:"check", virtual:true, text:"🧼 Hygiene-Check des Tages", done:hcN===FK_CONTENT.hygiene[1].items.length, hn:hcN});
-  daySlots(d).forEach(function(k){ if(HY_RP_SLOTS.indexOf(k)<0 || !slotItems(d, k).length) return; var tm = slotTime(d, k), m = hmMin(tm)+20; out.push({id:"hy:rp:"+k, t:("0"+Math.floor(m/60)%24).slice(-2)+":"+("0"+m%60).slice(-2), k:"task", hy:"rp", slot:k, virtual:true, text:"🧪 Rückstellprobe "+SLOT_BY[k].l, done:!!hyGet(d,"rp:"+k)}); });
   out.push({id:"hy:temp:pm", t:"21:00", k:"task", hy:"temp", virtual:true, text:"🌡️ Kühlschrank-Temperatur (abends)", done:!!tp, hv:tp});
   return out;
 }
@@ -4391,15 +4398,14 @@ function hyCheckSheet(di){
 }
 function hyPrintHtml(){
   var g = FK_CONTENT.hygiene[1];
-  var h = '<div class="ppage hyp"><h1>🧼 Hygiene-Protokoll · '+esc(S.name||"")+'</h1><table class="kdt"><thead><tr><th>Tag</th><th>🌡️ morgens</th><th>🌡️ abends</th><th>🧪 Rückstellproben</th><th>🧼 Tages-Check</th></tr></thead><tbody>';
+  var h = '<div class="ppage hyp"><h1>🧼 Hygiene-Protokoll · '+esc(S.name||"")+'</h1><table class="kdt"><thead><tr><th>Tag</th><th>🌡️ morgens</th><th>🌡️ abends</th><th>🧼 Tages-Check</th></tr></thead><tbody>';
   S.days.forEach(function(d){
     var ta = hyGet(d,"temp:am"), tp = hyGet(d,"temp:pm");
     var t = function(x){ return x ? '<b'+(x.v>HY_TEMP_MAX?' class="hywarn"':'')+'>'+String(x.v).replace(".",",")+' °C</b>'+(x.by?' <small>'+esc(x.by)+'</small>':'') : '______ °C'; };
-    var rp = daySlots(d).filter(function(k){ return HY_RP_SLOTS.indexOf(k)>=0 && slotItems(d,k).length; }).map(function(k){ return (hyGet(d,"rp:"+k)?'☑':'☐')+' '+esc(SLOT_BY[k].l); }).join('<br>') || '–';
     var hc = g.items.filter(function(_, i){ return hyGet(d,"hc:"+i); }).length;
-    h += '<tr><td><b>'+esc(d.name)+'</b></td><td>'+t(ta)+'</td><td>'+t(tp)+'</td><td>'+rp+'</td><td>'+hc+' von '+g.items.length+'</td></tr>';
+    h += '<tr><td><b>'+esc(d.name)+'</b></td><td>'+t(ta)+'</td><td>'+t(tp)+'</td><td>'+hc+' von '+g.items.length+'</td></tr>';
   });
-  h += '</tbody></table><p class="muted">Kühlschrank: höchstens '+HY_TEMP_MAX+' °C. Rückstellproben: von jedem warmen Gericht eine Portion beschriftet (Datum, Gericht) einfrieren und aufheben, wie es eure Hygiene-Schulung vorgibt. Unterschrift Küchenleitung: ____________________</p></div>';
+  h += '</tbody></table><p class="muted">Kühlschrank: höchstens '+HY_TEMP_MAX+' °C. Unterschrift Küchenleitung: ____________________</p></div>';
   return h;
 }
 function printSimple(html, title){
@@ -4554,6 +4560,7 @@ function viewZeitplan(){
   var tdi = todayIdx();
   if(tdi>=0 && navigator.wakeLock && keepOn) h += '<button class="awake on" data-act="awake" aria-pressed="true">📱 Bildschirm bleibt an · ausschalten</button>';
   h += '<div class="ztabs">'+S.days.map(function(d, i){ return '<button class="'+(i===zDay?'on':'')+(i===tdi?' today':'')+'" data-act="zDay" data-di="'+i+'">'+(i===tdi?'Heute · ':'')+esc(d.name)+'</button>'; }).join('')+'</div>';
+  h += zFilterBar();
   h += '<div class="zcols" id="zcols">';
   S.days.forEach(function(d, di){
     var items = sortedItems(d), firstOpen = items.filter(function(x){ return !x.done; })[0];
@@ -4565,7 +4572,9 @@ function viewZeitplan(){
     h += '<details class="droles-d"><summary>'+(rsum?esc(rsum):'👥 Dienste eintragen')+'</summary><div class="droles">'+roleInput(di,"tl","👥 Teamleitung",d.tl,40)+roleInput(di,"kl","🍳 Küchenleitung",d.kl,40)+roleInput(di,"schlaf","🌙 Schlafdienst",d.schlaf,60)+roleInput(di,"einkauf","🛒 Einkauf",d.einkauf,60)+'</div></details>';
     var lastB = -1, isToday = di===tdi, nhm = nowHM(), nowDone = !isToday;
     var running = null; if(isToday) items.forEach(function(x){ if(x.t && x.t<=nhm) running = x; });
+    var nHid = 0;
     items.forEach(function(it){
+      if(!zShow(it)){ nHid++; return; }
       if(!nowDone && it.t && it.t>nhm){ h += nowLine(nhm); nowDone = true; }
       var b = blockOf(it.t);
       if(b!==lastB){ h += '<div class="zblock">'+BLOCKS[b]+'</div>'; lastB = b; }
@@ -4603,10 +4612,15 @@ function viewZeitplan(){
         if(it.k==="meal" && it.id===firstMealOf(items, it.slot)) h += '<button class="btn sm" data-act="shiftOpen" data-di="'+di+'" data-k="'+it.slot+'">⏩ Verschieben</button>';
         h += '<button class="btn sm" data-act="bell" data-di="'+di+'" data-id="'+esc(it.id)+'" aria-pressed="'+bellOn(S, d, it)+'">'+(bellOn(S, d, it)?'🔕 Erinnerung aus':'🔔 Erinnern')+'</button>';
         if(it.k==="meal") h += '<button class="btn sm danger-o" data-act="mealDelMenu" data-di="'+di+'" data-id="'+esc(it.id)+'">🗑 Löschen</button>';
+        else if(it.cook) h += '<button class="btn sm danger-o" data-act="cookHide" data-di="'+di+'" data-k="'+esc(it.slot)+'">🙈 Ausblenden</button>';
+        else if(it.virtual) h += '<button class="btn sm danger-o" data-act="zHide" data-di="'+di+'" data-id="'+esc(it.id)+'">🗑 Aus dem Zeitplan nehmen</button>';
+        else h += '<button class="btn sm danger-o" data-act="zDel" data-di="'+di+'" data-id="'+esc(it.id)+'">🗑 Löschen</button>';
         h += '</div></div>';
       }
     });
     if(!nowDone) h += nowLine(nhm);
+    if(nHid) h += '<p class="zhid muted small">'+nHid+' '+(nHid===1?'Eintrag':'Einträge')+' durch den Filter versteckt · <button class="link" data-act="zFiltReset">alle zeigen</button></p>';
+    if((d.hh||[]).length) h += '<p class="zhid muted small">'+d.hh.length+' ausgeblendet · <button class="link" data-act="zUnhide" data-di="'+di+'">wieder einblenden</button></p>';
     h += '<button class="btn wide zaddbtn" data-act="zNew" data-di="'+di+'">＋ Aufgabe hinzufügen</button>';
     h += '<div class="dayfoot">'+roleInput(di,"ts","🔚 Tagesabschluss leitet",d.ts,120,true)+dayNotes(d, di)+'</div>';
     h += '</section>';
@@ -6443,6 +6457,13 @@ document.addEventListener("click", function(e){
     case "joinPrompt": joinPrompt(); break;
     case "shareOpen": shareOpen(); break;
     case "dnShare": dnShare(); break;
+    case "zFilt": ZF.c = t.getAttribute("data-c"); try{ localStorage.setItem("fk-zf", JSON.stringify(ZF)); }catch(err){} renderKeepScroll(); break;
+    case "zFiltDone": ZF.d = !ZF.d; try{ localStorage.setItem("fk-zf", JSON.stringify(ZF)); }catch(err){} renderKeepScroll(); break;
+    case "zFiltReset": ZF = {c:"alle", d:false}; try{ localStorage.setItem("fk-zf", JSON.stringify(ZF)); }catch(err){} renderKeepScroll(); break;
+    case "zHide": var zhd = S.days[Number(t.getAttribute("data-di"))], zhid = t.getAttribute("data-id"); if(!zhd) break;
+      var zhit = sortedItems(zhd).filter(function(x){ return x.id===zhid; })[0], zhtx = zhit ? itemLabel(zhit) : "Eintrag";
+      undoable("„"+zhtx.replace(/^\S+\s/,"")+"“ aus dem Zeitplan genommen", function(){ zhd.hh = (zhd.hh||[]).filter(function(x){ return x!==zhid; }).concat([zhid]); }); delete zOpen[zhid]; renderKeepScroll(); break;
+    case "zUnhide": var zud = S.days[Number(t.getAttribute("data-di"))]; if(zud){ zud.hh = []; save(); renderKeepScroll(); toast("Wieder eingeblendet"); } break;
     case "zExp": var zid = t.getAttribute("data-id"); if(zOpen[zid]) delete zOpen[zid]; else zOpen[zid] = 1; renderKeepScroll(); break;
     case "dnGo": var dgd = S.days[Number(t.getAttribute("data-di"))]; if(!dgd) break; dnOpen[dgd.id] = true; render(); setTimeout(function(){ var ta = document.querySelector('.zcol[data-di="'+t.getAttribute("data-di")+'"] textarea[data-f="gut"]'); if(ta){ ta.scrollIntoView({block:"center"}); ta.focus(); } }, 60); break;
     case "hlFind": hlFind(); break;
@@ -6452,7 +6473,7 @@ document.addEventListener("click", function(e){
     case "kdSave": var kg = (($("kdG")||{}).value||"").split(/\n|,/).map(function(x){ return x.trim(); }).filter(Boolean), kt = (($("kdT")||{}).value||"").split(/\n|,/).map(function(x){ return x.trim(); }).filter(Boolean); if(kg.length<1 || kt.length<1){ toast("Mindestens eine Gruppe und einen Dienst eintragen"); break; } S.kd = {g:kg.slice(0,12), t:kt.slice(0,6)}; save(); closeSheet(); renderKeepScroll(); toast("🧽 Küchendienst steht jetzt im Zeitplan"); break;
     case "kdOff": S.kd = null; save(); closeSheet(); renderKeepScroll(); toast("Küchendienst ausgeschaltet"); break;
     case "kdPrint": if(S.kd) printSimple(kdPrintHtml(), "Küchendienst – "+S.name); break;
-    case "hyMenu": showSheet(sheetHead("🧼 Hygiene-Protokoll")+'<p class="muted small">Steht zur richtigen Zeit im Zeitplan: morgens und abends 🌡️ Kühlschrank-Temperatur, morgens 🧼 der Hygiene-Check des Tages und nach jedem warmen Essen 🧪 die Rückstellprobe. Alles wird mit Namen gespeichert und lässt sich als Protokoll drucken.</p><div class="menu"><button class="btn wide" data-act="hyPrint">🖨️ Protokoll drucken</button><button class="btn wide" data-act="hyToggle">'+(S.hyOff?'✅ Im Zeitplan anzeigen':'🙈 Im Zeitplan ausblenden')+'</button></div>'); break;
+    case "hyMenu": showSheet(sheetHead("🧼 Hygiene-Protokoll")+'<p class="muted small">Steht zur richtigen Zeit im Zeitplan: morgens und abends 🌡️ Kühlschrank-Temperatur, morgens 🧼 der Hygiene-Check des Tages. Alles wird mit Namen gespeichert und lässt sich als Protokoll drucken.</p><div class="menu"><button class="btn wide" data-act="hyPrint">🖨️ Protokoll drucken</button><button class="btn wide" data-act="hyToggle">'+(S.hyOff?'✅ Im Zeitplan anzeigen':'🙈 Im Zeitplan ausblenden')+'</button></div>'); break;
     case "hyPrint": printSimple(hyPrintHtml(), "Hygiene-Protokoll – "+S.name); break;
     case "hyToggle": S.hyOff = !S.hyOff; save(); closeSheet(); renderKeepScroll(); toast(S.hyOff?"Hygiene-Protokoll im Zeitplan ausgeblendet":"Hygiene-Protokoll steht wieder im Zeitplan"); break;
     case "hyTempSave": var hdi = Number(t.getAttribute("data-di")), hk2 = t.getAttribute("data-k"), hv = parseFloat(String(($("hyV")||{}).value||"").replace(",",".")); if(!isFinite(hv)){ toast("Bitte eine Temperatur eintragen"); break; } S.hy = S.hy||{}; S.hy[S.days[hdi].id+":"+hk2] = {v:Math.round(hv*10)/10, by:myName()||""}; save(); closeSheet(); renderKeepScroll(); toast(hv>HY_TEMP_MAX ? "⚠️ "+hv+" °C ist zu warm – Kühlschrank kälter stellen, nicht überfüllen, Tür zu lassen und in einer Stunde nochmal messen" : "🌡️ "+hv+" °C eingetragen"); break;
