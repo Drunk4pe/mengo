@@ -596,7 +596,7 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
 .epd-main b{display:block;font-size:15px;line-height:1.25}
 .epd-main small{display:block;color:var(--muted);font-size:12.5px;line-height:1.3}
 .epdish .x{flex:none}
-.epadd{border:1px dashed #b3c1b0;background:#fff;border-radius:12px;padding:10px;font:inherit;font-size:14.5px;color:var(--acc);font-weight:600;cursor:pointer;text-align:left}
+.epadd{border:0;background:none;border-radius:8px;padding:6px 2px;font:inherit;font-size:14px;color:var(--acc);font-weight:600;cursor:pointer;text-align:left;align-self:flex-start}
 .loose{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .loose .epdish{flex:1;min-width:0}
 .picklist{display:flex;flex-direction:column;gap:4px;max-height:52vh;overflow:auto;margin:8px 0 10px}
@@ -908,8 +908,8 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
   .zcol .droles-d summary{font-size:13px}
   .tabhint,.hint{max-width:720px;margin-left:auto;margin-right:auto}
 }
-/* Spalten am PC: Haken | Uhrzeit über dem Text | Knöpfe untereinander – so bleibt dem Text genug Breite */
-@media(min-width:768px){
+/* Haken | Uhrzeit über dem Text | Knöpfe untereinander – so bleibt dem Text genug Breite (Handy und PC) */
+@media(min-width:0px){
   .zcol .zi{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:8px;row-gap:3px;align-items:start}
   .zcol .zi>.zck{grid-column:1;grid-row:1 / span 4}
   .zcol .zi>.zt{grid-column:2;grid-row:1;justify-self:start}
@@ -934,6 +934,7 @@ html:has(body.has-nav){scroll-padding-bottom:96px}
   body:has(main.v-gerichte) .hd,body:has(main.v-einkauf) .hd{max-width:1240px}
 }
 .hint .link,.tabhint .link,[data-act="hintOk"]{display:inline-block;padding:6px 4px;min-height:32px}
+.shoptb{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0 8px}.shoptb .btn{margin:0;justify-content:center}.shopbar .lgrow{margin-top:4px}
 </style>
 <style>
 /* Ladebildschirm: Mengo rollt, bis die App bereit ist */
@@ -1908,7 +1909,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "6.4";
+var APP_VERSION = "6.5";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -2060,7 +2061,7 @@ function writeDb(){
     else setSaveNote("Konnte gerade nicht speichern – im Browser gesichert");
   }).then(function(){ store.busy = false; if(store.again){ store.again = false; writeDb(); } });
 }
-function setSaveNote(t){ var el = $("saveNote"); if(el) el.textContent = t; }
+function setSaveNote(t){ if(t==="Gespeichert in diesem Browser" && typeof accCred==="function" && accCred()) t = "☁️ Gespeichert und mit deinem Konto abgeglichen"; var el = $("saveNote"); if(el) el.textContent = t; }
 function initStore(){
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
   var local = loadLocal();
@@ -2329,13 +2330,12 @@ function viewEinkauf(){
   var askN = items.filter(function(i){ var ls = lagerState(lgx, i); return ls && ls.st==="ask"; }).length;
   var pct = total ? Math.round(done/total*100) : 0;
   var lg = lagerById(S.lager);
-  h += '<section class="card shopbar"><div class="shophead"><div><b class="bignum">'+done+'<small> von '+total+'</small></b><span class="muted small">erledigt</span></div><button class="btn sm" data-tab="scan">'+icon("scan",18)+' Scannen</button></div><div class="prog" role="progressbar" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+pct+'%"></i></div>';
-  h += '<div class="lgrow"><span>📦 Lager</span><select id="einkLager" aria-label="Lager wählen">'+lagerPickOpts(S.lager)+'</select>'+(lg?'<button class="link" data-tab="lager">ansehen</button>':'')+'</div>'+(lg?'<p class="muted small">📦 = liegt im Lager. Mitnehmen nicht vergessen – nach der Freizeit fragt die App, was übrig ist.</p>':'')+(askN?'<p class="asknote">📦 Bei <b>'+askN+'</b> '+(askN>1?'Artikeln':'Artikel')+' liegt vielleicht schon etwas Passendes im Lager – bitte kurz bestätigen. <button class="link" data-act="askJump">Zeigen ↓</button></p>':'');
-  h += '<div class="tb"><button class="btn sm'+(hideDone?' on':'')+'" data-act="hideDone" aria-pressed="'+(hideDone?'true':'false')+'">'+(hideDone?'Erledigte zeigen':'Erledigte ausblenden')+'</button><button class="btn sm" data-tab="zutaten">📋 Zutaten pro Gericht</button><button class="btn sm" data-act="exGo">＋ Artikel</button><button class="btn sm more" data-act="shopMore" aria-label="Weitere Optionen">⋯</button></div>';
-  if((G.avoid||[]).length) h += '<p class="avoidnote">🚫 Ihr meidet: '+G.avoid.map(function(a){ return esc(a.name); }).join(", ")+'. Betroffene Artikel sind markiert – beim Einkauf auf die Marke achten oder scannen.</p>';
+  h += '<section class="card shopbar"><div class="shophead"><div><b class="bignum">'+done+'<small> von '+total+'</small></b><span class="muted small">erledigt</span></div></div><div class="prog" role="progressbar" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+pct+'%"></i></div>';
+  h += '<div class="shoptb"><button class="btn sm" data-tab="scan">'+icon("scan",18)+' Scannen</button><button class="btn sm" data-act="exGo">＋ Artikel</button><button class="btn sm" data-act="shopMore" aria-label="Mehr: Zutaten pro Gericht, Lager, teilen …">⋯ Mehr</button></div>';
+  h += '<div class="lgrow"><span>📦</span><select id="einkLager" aria-label="Lager, mit dem abgeglichen wird">'+lagerPickOpts(S.lager)+'</select></div>'+(askN?'<p class="asknote">📦 Bei <b>'+askN+'</b> '+(askN>1?'Artikeln':'Artikel')+' liegt vielleicht schon etwas Passendes im Lager – bitte kurz bestätigen. <button class="link" data-act="askJump">Zeigen ↓</button></p>':'');
+  if((G.avoid||[]).length) h += '<p class="avoidnote">🚫 Ihr meidet: '+G.avoid.map(function(a){ return esc(a.name); }).join(", ")+'. Betroffene Artikel sind markiert.</p>';
   h += '</section>';
   h += mengoCard();
-  h += toolsEntry();
   h += multiNote();
   var cur = null;
   h += '<div class="shop'+(hideDone?' hide-done':'')+'">';
@@ -2358,6 +2358,7 @@ function viewEinkauf(){
   });
   h += '<div class="addrow"><input id="exN" placeholder="z. B. Spülmittel" aria-label="Eigener Artikel"><input id="exQ" placeholder="Menge" class="short" aria-label="Menge"><button class="btn" data-act="addExtra">＋</button></div></div>';
   h += '</div>';
+  h += toolsEntry();
   h += '<button class="btn primary wide" data-tab="zeitplan">Weiter zum Zeitplan</button>';
   h += '<button class="btn wide ghost" data-tab="reste">Nach der Freizeit: Reste ins Lager</button>';
   shopAiSchedule();
@@ -4302,13 +4303,13 @@ function accCard(){
 }
 function viewZeitplan(){
   var h = notifAsk()+shiftNotes()+tabHint("zeitplan");
-  var ztools = '<div class="card ztools"><h2 class="h-s">Zeitplan-Werkzeuge</h2><div class="tb"><button class="btn" data-act="evNew">🎉 Bunter Abend / Festessen</button><button class="btn" data-act="icsMine">📅 Meine Termine in den Kalender</button><button class="btn" data-act="icsAll">📅 Ganzer Zeitplan</button></div>'+'<div class="tb"><button class="btn" data-act="dayAdd">＋ Tag</button>'+""+(S.days.length?'<button class="btn" data-act="dayCopy">📋 Kopieren</button><button class="btn" data-act="printAll">🖨️ Drucken</button><button class="btn" data-act="dnShare">📝 Reflexion teilen</button>':'')+'</div>'+(S.days.length?toolsEntry():'')+'</div>';
+  var ztools = '<div class="card ztools"><h2 class="h-s">Zeitplan-Werkzeuge</h2><div class="tb">'+(navigator.wakeLock && !keepOn?'<button class="btn" data-act="awake">📱 Bildschirm anlassen</button>':'')+'<button class="btn" data-act="evNew">🎉 Bunter Abend / Festessen</button><button class="btn" data-act="icsMine">📅 Meine Termine in den Kalender</button><button class="btn" data-act="icsAll">📅 Ganzer Zeitplan</button></div>'+'<div class="tb"><button class="btn" data-act="dayAdd">＋ Tag</button>'+""+(S.days.length?'<button class="btn" data-act="dayCopy">📋 Kopieren</button><button class="btn" data-act="printAll">🖨️ Drucken</button><button class="btn" data-act="dnShare">📝 Reflexion teilen</button>':'')+'</div>'+(S.days.length?toolsEntry():'')+'</div>';
   if(!S.days.length) return h+'<section class="card setup"><h2>Tage anlegen</h2>'+(S.start&&S.end?'<button class="btn primary wide" data-act="mkDays">Tage anlegen: '+esc(dayLabel(S.start))+' bis '+esc(dayLabel(S.end))+'</button>':daysChooser())+'</section>';
   if(zDay<0 && todayIdx()>=0) zDay = todayIdx();
   if(zDay<0){ var wd = ["sonntag","montag","dienstag","mittwoch","donnerstag","freitag","samstag"][new Date().getDay()]; zDay = 0; S.days.forEach(function(d, i){ if(d.name.toLowerCase().indexOf(wd)===0 || d.name.toLowerCase()===wd.slice(0,2)) zDay = i; }); }
   if(zDay>=S.days.length) zDay = 0;
   var tdi = todayIdx();
-  if(tdi>=0 && navigator.wakeLock) h += '<button class="awake'+(keepOn?' on':'')+'" data-act="awake" aria-pressed="'+(keepOn?'true':'false')+'">'+(keepOn?'📱 Bildschirm bleibt an · ausschalten':'📱 Bildschirm anlassen (für die Küche)')+'</button>';
+  if(tdi>=0 && navigator.wakeLock && keepOn) h += '<button class="awake on" data-act="awake" aria-pressed="true">📱 Bildschirm bleibt an · ausschalten</button>';
   h += '<div class="ztabs">'+S.days.map(function(d, i){ return '<button class="'+(i===zDay?'on':'')+(i===tdi?' today':'')+'" data-act="zDay" data-di="'+i+'">'+(i===tdi?'Heute · ':'')+esc(d.name)+'</button>'; }).join('')+'</div>';
   h += '<div class="zcols" id="zcols">';
   S.days.forEach(function(d, di){
@@ -4347,7 +4348,6 @@ function viewZeitplan(){
     h += '</section>';
   });
   h += '</div>';
-  h += '<p class="muted small center">Tipp: Uhrzeit oder Aufgabe antippen = ändern · Kreis = erledigt · 🗑 = Mahlzeit löschen</p>';
   h += ztools;
   h += '<button class="btn wide ghost" data-tab="reste">✅ Freizeit vorbei? Reste ins Lager →</button>';
   return h;
@@ -6113,7 +6113,7 @@ document.addEventListener("click", function(e){
     case "swipeDel": var sdp = G.projects.filter(function(x){ return x.id===t.getAttribute("data-id"); })[0]; if(!sdp) break; ask("Freizeit „"+sdp.name+"“ löschen? Plan und Zeitplan gehen weg, das Lager bleibt.", "Löschen", function(){ var id = sdp.id; G.projects = G.projects.filter(function(x){ return x.id!==id; }); if(G.cur===id){ G.cur=""; S=null; } save(); render(); toast("„"+sdp.name+"“ gelöscht"); }); break;
     case "nlSave": var nln=($("nlN").value||"").trim().slice(0,40); if(!nln){ toast("Bitte einen Namen eingeben"); break; } var nlg={id:dayId(),name:nln,where:"",upd:0,areas:[]}; G.lager.push(nlg); G.inv[nlg.id]=[]; S.lager=nlg.id; S.area=""; curLager=nlg.id; save(); closeSheet(); render(); toast("Lager „"+nln+"“ angelegt und verknüpft"); break;
     case "aiTest": var au=safeUrl(($("aiUrl")||{}).value); var aout=$("aiTestOut"); if(!au){ if(aout) aout.textContent="Bitte eine Adresse (https://…workers.dev) einfügen."; break; } if(aout) aout.textContent="Teste …"; fetch(au).then(function(r){ return r.json(); }).then(function(d){ if(d&&d.service==="mengo-ki"){ G.adminServer=au.replace(/\/+$/,""); save(); if(S&&S.share) liveConnect(); toast("Server-Adresse übernommen"+(d.live?" · Live aktiv":"")); render(); } else { var o2=$("aiTestOut"); if(o2) o2.textContent="Antwort unerwartet – ist das der Mengo-Server?"; } }).catch(function(){ var o3=$("aiTestOut"); if(o3) o3.textContent="Nicht erreichbar – Adresse prüfen."; }); break;
-    case "shopMore": showSheet(sheetHead("Einkaufsliste")+'<div class="menu"><button class="btn wide" data-act="shopShare">📤 Liste teilen (WhatsApp …)</button><button class="btn wide" data-act="copy">Liste kopieren</button><button class="btn wide" data-act="uncheck">Alle Häkchen zurücksetzen</button><button class="btn wide" data-tab="reste">Nach der Freizeit: Reste ins Lager</button></div>'); break;
+    case "shopMore": showSheet(sheetHead("Einkaufsliste")+'<div class="menu"><button class="btn wide" data-tab="zutaten" data-close="1">📋 Zutaten pro Gericht</button><button class="btn wide" data-act="hideDone">'+(hideDone?'👁 Erledigte wieder zeigen':'🙈 Erledigte ausblenden')+'</button>'+(lagerById(S.lager)?'<button class="btn wide" data-tab="lager">📦 Lager ansehen</button>':'')+'<button class="btn wide" data-act="shopShare">📤 Liste teilen (WhatsApp …)</button><button class="btn wide" data-act="copy">Liste kopieren</button><button class="btn wide" data-act="uncheck">Alle Häkchen zurücksetzen</button><button class="btn wide" data-tab="reste">Nach der Freizeit: Reste ins Lager</button></div>'); break;
     case "verTap": adminTaps++; if(adminTaps>=5 && !adminOpen){ adminOpen = true; tab = "admin"; render(); window.scrollTo(0,0); adminLoad(); } break;
     case "aiClear": G.adminServer=""; save(); if(S&&S.share) liveConnect(); render(); toast("Standard-Server wird verwendet"); break;
     case "pantrySave": pantrySave(); break;
