@@ -534,6 +534,44 @@ export class Room {
     if (b.op === "f_delete") { await st.deleteAll(); this.cache = null; return { ok: true }; }
     return { error: "bad_op" };
   }
+  // ---- Gemeinsames Lernen (freiwillig, anonym): Raum "__learn__" ----
+  // Pro Freizeit und Gerät ein Eintrag (Schlüssel = Prüfsumme, nicht umkehrbar) mit nur: Gericht, Altersgruppe, Verhältnis gegessen/geplant.
+  // Ausgegeben werden nur Werte, zu denen mindestens 5 verschiedene Freizeiten beigetragen haben.
+  async learnOps(b) {
+    const st = this.ctx.storage, now = Date.now(), AP = ["kinder", "normal", "hungrig"];
+    if (b.op === "l_add") {
+      const dk = await this.devKey(b.dev); if (!dk) return { error: "bad_dev" };
+      const pid = txt(b.pid, 40); if (!/^[A-Za-z0-9_-]{3,40}$/.test(pid)) return { error: "bad_pid" };
+      const key = "lc:" + (await sha("mengo-learn:" + dk + ":" + pid)).slice(0, 24);
+      const items = (Array.isArray(b.items) ? b.items : []).slice(0, 60).map(o => ({ rid: txt(o && o.rid, 40), ap: AP.indexOf(o && o.ap) >= 0 ? o.ap : "", r: Math.round(Number(o && o.r) * 100) / 100 }))
+        .filter(o => /^[a-z0-9_-]{2,40}$/i.test(o.rid) && o.ap && o.r >= 0.3 && o.r <= 2);
+      const known = !!(await st.get(key));
+      if (!known) {
+        if (!(await this.counter("lip:" + (await sha("ip:" + String(b.ip || ""))).slice(0, 12), 40))) return { error: "limit" };
+        if ((await st.list({ prefix: "lc:", limit: 20001 })).size >= 20000) return { error: "full" };
+      }
+      if (!items.length) { await st.delete(key); } else await st.put(key, { items, ts: now });
+      await st.delete("agg");
+      return { ok: true, n: items.length };
+    }
+    if (b.op === "l_get") {
+      let agg = await st.get("agg");
+      if (!agg || now - agg.ts > 10 * 60000) {
+        const sum = {};
+        (await st.list({ prefix: "lc:" })).forEach(v => {
+          const per = {};
+          (v.items || []).forEach(o => { const k = o.rid + "|" + o.ap; (per[k] = per[k] || []).push(Math.log(o.r)); });
+          Object.keys(per).forEach(k => { const a = per[k], m = a.reduce((x, y) => x + y, 0) / a.length; const t = sum[k] = sum[k] || [0, 0]; t[0] += m; t[1]++; });
+        });
+        const f = {};
+        Object.keys(sum).forEach(k => { const t = sum[k]; if (t[1] >= 5) f[k] = [Math.round(Math.exp(t[0] / (t[1] + 2)) * 100) / 100, t[1]]; });
+        agg = { ts: now, f };
+        await st.put("agg", agg);
+      }
+      return { ok: true, f: agg.f };
+    }
+    return { error: "bad_op" };
+  }
   // ---- Mengo-Konto ----
   // Anmelde-Raum "am:<Prüfsumme der E-Mail>": speichert NICHT die E-Mail, nur Konto-ID und gesalzene Prüfsummen von
   // Passwort-Schlüssel (der schon auf dem Gerät per PBKDF2 berechnet wird) und Wiederherstellungs-Code.
@@ -751,6 +789,7 @@ export class Room {
     if (body.op && body.op.indexOf("d_") === 0) return json(await this.dirOps(body));
     if (body.op && body.op.indexOf("v_") === 0) return json(await this.svOps(body));
     if (body.op && body.op.indexOf("f_") === 0) return json(await this.fbOps(body));
+    if (body.op && body.op.indexOf("l_") === 0) return json(await this.learnOps(body));
     if (body.op && body.op.indexOf("a_") === 0) return json(await this.loginOps(body));
     if (body.op && body.op.indexOf("c_") === 0) return json(await this.accOps(body));
     return json({ error: "bad_op" }, 400);
@@ -971,7 +1010,7 @@ export default {
       return roomStub(env, code).fetch(request);
     }
 
-    if (request.method === "GET") return json({ ok: true, service: "mengo-ki", v: 11, shopcheck: true, rueckmeldung: true, hauslager: true, umfrage: true, konto: true, live: !!env.ROOMS, push: !!env.ROOMS, feedback: !!env.ROOMS, admin: !!String(env.ADMIN_KEY || "").trim(), adminLen: String(env.ADMIN_KEY || "").trim().length >= 8 ? "ok" : "kurz" }, 200, ch);
+    if (request.method === "GET") return json({ ok: true, service: "mengo-ki", v: 12, shopcheck: true, rueckmeldung: true, lernen: true, hauslager: true, umfrage: true, konto: true, live: !!env.ROOMS, push: !!env.ROOMS, feedback: !!env.ROOMS, admin: !!String(env.ADMIN_KEY || "").trim(), adminLen: String(env.ADMIN_KEY || "").trim().length >= 8 ? "ok" : "kurz" }, 200, ch);
     if (request.method !== "POST") return json({ error: "method" }, 405, ch);
 
     let body;
@@ -1021,6 +1060,15 @@ export default {
         const r = await env.ROOMS.get(env.ROOMS.idFromName("sv:" + code)).fetch(new Request("https://room/", { method: "POST", body: JSON.stringify({ op: ops[task], dev: body.dev, def: body.def, picks: body.picks, name: body.name, note: body.note, open: body.open, ip }) }));
         const o = await r.json();
         return json(o, o.error ? 400 : 200, ch);
+      } catch (e) { return json({ error: "server", message: String(e).slice(0, 200) }, 500, ch); }
+    }
+    if (task === "learn_add" || task === "learn_get") {
+      if (origin && allow.indexOf(origin) < 0) return json({ error: "origin" }, 403, ch);
+      if (!env.ROOMS) return json({ error: "no_rooms" }, 500, ch);
+      try {
+        const r = await env.ROOMS.get(env.ROOMS.idFromName("__learn__")).fetch(new Request("https://room/", { method: "POST", body: JSON.stringify({ op: task === "learn_add" ? "l_add" : "l_get", dev: body.dev, pid: body.pid, items: body.items, ip }) }));
+        const o = await r.json();
+        return json(o, o.error ? (o.error === "limit" ? 429 : 400) : 200, ch);
       } catch (e) { return json({ error: "server", message: String(e).slice(0, 200) }, 500, ch); }
     }
     if (task.indexOf("fb_") === 0) {
