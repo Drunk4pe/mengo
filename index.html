@@ -1010,6 +1010,7 @@ nav.bottom .nav[data-tab=zeitplan].on,nav.bottom .nav[data-tab=zeitplan].on svg{
 .hero{background:var(--dark)}.hero .live{color:#FFC15A}.hero>span{color:#e6dccd}.heronx{background:rgba(255,255,255,.1)}.heronx small{color:#f3d9a8}
 .nxcard{background:linear-gradient(180deg,#FFF1DA 0,#fff 70%)}
 .phbar .ph.past i{background:#1e6b47}
+.dsum{display:block;width:100%;text-align:left;border:0;background:none;font:inherit;font-size:13.5px;color:var(--muted);padding:6px 4px;cursor:pointer}.dsum:hover{color:var(--ink)}.dayhead .dmore{font-size:22px;font-weight:800;width:44px;height:44px}.zcookt{color:var(--acc);font-weight:700}
 </style>
 <style>
 /* Ladebildschirm: Mengo rollt, bis die App bereit ist */
@@ -1986,7 +1987,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "7.2";
+var APP_VERSION = "7.3";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -2607,7 +2608,7 @@ function openRecipe(id, pi, tmpP){
   showSheet(h);
 }
 function showSheet(html){ $("sheet").innerHTML = html; $("sheetBg").classList.add("show"); document.body.style.overflow = "hidden"; setTimeout(function(){ livePresence(); applyPeerMarkers(); }, 0); }
-function closeSheet(){ $("sheetBg").classList.remove("show"); document.body.style.overflow = ""; openState = null; setTimeout(function(){ livePresence(); if(live.dirty && !sheetOpen()) refreshView(); }, 0); }
+function closeSheet(){ if(sheetAfter){ var sa = sheetAfter; sheetAfter = null; setTimeout(sa, 0); } $("sheetBg").classList.remove("show"); document.body.style.overflow = ""; openState = null; setTimeout(function(){ livePresence(); if(live.dirty && !sheetOpen()) refreshView(); }, 0); }
 var draft = null, importNote = "";
 function adaptBuiltin(rid){
   var raw = FK_RECIPES.filter(function(r){ return r.id===rid; })[0]; if(!raw) return;
@@ -4956,6 +4957,26 @@ function pmMenu(id){
   var p = G.projects.filter(function(x){ return x.id===id; })[0]; if(!p) return;
   showSheet(sheetHead(esc(p.name))+'<div class="menu"><button class="btn wide" data-act="openProj" data-id="'+esc(id)+'">Öffnen</button><button class="btn wide" data-act="nwOpen" data-tpl="copy:'+esc(id)+'">🔁 Nochmal planen (als Vorlage)</button><button class="btn wide danger-o" data-act="swipeDel" data-id="'+esc(id)+'">🗑 Löschen</button></div>'+(p.share?'<p class="muted small">Gemeinsame Freizeit: Löschen entfernt sie nur auf diesem Gerät – die anderen im Team behalten sie.</p>':''));
 }
+/* ===== ⋯ pro Tag: alles Seltene an einem Ort ===== */
+function dayMenu(di){
+  var d = S.days[di]; if(!d) return;
+  var h = sheetHead("⋯ "+esc(d.name));
+  h += '<details class="card how"'+((d.tl||d.kl||d.schlaf||d.einkauf||d.ts)?' open':'')+'><summary><b>👥 Dienste an diesem Tag</b></summary><div class="droles">'+roleInput(di,"tl","👥 Teamleitung",d.tl,40)+roleInput(di,"kl","🍳 Küchenleitung",d.kl,40)+roleInput(di,"schlaf","🌙 Schlafdienst",d.schlaf,60)+roleInput(di,"einkauf","🛒 Einkauf",d.einkauf,60)+roleInput(di,"ts","🔚 Tagesabschluss leitet",d.ts,120,true)+'</div></details>';
+  dnOpen[d.id] = 1; h += dayNotes(d, di);
+  h += '<div class="menu">';
+  h += '<button class="btn wide" data-act="dayEdit" data-di="'+di+'">✏️ Mahlzeiten & Uhrzeiten ändern</button>';
+  h += '<button class="btn wide" data-act="printDay" data-di="'+di+'">🖨️ Diesen Tag drucken</button>';
+  if(navigator.wakeLock) h += '<button class="btn wide" data-act="awake">📱 Bildschirm '+(keepOn?'nicht mehr anlassen':'anlassen (beim Kochen)')+'</button>';
+  if(modOn("kd")) h += '<button class="btn wide" data-act="kdOpen">🧽 Küchendienst einstellen</button>';
+  if(modOn("hy")) h += '<button class="btn wide" data-act="hyMenu">🧼 Hygiene-Protokoll</button>';
+  if(modOn("fb")) h += '<button class="btn wide" data-act="fbOpenSheet">💬 Rückmeldung (QR)</button>';
+  if(modOn("ba") && !S.days.some(function(x){ return x.ev; })) h += '<button class="btn wide" data-act="evNew">🎉 Bunter Abend anlegen</button>';
+  if((d.hh||[]).length) h += '<button class="btn wide" data-act="zUnhide" data-di="'+di+'">👁 '+d.hh.length+' ausgeblendete wieder zeigen</button>';
+  h += '<button class="btn wide ghost" data-tab="start">⚙️ Extras ein/aus</button>';
+  h += '</div>';
+  showSheet(h); sheetAfter = function(){ if(tab==="zeitplan") renderKeepScroll(); };
+}
+var sheetAfter = null;
 function viewZeitplan(){
   var h = notifAsk()+shiftNotes()+tabHint("zeitplan");
   var ztools = '<div class="card ztools"><h2 class="h-s">Zeitplan-Werkzeuge</h2><div class="tb">'+(navigator.wakeLock && !keepOn?'<button class="btn" data-act="awake">📱 Bildschirm anlassen</button>':'')+''+(modOn("kd")?'<button class="btn" data-act="kdOpen">🧽 Küchendienst'+(S.kd?' ✓':'')+'</button>':'')+(modOn("hy")?'<button class="btn" data-act="hyMenu">🧼 Hygiene-Protokoll</button>':'')+(modOn("fb")?'<button class="btn" data-act="fbOpenSheet">💬 Rückmeldung (QR)</button>':'')+(modOn("ba")?'<button class="btn" data-act="evNew">🎉 Bunter Abend / Festessen</button>':'')+'<button class="btn" data-tab="start">⚙️ Extras ein/aus</button>'+'<button class="btn" data-act="icsMine">📅 Meine Termine in den Kalender</button><button class="btn" data-act="icsAll">📅 Ganzer Zeitplan</button></div>'+'<div class="tb"><button class="btn" data-act="dayAdd">＋ Tag</button>'+""+(S.days.length?'<button class="btn" data-act="dayCopy">📋 Kopieren</button><button class="btn" data-act="printAll">🖨️ Drucken</button><button class="btn" data-act="dnShare">📝 Reflexion teilen</button>':'')+'</div>'+(S.days.length?toolsEntry():'')+'</div>';
@@ -4966,16 +4987,17 @@ function viewZeitplan(){
   var tdi = todayIdx();
   if(tdi>=0 && navigator.wakeLock && keepOn) h += '<button class="awake on" data-act="awake" aria-pressed="true">📱 Bildschirm bleibt an · ausschalten</button>';
   h += '<div class="ztabs">'+S.days.map(function(d, i){ return '<button class="'+(i===zDay?'on':'')+(i===tdi?' today':'')+'" data-act="zDay" data-di="'+i+'">'+(i===tdi?'Heute · ':'')+esc(d.name)+'</button>'; }).join('')+'</div>';
-  h += zFilterBar();
+  ZF = {c:"alle", d:false};   // Filter gibt es im Tagesplan nicht mehr – zu viel für zu wenig
   h += '<div class="zcols" id="zcols">';
   S.days.forEach(function(d, di){
     var items = sortedItems(d), firstOpen = items.filter(function(x){ return !x.done; })[0];
-    h += '<section class="zcol'+(d.ev?' zev':'')+'" data-di="'+di+'"><div class="dayhead"><input class="dayname" data-di="'+di+'" value="'+esc(d.name)+'" maxlength="30" aria-label="Name des Tages"><button class="x" data-act="printDay" data-di="'+di+'" title="Diesen Tag drucken">🖨️</button>'+(d.ev?'<button class="x" data-act="svOpenSheet" data-di="'+di+'" title="Umfrage: wer will was?" aria-label="Umfrage">📊</button>':'')+'<button class="x" data-act="dayEdit" data-di="'+di+'" title="Tag bearbeiten: Mahlzeiten, Uhrzeiten, löschen" aria-label="Tag bearbeiten">✏️</button></div>';
+    h += '<section class="zcol'+(d.ev?' zev':'')+'" data-di="'+di+'"><div class="dayhead"><input class="dayname" data-di="'+di+'" value="'+esc(d.name)+'" maxlength="30" aria-label="Name des Tages"><button class="x dmore" data-act="dayMenu" data-di="'+di+'" aria-label="Mehr zu '+esc(d.name)+': Dienste, Notizen, Drucken">⋯</button>'+(d.ev?'<button class="x" data-act="svOpenSheet" data-di="'+di+'" title="Umfrage: wer will was?" aria-label="Umfrage">📊</button>':'')+'</div>';
     var pd = prevDay(di), pmit = pd ? dnGet(pd,"mit") : "";
     if(di===tdi) h += todayCard(d, di, items);
     else if(pmit) h += '<div class="dnprev"><b>➡️ Von '+esc(pd.name)+' mitgenommen:</b> '+esc(pmit)+'</div>';
     var rsum = [d.tl&&("👥 "+d.tl), d.kl&&("🍳 "+d.kl), d.schlaf&&("🌙 "+d.schlaf), d.einkauf&&("🛒 "+d.einkauf)].filter(Boolean).join(" · ");
-    h += '<details class="droles-d"><summary>'+(rsum?esc(rsum):'👥 Dienste eintragen')+'</summary><div class="droles">'+roleInput(di,"tl","👥 Teamleitung",d.tl,40)+roleInput(di,"kl","🍳 Küchenleitung",d.kl,40)+roleInput(di,"schlaf","🌙 Schlafdienst",d.schlaf,60)+roleInput(di,"einkauf","🛒 Einkauf",d.einkauf,60)+'</div></details>';
+    if(rsum) h += '<button class="dsum" data-act="dayMenu" data-di="'+di+'">'+esc(rsum)+'</button>';
+    if(false) h += '<details class="droles-d"><summary>'+(rsum?esc(rsum):'👥 Dienste eintragen')+'</summary><div class="droles">'+roleInput(di,"tl","👥 Teamleitung",d.tl,40)+roleInput(di,"kl","🍳 Küchenleitung",d.kl,40)+roleInput(di,"schlaf","🌙 Schlafdienst",d.schlaf,60)+roleInput(di,"einkauf","🛒 Einkauf",d.einkauf,60)+'</div></details>';
     var lastB = -1, isToday = di===tdi, nhm = nowHM(), nowDone = !isToday;
     var running = null; if(isToday) items.forEach(function(x){ if(x.t && x.t<=nhm) running = x; });
     var nHid = 0, chores = items.filter(function(x){ return x.hy || x.kd; });
@@ -4986,6 +5008,9 @@ function viewZeitplan(){
       var chOpen = chores.filter(function(x){ return !x.done; }).length;
       h += '<div class="chores"><b class="chh">Zu erledigen <small class="muted">'+(chores.length-chOpen)+' von '+chores.length+'</small></b>'+chores.slice(0,3).map(chRow).join('')+(chores.length>3?'<details class="chmore"><summary>'+(chores.length-3)+' weitere</summary>'+chores.slice(3).map(chRow).join('')+'</details>':'')+'</div>';
     }
+    var cookAt = {}; items.forEach(function(x){ if(x.cook) cookAt[x.slot] = x.t; });
+    var cookShown = {};
+    items = items.filter(function(x){ return !x.cook; });
     items.forEach(function(it){
       if(!zShow(it)){ nHid++; return; }
       if(!nowDone && it.t && it.t>nhm){ h += nowLine(nhm); nowDone = true; }
@@ -4998,6 +5023,7 @@ function viewZeitplan(){
       if(it.cook){ title = '🍳 Kochbeginn '+esc(SLOT_BY[it.slot].l); sub.push('Essen um '+esc(slotTime(d,it.slot))); more += '<small>'+esc(it.dishes.join(", "))+'</small>'; }
       else if(it.k==="meal"){
         title = mi ? esc(mi.r.e)+' '+esc(mi.r.name) : (it.note ? '📝 '+esc(it.note) : esc((SLOT_BY[it.slot]||{}).e||"🍽️")+' '+esc((SLOT_BY[it.slot]||{}).l||"Essen"));
+        if(mi && cookAt[it.slot] && !cookShown[it.slot]){ cookShown[it.slot] = 1; sub.push('<b class="zcookt">🔪 ab '+esc(cookAt[it.slot])+' kochen</b>'); }
         if(mi){ sub.push(esc(mi.P)+' Pers.'); if(mi.diets.length) sub.push('<span class="zal">⚠️ '+esc(mi.diets.join(", "))+'</span>'); }
         if(it.pi && it.pi.who) sub.push('👤 '+esc(it.pi.who));
         if(it.pi && it.pi.lo) sub.push('🧠 '+LO[it.pi.lo].s);
@@ -5025,7 +5051,7 @@ function viewZeitplan(){
         if(mi && mi.r.steps.length) h += '<button class="btn sm" data-act="cookFrom" data-id="'+esc(mi.r.id)+'">👨‍🍳 Kochmodus</button>';
         if(it.k!=="meal" && !it.cook && !it.kd && !it.hy) h += '<button class="btn sm" data-act="zEdit" data-di="'+di+'" data-id="'+esc(it.id)+'">✏️ Ändern</button>';
         if(it.k==="meal" && it.id===firstMealOf(items, it.slot)) h += '<button class="btn sm" data-act="shiftOpen" data-di="'+di+'" data-k="'+it.slot+'">⏩ Verschieben</button>';
-        h += '<button class="btn sm" data-act="bell" data-di="'+di+'" data-id="'+esc(it.id)+'" aria-pressed="'+bellOn(S, d, it)+'">'+(bellOn(S, d, it)?'🔕 Erinnerung aus':'🔔 Erinnern')+'</button>';
+        if(bellOn(S, d, it)) h += '<button class="btn sm" data-act="bell" data-di="'+di+'" data-id="'+esc(it.id)+'" aria-pressed="true">🔕 Erinnerung aus</button>';
         if(it.k==="meal") h += '<button class="btn sm danger-o" data-act="mealDelMenu" data-di="'+di+'" data-id="'+esc(it.id)+'">🗑 Löschen</button>';
         else if(it.cook) h += '<button class="btn sm danger-o" data-act="cookHide" data-di="'+di+'" data-k="'+esc(it.slot)+'">🙈 Ausblenden</button>';
         else if(it.virtual) h += '<button class="btn sm danger-o" data-act="zHide" data-di="'+di+'" data-id="'+esc(it.id)+'">🗑 Aus dem Zeitplan nehmen</button>';
@@ -5037,12 +5063,11 @@ function viewZeitplan(){
     if(nHid) h += '<p class="zhid muted small">'+nHid+' '+(nHid===1?'Eintrag':'Einträge')+' durch den Filter versteckt · <button class="link" data-act="zFiltReset">alle zeigen</button></p>';
     if((d.hh||[]).length) h += '<p class="zhid muted small">'+d.hh.length+' ausgeblendet · <button class="link" data-act="zUnhide" data-di="'+di+'">wieder einblenden</button></p>';
     h += '<button class="btn wide zaddbtn" data-act="zNew" data-di="'+di+'">＋ Aufgabe hinzufügen</button>';
-    h += '<div class="dayfoot">'+roleInput(di,"ts","🔚 Tagesabschluss leitet",d.ts,120,true)+dayNotes(d, di)+'</div>';
+    var nsum = [d.ts?'🔚 '+d.ts:'', dnGet(d,"nt")?'📝 Notiz':'', DN_Q.some(function(q){ return dnGet(d,q[0]); })?'💬 Reflexion':''].filter(Boolean).join(' · ');
+    if(nsum) h += '<button class="dsum" data-act="dayMenu" data-di="'+di+'">'+esc(nsum)+'</button>';
     h += '</section>';
   });
   h += '</div>';
-  h += ztools;
-  h += '<button class="btn wide ghost" data-tab="reste">✅ Freizeit vorbei? Reste ins Lager →</button>';
   return h;
 }
 function scrollToDay(i){
@@ -6908,6 +6933,7 @@ document.addEventListener("click", function(e){
     case "useDays": useAdm.days = Number(t.getAttribute("data-n")); useAdm.data = null; useLoad(); renderKeepScroll(); break;
     case "statsT": G.noStats = !t.checked; if(G.noStats){ USE = {d:"", t:{}, a:{}}; try{ localStorage.removeItem("fk-use"); }catch(err){} } save(); toast(G.noStats?"Statistik ausgeschaltet":"Danke! 📊 Statistik eingeschaltet"); break;
     case "pmMenu": pmMenu(t.getAttribute("data-id")); break;
+    case "dayMenu": dayMenu(Number(t.getAttribute("data-di"))); break;
     case "zExp": var zid = t.getAttribute("data-id"); if(zOpen[zid]) delete zOpen[zid]; else zOpen[zid] = 1; renderKeepScroll(); break;
     case "dnGo": var dgd = S.days[Number(t.getAttribute("data-di"))]; if(!dgd) break; dnOpen[dgd.id] = true; render(); setTimeout(function(){ var ta = document.querySelector('.zcol[data-di="'+t.getAttribute("data-di")+'"] textarea[data-f="gut"]'); if(ta){ ta.scrollIntoView({block:"center"}); ta.focus(); } }, 60); break;
     case "hlFind": hlFind(); break;
