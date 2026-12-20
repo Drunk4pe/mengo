@@ -572,6 +572,36 @@ export class Room {
     }
     return { error: "bad_op" };
   }
+  // ---- Anonyme Nutzungsstatistik: Raum "__usage__" ----
+  // Pro Gerät und Tag höchstens eine Meldung mit Zählern (welche Bereiche/Knöpfe wie oft). Keine Geräte-Kennung, keine Namen, keine Inhalte.
+  async usageOps(b) {
+    const st = this.ctx.storage, today = new Date().toISOString().slice(0, 10);
+    if (b.op === "u_add") {
+      const d = String(b.d || "");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > today || (Date.parse(today) - Date.parse(d)) > 4 * 864e5) return { error: "bad_day" };
+      if (!(await this.counter("uip:" + (await sha("ip:" + String(b.ip || ""))).slice(0, 12), 25))) return { error: "limit" };
+      const clean = (m, max) => { const o = {}; if (m && typeof m === "object") Object.keys(m).slice(0, max).forEach(k => { const n = Math.round(Number(m[k])); if (/^[a-zA-Z][a-zA-Z0-9]{1,23}$/.test(k) && n > 0 && n <= 20000) o[k] = n; }); return o; };
+      const add = (to, from) => { Object.keys(from).forEach(k => { to[k] = (to[k] || 0) + from[k]; }); };
+      const key = "u:" + d, cur = (await st.get(key)) || { n: 0, t: {}, a: {}, v: {}, p: {}, m: {}, f: {} };
+      cur.n++;
+      add(cur.t, clean(b.t, 60)); add(cur.a, clean(b.a, 300)); add(cur.m, clean(b.m, 10));
+      const v = String(b.v || "").replace(/[^0-9.]/g, "").slice(0, 8); if (v) cur.v[v] = (cur.v[v] || 0) + 1;
+      const pf = ["apk", "ios", "pwa", "web", "desktop"].indexOf(b.p) >= 0 ? b.p : "web"; cur.p[pf] = (cur.p[pf] || 0) + 1;
+      const fz = Math.max(0, Math.min(20, Math.round(Number(b.fz) || 0))); const fk = fz >= 5 ? "5plus" : "f" + fz; cur.f[fk] = (cur.f[fk] || 0) + 1;
+      if (Object.keys(cur.a).length > 600) return { error: "full" };
+      await st.put(key, cur);
+      if (Math.random() < 0.05) { const old = new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10); const all = await st.list({ prefix: "u:", end: "u:" + old }); const ks = [...all.keys()]; if (ks.length) await st.delete(ks.slice(0, 128)); }
+      return { ok: true };
+    }
+    if (b.op === "u_get") {
+      const days = Math.max(1, Math.min(400, Number(b.days) || 30));
+      const from = new Date(Date.now() - (days - 1) * 864e5).toISOString().slice(0, 10);
+      const all = await st.list({ prefix: "u:", start: "u:" + from });
+      const out = []; all.forEach((v, k) => out.push(Object.assign({ d: k.slice(2) }, v)));
+      return { ok: true, days: out };
+    }
+    return { error: "bad_op" };
+  }
   // ---- Mengo-Konto ----
   // Anmelde-Raum "am:<Prüfsumme der E-Mail>": speichert NICHT die E-Mail, nur Konto-ID und gesalzene Prüfsummen von
   // Passwort-Schlüssel (der schon auf dem Gerät per PBKDF2 berechnet wird) und Wiederherstellungs-Code.
@@ -790,6 +820,7 @@ export class Room {
     if (body.op && body.op.indexOf("v_") === 0) return json(await this.svOps(body));
     if (body.op && body.op.indexOf("f_") === 0) return json(await this.fbOps(body));
     if (body.op && body.op.indexOf("l_") === 0) return json(await this.learnOps(body));
+    if (body.op && body.op.indexOf("u_") === 0) return json(await this.usageOps(body));
     if (body.op && body.op.indexOf("a_") === 0) return json(await this.loginOps(body));
     if (body.op && body.op.indexOf("c_") === 0) return json(await this.accOps(body));
     return json({ error: "bad_op" }, 400);
@@ -976,6 +1007,7 @@ async function handleAdmin(env, body, ip) {
     }
     return json({ ok: true, aiToday: lim.day === new Date().toISOString().slice(0, 10) ? lim.tot : 0, aiLimit: parseInt(env.AI_DAY_LIMIT || "400", 10), book, hidden, hasAi: !!env.ANTHROPIC_API_KEY });
   }
+  if (a === "admin_usage") return json(await (await env.ROOMS.get(env.ROOMS.idFromName("__usage__")).fetch(new Request("https://room/", { method: "POST", body: JSON.stringify({ op: "u_get", days: body.days }) }))).json());
   if (a === "admin_hl_hide") return json(await dirOp(env, { op: "d_hide", id: cleanHl(body.id) }));
   if (a === "admin_book_hide") {
     if (!env.SHARE_KV) return json({ error: "no_store" }, 500);
@@ -1010,7 +1042,7 @@ export default {
       return roomStub(env, code).fetch(request);
     }
 
-    if (request.method === "GET") return json({ ok: true, service: "mengo-ki", v: 12, shopcheck: true, rueckmeldung: true, lernen: true, hauslager: true, umfrage: true, konto: true, live: !!env.ROOMS, push: !!env.ROOMS, feedback: !!env.ROOMS, admin: !!String(env.ADMIN_KEY || "").trim(), adminLen: String(env.ADMIN_KEY || "").trim().length >= 8 ? "ok" : "kurz" }, 200, ch);
+    if (request.method === "GET") return json({ ok: true, service: "mengo-ki", v: 13, nutzung: true, shopcheck: true, rueckmeldung: true, lernen: true, hauslager: true, umfrage: true, konto: true, live: !!env.ROOMS, push: !!env.ROOMS, feedback: !!env.ROOMS, admin: !!String(env.ADMIN_KEY || "").trim(), adminLen: String(env.ADMIN_KEY || "").trim().length >= 8 ? "ok" : "kurz" }, 200, ch);
     if (request.method !== "POST") return json({ error: "method" }, 405, ch);
 
     let body;
@@ -1061,6 +1093,14 @@ export default {
         const o = await r.json();
         return json(o, o.error ? 400 : 200, ch);
       } catch (e) { return json({ error: "server", message: String(e).slice(0, 200) }, 500, ch); }
+    }
+    if (task === "use_add") {
+      if (origin && allow.indexOf(origin) < 0) return json({ error: "origin" }, 403, ch);
+      if (!env.ROOMS) return json({ error: "no_rooms" }, 500, ch);
+      try {
+        const r = await env.ROOMS.get(env.ROOMS.idFromName("__usage__")).fetch(new Request("https://room/", { method: "POST", body: JSON.stringify({ op: "u_add", d: body.d, t: body.t, a: body.a, m: body.m, v: body.v, p: body.p, fz: body.fz, ip }) }));
+        const o = await r.json(); return json(o, o.error ? (o.error === "limit" ? 429 : 400) : 200, ch);
+      } catch (e) { return json({ error: "server" }, 500, ch); }
     }
     if (task === "learn_add" || task === "learn_get") {
       if (origin && allow.indexOf(origin) < 0) return json({ error: "origin" }, 403, ch);
