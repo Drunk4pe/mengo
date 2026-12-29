@@ -1041,6 +1041,7 @@ nav.bottom .nav[data-tab=zeitplan].on,nav.bottom .nav[data-tab=zeitplan].on svg{
 .tutn{font-size:12.5px;color:var(--muted)}
 .btn.sm{padding:8px 16px;min-height:0}
 #tutDim[hidden],#tutRing[hidden],#tutBub[hidden]{display:none!important}
+.cookdiet{background:#eaf5ec;border:1px solid #bfe0c7;border-radius:14px;padding:10px 14px;margin:10px 0;font-size:15px;line-height:1.45}.cookdiet p{margin:0 0 4px}.cookdiet ul{margin:4px 0 0;padding-left:18px}.cookdiet.sum{background:#f3f8f2}
 </style>
 <style>
 /* Ladebildschirm: Mengo rollt, bis die App bereit ist */
@@ -2017,7 +2018,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "7.4";
+var APP_VERSION = "7.5";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -3031,6 +3032,7 @@ function essensplanHtml(){
     h += '<p class="muted small">Anreisetag startet mit dem Abendessen, Abreisetag endet mit dem Mittagessen – kannst du danach ändern.</p></section>';
   } else {
     h += '<div class="eph"><h2 class="h-l">Essensplan</h2><button class="btn sm" data-tab="zutaten">📋 Zutatenliste</button></div>';
+    var pts = partnerSuggest(); if(pts) h += '<section class="card ptcard">'+pts+'</section>';
     S.days.forEach(function(d, di){
       h += '<section class="card epday'+(d.ev?' epev':'')+'" data-day="'+esc(d.id)+'"><div class="epdh"><h3>'+esc(d.name)+'</h3><button class="link" data-act="dayEdit" data-di="'+di+'">'+(d.ev?'Gänge ändern':'Mahlzeiten ändern')+'</button></div>';
       if(d.ev) h += '<p class="small evinfo">🍽️ Buffet: mehrere Gerichte pro Gang möglich. '+(d.svr?'Portionen kommen aus der <b>Umfrage</b>.':'Portionen werden gleichmäßig verteilt, bis ihr die Umfrage übernehmt.')+' <button class="link" data-act="svOpenSheet" data-di="'+di+'">📊 '+(d.sv?'Umfrage-Ergebnis':'Umfrage: wer will was?')+'</button></p>';
@@ -3053,7 +3055,7 @@ function essensplanHtml(){
     if(loose.length){
       h += '<section class="card"><h3>'+(S.days.length?'Noch ohne Termin':'Eingeplante Gerichte')+'</h3>'+(S.days.length?'<p class="muted small">Tippe auf „Wann?“, um das Gericht einer Mahlzeit zuzuordnen.</p>':'');
       loose.forEach(function(x){ h += '<div class="loose">'+dishChip(x.p, x.i)+(S.days.length?'<button class="btn sm" data-act="when" data-i="'+x.i+'">Wann?</button>':'')+'</div>'; });
-      h += pairSuggest()+'</section>';
+      h += (pairSuggest() || partnerSuggest())+'</section>';
     }
     if(S.plan.length){
       var meat = S.plan.filter(function(p){ var r = RECIPES[p.rid]; return r && r.ing.some(function(i){ return !i.opt && i.a.indexOf("fleisch")>=0; }); }).length;
@@ -4039,6 +4041,7 @@ function renderCook(){
   var h = '<div class="sh-head"><span class="em big">👨‍🍳</span><div><h2>'+esc(r.name)+'</h2><div class="muted small">Kochmodus · für '+esc(cook.P)+' Personen</div></div><button class="x" data-act="cookClose">✕</button></div>';
   h += '<div class="prog"><i style="width:'+Math.round((i+1)/n*100)+'%"></i></div><div class="progt"><span>Schritt '+(i+1)+' von '+n+'</span></div>';
   h += '<div class="cookstep">'+esc(st)+'</div>';
+  h += cookDietBox(r, cook.P, i);
   if(window.speechSynthesis) h += '<div class="tb"><button class="btn sm" data-act="cookSay">🔊 Vorlesen</button><label class="chk sm"><input type="checkbox" id="cookAuto"'+(cookSpeak?' checked':'')+'> Jeden Schritt vorlesen</label></div>';
   if(cookSpeak) setTimeout(function(){ speak(st); }, 250);
   if(ings.length) h += '<div class="cookings"><b>Dafür brauchst du:</b><ul>'+ings.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul></div>';
@@ -4940,6 +4943,72 @@ function renderIntro(){
   $("app").innerHTML = '<main id="main" class="v-intro"><div class="intro"><button class="link skip" data-act="introDone">Überspringen</button><div class="introbody"><div class="introm">'+mengoSvg()+'</div><h1>'+esc(x[0])+'</h1><p>'+esc(x[1])+'</p></div><div class="dots" aria-hidden="true">'+INTRO.map(function(_, i){ return '<i class="'+(i===introStep?'on':'')+'"></i>'; }).join('')+'</div>'+(introStep<2?'<button class="btn primary wide" data-act="introNext">Weiter</button>':'<button class="btn primary wide" data-act="introTut">Zeig mir, wie\'s geht</button><button class="link introlink" data-act="introDone">Ich schau mich selbst um</button>')+(introStep===0?'<p class="betanote"><small class="beta">Beta</small> Mengo ist noch in der Testphase und wird gerade mit ausgewählten Gruppen ausprobiert. Wenn etwas hakt: Einstellungen → Rückmeldung.</p>':'')+'</div></main><div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div><div class="toast" id="toast" role="status" aria-live="polite"></div>';
   document.body.classList.remove("has-nav");
 }
+/* ===== Sonderessen beim Kochen: wann abzweigen, was statt dessen rein ===== */
+function cookDietHints(r, P){
+  var pi = S ? S.plan.filter(function(x){ return x.rid===r.id; })[0] : null;
+  var g = pi ? FK.pairGroup(pi, S.plan, RECIPES, group()) : group();
+  var res = FK.compute(r, P, g), out = {}, steps = r.steps.map(function(s){ return String(s).toLowerCase(); });
+  res.warns.forEach(function(w){
+    if(w.ing.opt) return;
+    var words = String(w.ing.n).toLowerCase().replace(/\(.*?\)/g," ").split(/[^a-zäöüß]+/).filter(function(x){ return x.length>=4; });
+    var at = -1;
+    [function(x){ return x.slice(0, Math.max(4, x.length-2)); }, function(x){ return x.slice(0, 4); }].forEach(function(cut){
+      if(at>=0) return;
+      for(var i=0;i<steps.length;i++){ if(words.some(function(x){ return new RegExp("(^|[^a-zäöüß])"+cut(x)).test(steps[i]); })){ at = i; break; } }
+    });
+    if(at<0) at = 0;
+    var who = w.c.count+" × "+(w.c.custom ? w.c.l : w.c.l.toLowerCase());
+    var line = w.alt ? 'statt <b>'+esc(w.ing.n)+'</b>: '+esc(w.alt.n)+(w.q!=null?' ('+esc(FK.fmt(w.q, w.u, w.alt.n))+')':'') : '<b>ohne '+esc(w.ing.n)+'</b>';
+    (out[at] = out[at]||[]).push('<li><b>'+esc(who)+'</b> – '+line+'</li>');
+  });
+  return out;
+}
+function cookDietBox(r, P, i){
+  var H = cookDietHints(r, P), n = Object.keys(H).length; if(!n) return "";
+  var h = '';
+  if(i===0){
+    var later = Object.keys(H).filter(function(k){ return Number(k)>0; }).length;
+    if(later) h += '<div class="cookdiet sum">🌿 <b>Heute mit Sonderessen.</b> Ich sag dir beim passenden Schritt, wann du Portionen abnimmst.</div>';
+  }
+  if(H[i]) h += '<div class="cookdiet"><p>🌿 <b>'+'Sonderessen bei diesem Schritt:</b> Für diese Portionen kommt hier etwas anderes rein – am einfachsten vorher abnehmen und in einem kleinen Topf oder einer Pfanne extra machen.</p><ul>'+H[i].join('')+'</ul></div>';
+  return h;
+}
+/* ===== Partnergericht: wo ein Zutatentausch nicht passt, ein fertiges Gericht dazunehmen ===== */
+var PARTNER = {kaesespaetzle:{vegan:"tomatennudeln"}};
+function tauschSchwach(r, k){
+  if(FK.dietSafe(r, k)) return false;
+  var g = {persons:10, appetite:"normal", diets:{}, custom:[]}; g.diets[k] = 1;
+  return FK.compute(r, 10, g).warns.some(function(w){ return !w.ing.opt && !w.alt && (w.ing.s==="m"||w.ing.s==="b"); }) || !!(PARTNER[r.id] && PARTNER[r.id][k]);
+}
+function partnerFor(r, k, slotRids){
+  var want = PARTNER[r.id] && PARTNER[r.id][k];
+  if(want && RECIPES[want] && FK.dietSafe(RECIPES[want], k) && slotRids.indexOf(want)<0) return want;
+  var same = Object.keys(RECIPES).filter(function(id){ var x = RECIPES[id]; return !x.own && id!==r.id && x.meal===r.meal && FK.dietSafe(x, k) && slotRids.indexOf(id)<0; });
+  return same[0] || null;
+}
+function partnerSuggest(){
+  if(!S) return "";
+  var g = group(), no = S.pairNo||[];
+  for(var i=0;i<S.plan.length;i++){
+    var a = S.plan[i], ra = RECIPES[a.rid]; if(!ra || a.noAlt) continue;
+    var meal = FK.mealOf(a, S.plan, RECIPES);
+    var ks = ["vegan","vegetarisch"].filter(function(k){ return (g.diets[k]||0)>0 && !meal.some(function(p){ return FK.dietSafe(RECIPES[p.rid], k); }) && tauschSchwach(ra, k); });
+    if(!ks.length) continue;
+    var k = ks[0], slotRids = S.plan.filter(function(p){ return p.day===a.day && p.slot===a.slot; }).map(function(p){ return p.rid; });
+    var pid = partnerFor(ra, k, slotRids); if(!pid) continue;
+    var key = "pt|"+a.rid+"|"+pid; if(no.indexOf(key)>=0) continue;
+    var cnt = ks.reduce(function(s, x){ return s + (g.diets[x]||0); }, 0);
+    return '<div class="pairsug"><p>🌱 Bei <b>'+esc(ra.name)+'</b> passt ein Zutatentausch für '+cnt+' × '+esc(k)+' schlecht. Mein Vorschlag: <b>'+esc(RECIPES[pid].name)+'</b> als eigenes Gericht nur für sie dazunehmen – Mengen rechne ich passend.</p><div class="tb"><button class="btn primary sm" data-act="partnerAdd" data-i="'+i+'" data-r="'+pid+'">Dazunehmen</button><button class="btn sm" data-act="pairNo" data-k="'+esc(key)+'">Nein, Tausch reicht</button></div></div>';
+  }
+  return "";
+}
+function partnerAdd(i, pid){
+  var a = S.plan[i]; if(!a || !RECIPES[pid]) return;
+  var b = {rid:pid, with:a.rid}; if(a.day) b.day = a.day; if(a.slot) b.slot = a.slot;
+  S.plan.splice(i+1, 0, b); save();
+  pairSplit(i);
+  try{ useTrack("a", "partnerAdd"); }catch(e){}
+}
 /* ===== Suche: Einstellungen, Funktionen, Hilfe, Rezepte, Freizeiten und Lager – Vorschläge schon beim Tippen ===== */
 function srClick(attrs){ var b = document.createElement("button"); b.hidden = true; Object.keys(attrs).forEach(function(k){ b.setAttribute(k, attrs[k]); }); document.body.appendChild(b); b.click(); b.remove(); }
 function srFlash(sel, tries){
@@ -5056,7 +5125,7 @@ function srResults(q){
   var L = srItems();
   if(!q) return L.filter(function(x){ return SR_START.indexOf(x.t)>=0; }).sort(function(a,b){ return SR_START.indexOf(a.t)-SR_START.indexOf(b.t); });
   var R = [];
-  L.forEach(function(x){ var s = srScore(q, x.t, x.k); if(s){ if(x.low) s -= 8; if(x.g==="Hilfe") s -= 12; R.push([s, x]); } });
+  L.forEach(function(x){ var s = srScore(q, x.t, x.k); if(s){ if(x.low) s -= 8; if(x.g==="Hilfe") s -= 25; R.push([s, x]); } });
   R.sort(function(a,b){ return b[0]-a[0]; });
   return R.slice(0, 30).map(function(r){ return r[1]; });
 }
@@ -7036,6 +7105,7 @@ document.addEventListener("click", function(e){
     case "pairSet": readLabel(); pairSet(Number(t.getAttribute("data-i")), Number(t.getAttribute("data-j"))); openRecipe(S.plan[openState.pi].rid, openState.pi); break;
     case "pairSplit": readLabel(); pairSplit(Number(t.getAttribute("data-i"))); openRecipe(S.plan[openState.pi].rid, openState.pi); break;
     case "pairYes": var pyi = Number(t.getAttribute("data-i")), pyj = Number(t.getAttribute("data-j")); pairSet(pyi, pyj); pairSplit(pyi); var pym = ($("toast")||{}).textContent||""; renderKeepScroll(); if(pym) toast(pym); break;
+    case "partnerAdd": partnerAdd(Number(t.getAttribute("data-i")), t.getAttribute("data-r")); var pam = ($("toast")||{}).textContent||""; renderKeepScroll(); if(pam) toast(pam); break;
     case "pairNo": S.pairNo = (S.pairNo||[]).concat([t.getAttribute("data-k")]); save(); renderKeepScroll(); break;
     case "openBook": openBook(); break;
     case "bookAdd": bookAdd(t.getAttribute("data-id")); break;
