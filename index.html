@@ -1011,6 +1011,36 @@ nav.bottom .nav[data-tab=zeitplan].on,nav.bottom .nav[data-tab=zeitplan].on svg{
 .nxcard{background:linear-gradient(180deg,#FFF1DA 0,#fff 70%)}
 .phbar .ph.past i{background:#1e6b47}
 .dsum{display:block;width:100%;text-align:left;border:0;background:none;font:inherit;font-size:13.5px;color:var(--muted);padding:6px 4px;cursor:pointer}.dsum:hover{color:var(--ink)}.dayhead .dmore{font-size:22px;font-weight:800;width:44px;height:44px}.zcookt{color:var(--acc);font-weight:700}
+.iconbtn+.iconbtn{margin-left:0}
+.beta{display:inline-block;font-size:10.5px;font-weight:800;line-height:1;text-transform:uppercase;letter-spacing:.07em;background:#fde68a;color:#7a4b00;border-radius:999px;padding:4px 7px;vertical-align:middle;margin-left:3px}
+.betanote{font-size:13.5px;color:var(--muted);line-height:1.45;margin:16px 6px 0;text-align:center}
+.intro .introlink{display:block;margin:10px auto 0}
+.srhead{gap:8px;align-items:center}
+.srbox{flex:1;display:flex;align-items:center;gap:8px;background:#f3ede4;border-radius:12px;padding:0 12px;color:var(--muted);min-width:0}
+.srbox input{flex:1;border:0;background:transparent;font:inherit;font-size:17px;padding:11px 0;color:var(--ink);outline:none;min-width:0;-webkit-appearance:none}
+.srres{min-height:40vh}
+.srres .lab{margin:14px 4px 4px;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+.srrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:none;border-bottom:1px solid var(--line);padding:10px 4px;font:inherit;color:var(--ink);cursor:pointer}
+.srrow:hover,.srrow:focus-visible{background:#faf4ea}
+.sr-ic{width:36px;height:36px;border-radius:10px;background:#f3ede4;display:grid;place-items:center;font-size:18px;flex:none}
+.sr-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.sr-tx b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sr-tx small{color:var(--muted);font-size:13px}
+.srrow mark{background:#fde68a;color:inherit;border-radius:3px;padding:0 1px}
+.srrow .chev{color:var(--muted);font-size:20px}
+.srnone{text-align:center;padding:24px 10px}.srnone .mg{width:70px;height:74px}
+.srh{margin:6px 0 8px;font-size:18px}
+.srfake{display:flex;align-items:center;gap:9px;width:100%;border:0;background:#f3ede4;border-radius:12px;padding:12px 14px;margin:0 0 14px;color:var(--muted);font:inherit;font-size:16px;text-align:left;cursor:pointer}
+#tutDim{position:fixed;inset:0;background:rgba(24,16,8,.58);z-index:60}
+#tutRing{position:fixed;z-index:61;border:3px solid #FFB020;border-radius:14px;pointer-events:none;box-shadow:0 0 0 5px rgba(255,176,32,.3);animation:tutPulse 1.5s ease-in-out infinite;transition:all .2s}
+@keyframes tutPulse{50%{box-shadow:0 0 0 10px rgba(255,176,32,.12)}}
+#tutBub{position:fixed;z-index:62;left:12px;right:12px;max-width:440px;margin:0 auto;background:#fff;border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.32);padding:14px 16px;display:flex;gap:12px;align-items:flex-start;transition:top .2s}
+#tutBub .tm .mg{width:50px;height:53px;flex:none}
+.tutx{flex:1;min-width:0}.tutx p{margin:0 0 10px;font-size:16px;line-height:1.42;color:var(--ink)}
+.tutb{display:flex;gap:10px;align-items:center;justify-content:space-between}.tutb>span:last-child{display:flex;gap:12px;align-items:center}
+.tutn{font-size:12.5px;color:var(--muted)}
+.btn.sm{padding:8px 16px;min-height:0}
+#tutDim[hidden],#tutRing[hidden],#tutBub[hidden]{display:none!important}
 </style>
 <style>
 /* Ladebildschirm: Mengo rollt, bis die App bereit ist */
@@ -1987,7 +2017,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "7.3";
+var APP_VERSION = "7.4";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -2203,6 +2233,7 @@ var IC = {
   start:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
   heute:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+  search:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
   gruppe:'<path d="M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16.5 11a2.8 2.8 0 1 0 0-5.6M17 14.2c2.6.4 4.5 2.5 4.5 5.8"/>',
   gerichte:'<path d="M3 11h18a9 9 0 0 1-18 0ZM8.5 7.5c0-1.4 1-1.8 1-3.2M12.5 7.5c0-1.4 1-1.8 1-3.2M16.5 7.5c0-1.4 1-1.8 1-3.2"/>',
   einkauf:'<path d="M3 9h18l-1.7 9.6a2.5 2.5 0 0 1-2.5 2.1H7.2a2.5 2.5 0 0 1-2.5-2.1ZM8 9l3-5.5M16 9l-3-5.5M9 13v4M15 13v4"/>',
@@ -2241,9 +2272,9 @@ function render(){
   if(S && S.mv!==2){ migrateDays(S); save(); }
   if(S){
     var sub = (S.start ? fRange(S.start, S.end).replace(/(\d\.)\d{4}$/, '$1')+' · ' : '')+(S.pEst?'≈ ':'')+S.persons+' Pers.'+(S.pEst?' (geschätzt)':'')+(S.closed?' · abgeschlossen':'');
-    h += '<header class="phead"><div class="hd"><button class="back" data-act="closeProj" aria-label="Zu allen Freizeiten">‹</button><button class="hdt" data-act="editProj" title="Freizeit bearbeiten"><h1>'+esc(S.name)+'</h1><span class="sub">'+esc(sub)+'</span></button><div id="liveBar">'+liveBarHtml()+'</div><button class="iconbtn hbtn" data-act="helpFromProj" aria-label="Mehr: Scanner, Hygiene, Kochbuch, Hilfe">'+icon("more",22)+(fbUnread()?'<i class="dot"></i>':'')+'</button></div></header>';
+    h += '<header class="phead"><div class="hd"><button class="back" data-act="closeProj" aria-label="Zu allen Freizeiten">‹</button><button class="hdt" data-act="editProj" title="Freizeit bearbeiten"><h1>'+esc(S.name)+'</h1><span class="sub">'+esc(sub)+'</span></button><div id="liveBar">'+liveBarHtml()+'</div><button class="iconbtn hbtn srbtn" data-act="srOpen" aria-label="Suchen">'+icon("search",21)+'</button><button class="iconbtn hbtn" data-act="helpFromProj" aria-label="Mehr: Scanner, Hygiene, Kochbuch, Hilfe">'+icon("more",22)+(fbUnread()?'<i class="dot"></i>':'')+'</button></div></header>';
   } else if(tab==="home" || (G.mode==="lager" && tab==="lager")){
-    h += '<header class="hhead"><div class="hd"><img class="logo" src="icon-192.png" alt="" width="34" height="34"><span class="brand">Mengo'+(G.mode==="lager"?' <small class="brandsub">Lager</small>':'')+'</span>'+(G.mode!=="lager"?'<button class="iconbtn" data-act="homeMenu" aria-label="Kochbuch, Lager, Scanner, Wissen">'+icon("menu",22)+'</button>':'')+'<button class="iconbtn" data-tab="mehr" aria-label="Einstellungen & Hilfe'+(fbUnread()?' – neue Antwort':'')+'">'+icon("settings",22)+(fbUnread()?'<i class="dot"></i>':'')+'</button></div></header>';
+    h += '<header class="hhead"><div class="hd"><img class="logo" src="icon-192.png" alt="" width="34" height="34"><span class="brand">Mengo'+(G.mode==="lager"?' <small class="brandsub">Lager</small>':'')+' <small class="beta" title="Testphase">Beta</small></span><button class="iconbtn srbtn" data-act="srOpen" aria-label="Suchen">'+icon("search",22)+'</button>'+(G.mode!=="lager"?'<button class="iconbtn" data-act="homeMenu" aria-label="Kochbuch, Lager, Scanner, Wissen">'+icon("menu",22)+'</button>':'')+'<button class="iconbtn" data-tab="mehr" aria-label="Einstellungen & Hilfe'+(fbUnread()?' – neue Antwort':'')+'">'+icon("settings",22)+(fbUnread()?'<i class="dot"></i>':'')+'</button></div></header>';
   } else {
     var pbk = projBack && ["mehr","scan","wissen"].indexOf(tab)>=0 && G.projects.some(function(x){ return x.id===projBack; });
     h += '<header class="phead"><div class="hd">'+(pbk?'<button class="back" data-act="backToProj" aria-label="Zurück zur Freizeit">‹</button>':'<button class="back" data-tab="home" aria-label="Zurück zur Startseite">‹</button>')+'<div class="hdt"><h1>'+esc(TOOL_TITLES[tab]||"Mengo")+'</h1></div></div></header>';
@@ -2265,6 +2296,7 @@ function render(){
   if(tab==="zeitplan"){ bindZeitplanScroll(); var nz = $("zcols"); if(nz && zLeft!=null){ nz.scrollLeft = zLeft; fitZ(nz, zDay); } }
   if(tab==="home") bindSwipe();
   applyPeerMarkers(); livePresence(); navNote();
+  if(TUT) setTimeout(tutTick, 0);
 }
 /* Zurück-Taste / Zurück-Geste vom Handy (Android, auch in der Play-Store-App) und Browser-Zurück:
    Mengo merkt sich, wo du warst, und geht Schritt für Schritt zurück – Fenster zu, vorheriger Reiter,
@@ -2885,12 +2917,13 @@ function viewWissen(){
 var openFaq = null;
 var adminTaps = 0, adminOpen = false, projBack = "";
 function viewMehr(){
-  var h = accCard();
+  var h = '<button class="srfake" data-act="srOpen">'+icon("search",20)+'<span>Suchen – z. B. Allergien, Konto, Drucken</span></button>';
+  h += accCard();
   h += '<label class="card ckl statsck"><input type="checkbox" data-act="statsT"'+(G.noStats?'':' checked')+'> <span><b>📊 Anonyme Nutzungsstatistik</b><small class="muted"> Hilft zu sehen, welche Funktionen gebraucht werden. Ohne Namen, ohne Inhalte, ohne Geräte-Kennung.</small></span></label>';
   var lix = learnIdx(); h += '<button class="card learnc" data-act="learnOv"><span class="em big">🧠</span><span><b>Mengo lernt dazu</b><small>'+(lix.nR?lix.nR+' Essen aus '+lix.nF+' '+(lix.nF===1?'Freizeit':'Freizeiten')+' ausgewertet':'Aus euren Freizeiten bessere Mengen')+'</small></span><span class="chev">›</span></button>';
-  h += '<div class="card"><h2>📱 Wofür nutzt du Mengo?</h2><div class="seg"><button class="'+(G.mode!=="lager"?'on':'')+'" data-act="modePick" data-m="">🍳 Freizeiten planen</button><button class="'+(G.mode==="lager"?'on':'')+'" data-act="modePick" data-m="lager">📦 Nur Lager</button></div><p class="muted small">'+(G.mode==="lager"?'Lager-Modus: Mengo startet direkt im Lager, Freizeiten werden ausgeblendet. Gedacht für Lager-Teams wie Jugendwerk oder Hauptamtliche.':'Mit „Nur Lager“ startet Mengo direkt im Lager und blendet die Freizeiten aus – gedacht für Lager-Teams wie Jugendwerk oder Hauptamtliche.')+'</p></div>';
+  h += '<div class="card modec"><h2>📱 Wofür nutzt du Mengo?</h2><div class="seg"><button class="'+(G.mode!=="lager"?'on':'')+'" data-act="modePick" data-m="">🍳 Freizeiten planen</button><button class="'+(G.mode==="lager"?'on':'')+'" data-act="modePick" data-m="lager">📦 Nur Lager</button></div><p class="muted small">'+(G.mode==="lager"?'Lager-Modus: Mengo startet direkt im Lager, Freizeiten werden ausgeblendet. Gedacht für Lager-Teams wie Jugendwerk oder Hauptamtliche.':'Mit „Nur Lager“ startet Mengo direkt im Lager und blendet die Freizeiten aus – gedacht für Lager-Teams wie Jugendwerk oder Hauptamtliche.')+'</p></div>';
   h += feedbackCard();
-  var mk = '<details class="card how"'+((G.avoid||[]).length?' open':'')+'><summary><b>🚫 Marken meiden</b> <span class="muted small">(optional)</span></summary><p class="muted small">Ihr entscheidet selbst, welche Marken ihr nicht kaufen wollt. Mengo markiert dann in Einkaufsliste und Rezepten die Artikel, bei denen diese Marken oft im Regal stehen, und der Scanner warnt beim Scannen.</p>';
+  var mk = '<details class="card how avoidc"'+((G.avoid||[]).length?' open':'')+'><summary><b>🚫 Marken meiden</b> <span class="muted small">(optional)</span></summary><p class="muted small">Ihr entscheidet selbst, welche Marken ihr nicht kaufen wollt. Mengo markiert dann in Einkaufsliste und Rezepten die Artikel, bei denen diese Marken oft im Regal stehen, und der Scanner warnt beim Scannen.</p>';
   if(!(G.avoid||[]).length) mk += '<p class="muted">Noch keine Marken ausgewählt.</p>';
   (G.avoid||[]).forEach(function(a, i){
     var cats = avoidCats(a);
@@ -2899,10 +2932,11 @@ function viewMehr(){
   var presets = FK_CONTENT.brandPresets.map(function(p, i){ return G.avoid.some(function(a){return a.name===p.name;}) ? '' : '<button class="dchip" data-act="preset" data-i="'+i+'">＋ '+esc(p.name)+'</button>'; }).join('');
   if(presets) mk += '<p class="lab">Vorschläge</p><div class="dchips">'+presets+'</div>';
   mk += '<details class="how"><summary>Eigene Marke hinzufügen</summary><label class="fl">Name<input id="avN" placeholder="z. B. Firma XY"></label><label class="fl">Marken auf der Packung <span class="muted">(mit Komma getrennt)</span><input id="avB" placeholder="Marke A, Marke B"></label><label class="fl">Bei welchen Zutaten markieren? <span class="muted">(freiwillig)</span><input id="avC" placeholder="z. B. Joghurt, Milch, Sahne"></label><label class="fl">Grund <span class="muted">(freiwillig)</span><input id="avW"></label><label class="fl">Quelle/Link <span class="muted">(freiwillig)</span><input id="avS" placeholder="https://…"></label><button class="btn primary" data-act="addAvoid">Hinzufügen</button></details></details>';
-  h += '<div class="card"><h2>❓ Häufige Fragen</h2>'+FK_CONTENT.faq.map(function(f, i){ var o = String(i)===openFaq; return '<div class="faq'+(o?' open':'')+'"><button data-act="faq" data-i="'+i+'">'+esc(f[0])+'<span>'+(o?'−':'+')+'</span></button>'+(o?'<p>'+esc(f[1])+'</p>':'')+'</div>'; }).join('')+'</div>';
+  h += '<button class="card learnc tutc" data-act="tutStart"><span class="em big">🎓</span><span><b>Einführung nochmal ansehen</b><small>Mengo zeigt dir Schritt für Schritt, wo was ist</small></span><span class="chev">›</span></button>';
+  h += '<div class="card faqc"><h2>❓ Häufige Fragen</h2>'+FK_CONTENT.faq.map(function(f, i){ var o = String(i)===openFaq; return '<div class="faq'+(o?' open':'')+'"><button data-act="faq" data-i="'+i+'">'+esc(f[0])+'<span>'+(o?'−':'+')+'</span></button>'+(o?'<p>'+esc(f[1])+'</p>':'')+'</div>'; }).join('')+'</div>';
   h += mk;
-  h += '<div class="card"><h2>💾 Deine Daten</h2><p class="muted small">Deine Freizeiten liegen auf diesem Gerät. Geteilte Freizeiten liegen zusätzlich auf dem Team-Server.</p><div class="tb"><button class="btn" data-act="exportData">Sicherung kopieren</button><button class="btn" data-act="importData">Sicherung einfügen</button><button class="btn danger-o" data-act="wipe">Alles löschen</button></div></div>';
-  h += '<details class="card how"><summary><b>🔒 Datenschutz</b></summary><p>Mengo speichert deine Eingaben (Gruppengröße, Anzahl der Personen mit Allergien/Essgewohnheiten, Gerichte, Listen) auf deinem Gerät. Ein Konto ist freiwillig (siehe unten). Es gibt keine Werbung und kein Tracking von Personen. Mengo zählt nur anonym, welche Bereiche und Knöpfe wie oft benutzt werden (einmal am Tag pro Gerät, ohne Kennung, ohne Namen oder Inhalte) – damit wir sehen, was gebraucht wird und was weg kann. Das kannst du unten ausschalten. Namen von Teilnehmenden werden nicht abgefragt – bitte auch keine eintragen, vor allem nicht zusammen mit Allergien oder Krankheiten (auch nicht in Notizen oder der Reflexion).</p><p><b>Gemeinsam planen:</b> Wenn du eine Freizeit teilst oder einer beitrittst, wird sie auf dem Team-Server von Mengo (Cloudflare) gespeichert, damit alle mit der Einladung denselben Stand sehen. Den anderen wird live dein selbst gewählter Name, eine Farbe und der Bereich angezeigt, in dem du gerade bist. 180 Tage nach der letzten Änderung wird die geteilte Freizeit vom Server gelöscht.</p><p><b>Mengo-Konto (freiwillig):</b> Ohne Konto bleibt alles auf deinem Gerät. Legst du ein Konto an, liegt ein Abgleich-Stand deiner Daten (Freizeiten, eigene Rezepte, Lager, Einstellungen, Name) auf dem Team-Server, damit alle deine Geräte gleich sind. Deine E-Mail-Adresse wird dort nicht im Klartext gespeichert, nur eine Prüfsumme; dein Passwort wird schon auf dem Gerät verschlüsselt und kommt nie im Klartext beim Server an. Mengo verschickt keine E-Mails. Du kannst das Konto jederzeit unter Einstellungen → Geräte löschen; nach 2 Jahren ohne Nutzung wird es automatisch gelöscht.</p><p><b>Haus-Lager:</b> Ein Haus-Lager (z. B. vom Jugendwerk) liegt dauerhaft auf dem Team-Server, solange es genutzt wird – nach 2 Jahren ohne Änderung wird es gelöscht. Gespeichert werden die Vorräte, Geräte und für jedes Mitglied der selbst gewählte Name und wann es zuletzt da war; dein Gerät wird über einen zufälligen Schlüssel wiedererkannt. Verwalter*innen sehen die Mitgliederliste und können Mitglieder entfernen. Wenn du das Haus-Lager verlässt, wird dein Eintrag gelöscht.</p><p><b>Umfrage (z. B. Bunter Abend):</b> Wer abstimmt, schickt seine Auswahl und – freiwillig – Namen und einen Hinweis (z. B. Allergie) an den Team-Server. Einen Allergie-/Gesundheitshinweis speichern wir nur mit ausdrücklicher Einwilligung (Häkchen). Sehen kann das nur, wer die Umfrage gestartet hat. Du kannst deine Stimme jederzeit selbst löschen; nach 120 Tagen wird die Umfrage automatisch gelöscht.</p><p><b>Einkaufs-Tipps der KI:</b> Für die Tipps von Mengo zur Einkaufsliste werden die Zutaten der Liste, die Vorräte im Lager und die Anzahl der Sonderessen (ohne Namen) an den Team-Server und von dort an Anthropic (USA) geschickt und nicht gespeichert.</p><p><b>Rezept per Foto/Link und Lager-Foto:</b> Der Text, das Foto oder der Link wird an den Team-Server und von dort an Anthropic (Claude) geschickt, um Zutaten bzw. Produkte zu erkennen. Bilder werden nicht gespeichert. Ist der Server nicht erreichbar, läuft die Texterkennung auf deinem Gerät (dafür werden einmalig Programmdateien von jsDelivr geladen).</p><p><b>Erinnerungen:</b> Wenn du bei einer Aufgabe die Glocke antippst, speichert der Team-Server die Uhrzeit, den Aufgabentext und eine technische Adresse deines Handys für Benachrichtigungen (vom Browser-Hersteller vergeben, ohne Namen). Nach der Freizeit werden sie automatisch gelöscht.</p><p><b>Rückmeldungen:</b> Was du unter „Rückmeldung schreiben“ eingibst (Text, freiwillig Name und Kontakt) wird zusammen mit App-Version und Gerätetyp auf dem Team-Server gespeichert. Nur das Mengo-Team (Admin) kann es lesen. Auf deinem Gerät wird eine Kennung gespeichert, damit du die Antwort sehen kannst. Erledigte Rückmeldungen löschen wir regelmäßig; auf Wunsch auch sofort.</p><p><b>Scannen:</b> Nur die Barcode-Nummer geht an Open Food Facts (Frankreich). Die Kamera wird nur während des Scannens genutzt; es werden keine Bilder gespeichert.</p><p>Beim Laden der App und bei jeder Server-Verbindung werden technisch Verbindungsdaten (z. B. IP-Adresse) verarbeitet.</p><p>Du kannst alle Daten auf diesem Gerät unter „Alles löschen“ entfernen.</p><p><b>Deine Rechte:</b> Du kannst jederzeit Auskunft, Berichtigung oder Löschung deiner Daten verlangen und eine Einwilligung widerrufen – schreib uns einfach (Kontakt im Impressum). Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren. Server-Anbieter: Cloudflare (Speicherung und Weiterleitung), KI: Anthropic. Ein Konto anlegen sollten nur Personen ab 16 Jahren – oder mit Erlaubnis der Eltern.</p></details>';
+  h += '<div class="card datac"><h2>💾 Deine Daten</h2><p class="muted small">Deine Freizeiten liegen auf diesem Gerät. Geteilte Freizeiten liegen zusätzlich auf dem Team-Server.</p><div class="tb"><button class="btn" data-act="exportData">Sicherung kopieren</button><button class="btn" data-act="importData">Sicherung einfügen</button><button class="btn danger-o" data-act="wipe">Alles löschen</button></div></div>';
+  h += '<details class="card how dsc"><summary><b>🔒 Datenschutz</b></summary><p>Mengo speichert deine Eingaben (Gruppengröße, Anzahl der Personen mit Allergien/Essgewohnheiten, Gerichte, Listen) auf deinem Gerät. Ein Konto ist freiwillig (siehe unten). Es gibt keine Werbung und kein Tracking von Personen. Mengo zählt nur anonym, welche Bereiche und Knöpfe wie oft benutzt werden (einmal am Tag pro Gerät, ohne Kennung, ohne Namen oder Inhalte) – damit wir sehen, was gebraucht wird und was weg kann. Das kannst du unten ausschalten. Namen von Teilnehmenden werden nicht abgefragt – bitte auch keine eintragen, vor allem nicht zusammen mit Allergien oder Krankheiten (auch nicht in Notizen oder der Reflexion).</p><p><b>Gemeinsam planen:</b> Wenn du eine Freizeit teilst oder einer beitrittst, wird sie auf dem Team-Server von Mengo (Cloudflare) gespeichert, damit alle mit der Einladung denselben Stand sehen. Den anderen wird live dein selbst gewählter Name, eine Farbe und der Bereich angezeigt, in dem du gerade bist. 180 Tage nach der letzten Änderung wird die geteilte Freizeit vom Server gelöscht.</p><p><b>Mengo-Konto (freiwillig):</b> Ohne Konto bleibt alles auf deinem Gerät. Legst du ein Konto an, liegt ein Abgleich-Stand deiner Daten (Freizeiten, eigene Rezepte, Lager, Einstellungen, Name) auf dem Team-Server, damit alle deine Geräte gleich sind. Deine E-Mail-Adresse wird dort nicht im Klartext gespeichert, nur eine Prüfsumme; dein Passwort wird schon auf dem Gerät verschlüsselt und kommt nie im Klartext beim Server an. Mengo verschickt keine E-Mails. Du kannst das Konto jederzeit unter Einstellungen → Geräte löschen; nach 2 Jahren ohne Nutzung wird es automatisch gelöscht.</p><p><b>Haus-Lager:</b> Ein Haus-Lager (z. B. vom Jugendwerk) liegt dauerhaft auf dem Team-Server, solange es genutzt wird – nach 2 Jahren ohne Änderung wird es gelöscht. Gespeichert werden die Vorräte, Geräte und für jedes Mitglied der selbst gewählte Name und wann es zuletzt da war; dein Gerät wird über einen zufälligen Schlüssel wiedererkannt. Verwalter*innen sehen die Mitgliederliste und können Mitglieder entfernen. Wenn du das Haus-Lager verlässt, wird dein Eintrag gelöscht.</p><p><b>Umfrage (z. B. Bunter Abend):</b> Wer abstimmt, schickt seine Auswahl und – freiwillig – Namen und einen Hinweis (z. B. Allergie) an den Team-Server. Einen Allergie-/Gesundheitshinweis speichern wir nur mit ausdrücklicher Einwilligung (Häkchen). Sehen kann das nur, wer die Umfrage gestartet hat. Du kannst deine Stimme jederzeit selbst löschen; nach 120 Tagen wird die Umfrage automatisch gelöscht.</p><p><b>Einkaufs-Tipps der KI:</b> Für die Tipps von Mengo zur Einkaufsliste werden die Zutaten der Liste, die Vorräte im Lager und die Anzahl der Sonderessen (ohne Namen) an den Team-Server und von dort an Anthropic (USA) geschickt und nicht gespeichert.</p><p><b>Rezept per Foto/Link und Lager-Foto:</b> Der Text, das Foto oder der Link wird an den Team-Server und von dort an Anthropic (Claude) geschickt, um Zutaten bzw. Produkte zu erkennen. Bilder werden nicht gespeichert. Ist der Server nicht erreichbar, läuft die Texterkennung auf deinem Gerät (dafür werden einmalig Programmdateien von jsDelivr geladen).</p><p><b>Erinnerungen:</b> Wenn du bei einer Aufgabe die Glocke antippst, speichert der Team-Server die Uhrzeit, den Aufgabentext und eine technische Adresse deines Handys für Benachrichtigungen (vom Browser-Hersteller vergeben, ohne Namen). Nach der Freizeit werden sie automatisch gelöscht.</p><p><b>Rückmeldungen:</b> Was du unter „Rückmeldung schreiben“ eingibst (Text, freiwillig Name und Kontakt) wird zusammen mit App-Version und Gerätetyp auf dem Team-Server gespeichert. Nur das Mengo-Team (Admin) kann es lesen. Auf deinem Gerät wird eine Kennung gespeichert, damit du die Antwort sehen kannst. Erledigte Rückmeldungen löschen wir regelmäßig; auf Wunsch auch sofort.</p><p><b>Scannen:</b> Nur die Barcode-Nummer geht an Open Food Facts (Frankreich). Die Kamera wird nur während des Scannens genutzt; es werden keine Bilder gespeichert.</p><p>Beim Laden der App und bei jeder Server-Verbindung werden technisch Verbindungsdaten (z. B. IP-Adresse) verarbeitet.</p><p>Du kannst alle Daten auf diesem Gerät unter „Alles löschen“ entfernen.</p><p><b>Deine Rechte:</b> Du kannst jederzeit Auskunft, Berichtigung oder Löschung deiner Daten verlangen und eine Einwilligung widerrufen – schreib uns einfach (Kontakt im Impressum). Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren. Server-Anbieter: Cloudflare (Speicherung und Weiterleitung), KI: Anthropic. Ein Konto anlegen sollten nur Personen ab 16 Jahren – oder mit Erlaubnis der Eltern.</p></details>';
   h += '<details class="card how"><summary><b>ℹ️ Impressum</b></summary><p>Ehrenamtliches, nicht-kommerzielles Projekt aus der Evangelischen Jugend / dem KJR Freising.</p><p>Verantwortlich: Steve Zimmerer<br>Kontakt: '+esc(FK_CONTENT.contact)+'</p><p class="muted small">Alle Angaben ohne Gewähr. Die App ersetzt keine Hygieneschulung und keine ärztliche Beratung.</p></details>';
   if(adminOpen || adminKey()) h += '<button class="btn wide" data-tab="admin">'+icon("shield",20)+' Admin-Bereich öffnen</button>';
   h += '<button class="version" data-act="verTap">Mengo · Version '+APP_VERSION+'</button>';
@@ -3393,7 +3427,7 @@ function mealDelMenu(di, id){
   showSheet(h);
 }
 function projMenu(){
-  var h = sheetHead("Mehr");
+  var h = sheetHead("Mehr")+'<button class="srfake" data-act="srOpen">'+icon("search",20)+'<span>Suchen – z. B. Allergien, Drucken</span></button>';
   var it = [["timer","⏱","Küchenwecker","Klingelt auch im Hintergrund"],["scan","📷","Produkt scannen","Allergene & Marken prüfen"],["wissen","💡","Hygiene & Wissen","Tipps für die Freizeitküche"],["book","📖","Team-Kochbuch","Rezepte der anderen ansehen"],["mehr","⚙️","Einstellungen & Hilfe","Marken meiden, Rückmeldung, Fragen"+(fbUnread()?" · neue Antwort":"")]];
   h += '<div class="pmenu">'+it.map(function(x){ return '<button class="pmrow" data-act="projGo" data-k="'+x[0]+'"><span class="pm-ic">'+x[1]+'</span><span><b>'+x[2]+'</b><small>'+esc(x[3])+'</small></span><span class="chev">›</span></button>'; }).join('')+'</div>';
   showSheet(h);
@@ -4433,8 +4467,8 @@ function accDelSheet(){ var c = accCred(); showSheet(sheetHead("Konto löschen")
 function accDelGo(){ var v = accVals(); accHash(v.e, v.p).then(function(ph){ return aiCall({task:"acc_delete", email:v.e, ph:ph}); }).then(function(){ accClose(); accSetCred(null); ACC.base = null; try{ localStorage.removeItem("fk-accs"); }catch(e){} closeSheet(); render(); toast("Konto gelöscht – deine Daten bleiben auf diesem Gerät"); }).catch(function(e){ toast(accErr(e)); }); }
 function accCard(){
   var c = accCred();
-  if(!c) return '<div class="card"><h2>☁️ Mengo-Konto</h2><p>Du nutzt Mengo im <b>Gastmodus</b> – alles liegt nur auf diesem Gerät.</p><p class="muted small">Mit einem Konto hast du auf PC und Handy dasselbe (live abgeglichen) und beim Handywechsel geht nichts verloren. Freiwillig und kostenlos.</p><div class="tb2"><button class="btn primary" data-act="accRegister">Konto anlegen</button><button class="btn" data-act="accLogin">Anmelden</button></div></div>';
-  return '<div class="card"><h2>☁️ Mengo-Konto</h2><p>Angemeldet als <b>'+esc(c.email||"")+'</b><br><span class="small '+(ACC.open?'okc':'muted')+'">'+(ACC.open?'🟢 Alles abgeglichen – PC und Handy sind gleich':'📴 Gerade offline – Änderungen werden nachgeholt')+'</span></p><div class="tb2"><button class="btn" data-act="accDevices">📱 Geräte</button><button class="btn" data-act="accLogout">Abmelden</button></div></div>';
+  if(!c) return '<div class="card acccard"><h2>☁️ Mengo-Konto</h2><p>Du nutzt Mengo im <b>Gastmodus</b> – alles liegt nur auf diesem Gerät.</p><p class="muted small">Mit einem Konto hast du auf PC und Handy dasselbe (live abgeglichen) und beim Handywechsel geht nichts verloren. Freiwillig und kostenlos.</p><div class="tb2"><button class="btn primary" data-act="accRegister">Konto anlegen</button><button class="btn" data-act="accLogin">Anmelden</button></div></div>';
+  return '<div class="card acccard"><h2>☁️ Mengo-Konto</h2><p>Angemeldet als <b>'+esc(c.email||"")+'</b><br><span class="small '+(ACC.open?'okc':'muted')+'">'+(ACC.open?'🟢 Alles abgeglichen – PC und Handy sind gleich':'📴 Gerade offline – Änderungen werden nachgeholt')+'</span></p><div class="tb2"><button class="btn" data-act="accDevices">📱 Geräte</button><button class="btn" data-act="accLogout">Abmelden</button></div></div>';
 }
 /* ===== Küchendienst: Gruppen wechseln sich pro Mahlzeit automatisch ab (S.kd = {g:[Gruppen], t:[Dienste]}) ===== */
 var KD_DEF = ["Tische decken","Spülen","Küche aufräumen"];
@@ -4903,8 +4937,231 @@ var introStep = 0;
 var INTRO = [["Hi, ich bin Mengo!","Ich plane mit euch das Essen für eure Freizeit – von der Einkaufsliste bis zum letzten Abwasch."],["Sag mir nur: wie viele?","Ich rechne alle Mengen hoch und denke an Vegetarier, Allergien und Hungrige."],["Ich sag dir, was dran ist","Erst planen, dann einkaufen, dann kochen. Du siehst immer nur den nächsten Schritt."]];
 function renderIntro(){
   var x = INTRO[introStep];
-  $("app").innerHTML = '<main id="main" class="v-intro"><div class="intro"><button class="link skip" data-act="introDone">Überspringen</button><div class="introbody"><div class="introm">'+mengoSvg()+'</div><h1>'+esc(x[0])+'</h1><p>'+esc(x[1])+'</p></div><div class="dots" aria-hidden="true">'+INTRO.map(function(_, i){ return '<i class="'+(i===introStep?'on':'')+'"></i>'; }).join('')+'</div>'+(introStep<2?'<button class="btn primary wide" data-act="introNext">Weiter</button>':'<button class="btn primary wide" data-act="introDone">Los geht\'s</button>')+'</div></main><div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div><div class="toast" id="toast" role="status" aria-live="polite"></div>';
+  $("app").innerHTML = '<main id="main" class="v-intro"><div class="intro"><button class="link skip" data-act="introDone">Überspringen</button><div class="introbody"><div class="introm">'+mengoSvg()+'</div><h1>'+esc(x[0])+'</h1><p>'+esc(x[1])+'</p></div><div class="dots" aria-hidden="true">'+INTRO.map(function(_, i){ return '<i class="'+(i===introStep?'on':'')+'"></i>'; }).join('')+'</div>'+(introStep<2?'<button class="btn primary wide" data-act="introNext">Weiter</button>':'<button class="btn primary wide" data-act="introTut">Zeig mir, wie\'s geht</button><button class="link introlink" data-act="introDone">Ich schau mich selbst um</button>')+(introStep===0?'<p class="betanote"><small class="beta">Beta</small> Mengo ist noch in der Testphase und wird gerade mit ausgewählten Gruppen ausprobiert. Wenn etwas hakt: Einstellungen → Rückmeldung.</p>':'')+'</div></main><div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div><div class="toast" id="toast" role="status" aria-live="polite"></div>';
   document.body.classList.remove("has-nav");
+}
+/* ===== Suche: Einstellungen, Funktionen, Hilfe, Rezepte, Freizeiten und Lager – Vorschläge schon beim Tippen ===== */
+function srClick(attrs){ var b = document.createElement("button"); b.hidden = true; Object.keys(attrs).forEach(function(k){ b.setAttribute(k, attrs[k]); }); document.body.appendChild(b); b.click(); b.remove(); }
+function srFlash(sel, tries){
+  tries = tries==null ? 12 : tries;
+  setTimeout(function(){
+    var el = typeof sel==="function" ? sel() : document.querySelector(sel);
+    if(!el){ if(tries>0) srFlash(sel, tries-1); return; }
+    if(el.tagName==="DETAILS") el.open = true;
+    el.scrollIntoView({block:"center"}); el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+  }, 90);
+}
+function srProj(){   // Funktion gehört zu einer Freizeit: die offene nehmen, sonst die nächste anstehende
+  if(S) return true;
+  var act = G.projects.filter(function(p){ return !isPast(p); }).sort(function(a,b){ return (a.start||"9").localeCompare(b.start||"9"); });
+  var p = act[0] || G.projects[0];
+  if(!p){ toast("Das gibt es in einer Freizeit – leg zuerst eine an"); return false; }
+  openProj(p.id); toast("In „"+p.name+"“"); return true;
+}
+function srTool(tb, sel){ if(S) srClick({"data-act":"projGo","data-k":tb}); else srClick({"data-tab":tb}); if(sel) srFlash(sel); }
+function srPTab(tb, sel){ if(!srProj()) return; if(tab!==tb){ tab = tb; render(); window.scrollTo(0,0); } if(sel) srFlash(sel); }
+function srPAct(act, extra, tb){ if(!srProj()) return; if(tb && tab!==tb){ tab = tb; render(); } var o = {"data-act":act}; Object.keys(extra||{}).forEach(function(k){ o[k] = extra[k]; }); setTimeout(function(){ srClick(o); }, 30); }
+function srAct(act, extra){ var o = {"data-act":act}; Object.keys(extra||{}).forEach(function(k){ o[k] = extra[k]; }); srClick(o); }
+function srMods(){ srPTab("start", ".mods"); }
+/* [Titel, Bereich, Suchwörter, Emoji, Ziel, Erklärung (für Hilfe-Fragen)] */
+var SR_FEAT = [
+  ["Wer isst was?", "Freizeit", "allergien allergie vegetarier vegan veganer laktose gluten halal pescetarisch essgewohnheiten unverträglichkeit diät", "🥗", function(){ srPTab("gruppe"); }],
+  ["Personenzahl & Hunger", "Freizeit", "personen teilnehmer anzahl wie viele gruppe gruppengröße hunger appetit kinder schätzen", "👥", function(){ srPTab("gruppe"); }],
+  ["Essensplan", "Freizeit", "essen gerichte mahlzeiten plan frühstück mittag abendessen tauschen vorschläge", "🍝", function(){ srPTab("gerichte"); }],
+  ["Einkaufsliste", "Freizeit", "einkauf einkaufen liste zettel mengen", "🛒", function(){ srPTab("einkauf"); }],
+  ["Einkaufsmodus (im Laden)", "Freizeit", "laden supermarkt abhaken kacheln wagen einkaufen", "🧺", function(){ srPTab("kaufen"); }],
+  ["Heute & Tagesplan", "Freizeit", "zeitplan heute tag uhrzeit kochen wann tagesplan aufgaben", "🕒", function(){ srPTab("zeitplan"); }],
+  ["Was ist übrig? (Reste)", "Freizeit", "reste übrig rest lernen nach der freizeit", "🍲", function(){ srPTab("reste"); }],
+  ["Zutaten pro Gericht", "Freizeit", "zutaten gericht liste kopieren", "🧾", function(){ srPTab("zutaten"); }],
+  ["Küchenausstattung", "Freizeit", "utensilien töpfe geräte ausstattung mitnehmen packliste", "🍳", function(){ srPTab("utensilien"); }],
+  ["Küchendienst-Plan", "Freizeit · Extra", "küchendienst dienst spüldienst abwasch gruppen einteilen", "🧽", function(){ srPAct("kdOpen"); }],
+  ["Hygiene-Protokoll & Kühlschrank", "Freizeit · Extra", "hygiene kühlschrank temperatur protokoll check", "🧼", function(){ srPAct("hyMenu"); }],
+  ["Rückmeldung per QR-Code", "Freizeit · Extra", "feedback rückmeldung qr code anonym bewertung teilnehmende", "⭐", function(){ srPAct("fbOpenSheet"); }],
+  ["Bunter Abend / Umfrage", "Freizeit · Extra", "umfrage abstimmung bunter abend wunschessen", "🎉", function(){ srPAct("evNew"); }],
+  ["Extras ein- und ausschalten", "Freizeit", "extras module funktionen einschalten ausschalten ausblenden", "🧩", srMods],
+  ["Team einladen / Freizeit teilen", "Freizeit", "teilen einladen team gemeinsam live mitplanen code link", "🤝", function(){ srPAct("shareOpen"); }],
+  ["Drucken / PDF", "Freizeit", "drucken pdf ausdrucken papier aushang", "🖨️", function(){ srPAct("printAll"); }],
+  ["Name & Datum ändern", "Freizeit", "bearbeiten umbenennen datum name ändern verschieben", "✏️", function(){ srPAct("editProj"); }],
+  ["Freizeit löschen", "Freizeit", "löschen entfernen freizeit weg", "🗑", function(){ srPTab("start", ".uefoot"); }],
+  ["Neue Freizeit anlegen", "Start", "neu anlegen freizeit erstellen", "＋", function(){ if(S) closeProj(); srAct("newProj"); }],
+  ["Einladung annehmen / beitreten", "Start", "beitreten einladung code join", "🔑", function(){ if(S) closeProj(); srAct("joinPrompt"); }],
+  ["Mengo-Konto (Anmelden mit E-Mail)", "Einstellungen", "konto anmelden login e-mail email registrieren passwort account abmelden geräte status abgleich", "☁️", function(){ srTool("mehr", ".acccard"); }],
+  ["Rückmeldung an das Mengo-Team", "Einstellungen", "fehler melden idee frage support kontakt entwickler", "💬", function(){ srTool("mehr", ".fbcard"); }],
+  ["Mengo lernt dazu", "Einstellungen", "lernen mengen genauer hochrechnung", "🧠", function(){ srAct("learnOv"); }],
+  ["Nur Lager (Lager-Modus)", "Einstellungen", "lager modus nur lager startseite", "📦", function(){ srTool("mehr", ".modec"); }],
+  ["Marken meiden", "Einstellungen", "marken boykott nestlé firma meiden markieren", "🚫", function(){ srTool("mehr", ".avoidc"); }],
+  ["Nutzungsstatistik", "Einstellungen", "statistik anonym nutzung tracking ausschalten", "📊", function(){ srTool("mehr", ".statsck"); }],
+  ["Sicherung & Daten", "Einstellungen", "sicherung backup export import daten alles löschen zurücksetzen", "💾", function(){ srTool("mehr", ".datac"); }],
+  ["Datenschutz", "Einstellungen", "datenschutz dsgvo privat daten speicherung", "🔒", function(){ srTool("mehr", ".dsc"); }],
+  ["Häufige Fragen", "Hilfe", "faq hilfe fragen", "❓", function(){ srTool("mehr", ".faqc"); }],
+  ["Einführung nochmal starten", "Hilfe", "tutorial einführung anleitung hilfe zeigen erklären", "🎓", function(){ tutStart(); }],
+  ["Kochbuch", "Werkzeuge", "kochbuch rezepte team rezeptsammlung", "📖", function(){ srAct("openBook"); }],
+  ["Eigenes Rezept anlegen", "Werkzeuge", "eigenes rezept neu foto link importieren", "📝", function(){ srAct("newRecipe"); }],
+  ["Lager & Vorräte", "Werkzeuge", "lager vorräte vorrat keller mhd haltbarkeit", "📦", function(){ srTool("lager"); }],
+  ["Geräte im Lager", "Werkzeuge", "geräte töpfe gaskocher thermobox ausleihen", "🔥", function(){ srAct("gearGo"); }],
+  ["Produkt-Scanner", "Werkzeuge", "scanner barcode scannen allergene prüfen kamera", "📷", function(){ srTool("scan"); }],
+  ["Hygiene & Wissen", "Werkzeuge", "wissen tipps hygiene regeln infektionsschutz", "💡", function(){ srTool("wissen"); }],
+  ["Küchenwecker", "Werkzeuge", "timer wecker uhr klingeln", "⏱", function(){ timerSheet(); }]
+];
+var SR_HELP = [
+  ["Wie lade ich mein Küchenteam ein?", "Öffne die Freizeit und tipp auf „Team einladen“. Du bekommst einen Code und einen Link – wer ihn öffnet, plant live mit.", function(){ srPAct("shareOpen"); }, "teilen einladen team"],
+  ["Wie trage ich Allergien ein?", "In der Freizeit unter „Wer isst was?“ zählst du, wie viele vegetarisch, vegan oder mit Allergie essen. Mengo plant die Alternativen mit. Namen bitte nicht eintragen.", function(){ srPTab("gruppe"); }, "allergie allergien vegetarisch"],
+  ["Wie habe ich Mengo auf PC und Handy gleich?", "Leg in den Einstellungen ein Mengo-Konto mit deiner E-Mail-Adresse an und melde dich auf dem anderen Gerät an. Dort siehst du auch, ob alles abgeglichen ist.", function(){ srTool("mehr", ".acccard"); }, "konto handy pc gerät e-mail anmelden"],
+  ["Wie installiere ich Mengo als App?", "Am Handy im Browser-Menü „Zum Startbildschirm hinzufügen“ wählen (iPhone: Teilen-Knopf). Dann startet Mengo wie eine App.", null, "installieren app startbildschirm homescreen"],
+  ["Wie ändere ich ein Gericht?", "Im Essensplan auf das Gericht tippen – dort kannst du tauschen, die Menge ändern oder das Rezept anpassen.", function(){ srPTab("gerichte"); }, "gericht tauschen ändern rezept"],
+  ["Was bedeutet „Beta“?", "Mengo ist noch in der Testphase und wird gerade mit ausgewählten Gruppen ausprobiert. Es kann noch Fehler geben – bitte über „Rückmeldung“ melden.", function(){ srTool("mehr", ".fbcard"); }, "beta test testphase alpha fehler"]
+];
+function srNorm(s){ return String(s||"").toLowerCase().replace(/ä/g,"a").replace(/ö/g,"o").replace(/ü/g,"u").replace(/ß/g,"ss").replace(/[^a-z0-9 ]+/g," "); }
+function srNear(a, b){   // höchstens ein Tippfehler (ab 5 Buchstaben)
+  if(a.length<5 || Math.abs(a.length-b.length)>1) return false;
+  var i = 0, j = 0, e = 0;
+  while(i<a.length && j<b.length){ if(a[i]===b[j]){ i++; j++; continue; } if(++e>1) return false; if(a.length>b.length) i++; else if(b.length>a.length) j++; else { i++; j++; } }
+  return e + (a.length-i) + (b.length-j) <= 1;
+}
+function srScore(q, title, keys){
+  var t = srNorm(title), k = srNorm(keys), all = (t+" "+k).split(" ").filter(Boolean), tw = t.split(" ").filter(Boolean), ws = q.split(" ").filter(Boolean), sc = 0;
+  if(!ws.length) return 0;
+  if(t.indexOf(q)===0) sc += 100;
+  for(var i=0; i<ws.length; i++){
+    var w = ws[i], best = 0;
+    for(var j=0; j<all.length; j++){
+      var a = all[j], inT = j<tw.length, v = 0;
+      if(a===w) v = inT?70:50; else if(a.indexOf(w)===0) v = inT?60:40; else if(w.length>=3 && a.indexOf(w)>0) v = 20; else if(w.length>=5 && srNear(w, a.slice(0, w.length+1)) ) v = 15;
+      if(v>best) best = v;
+    }
+    if(!best) return 0;
+    sc += best;
+  }
+  return sc;
+}
+var SR_CUR = [], srLastQ = "";
+var SR_STOP = ["wie","wo","was","ich","kann","man","mein","meine","der","die","das","ein","eine","einen","ist","mit","auf","in","zu","und","fur","geht","finde"];
+function srItems(){
+  var L = [];
+  SR_FEAT.forEach(function(f){ L.push({g:"Funktionen & Einstellungen", t:f[0], s:f[1], k:f[2], ic:f[3], go:f[4]}); });
+  SR_HELP.forEach(function(f){ L.push({g:"Hilfe", t:f[0], s:"Kurz erklärt", k:f[3]+" "+f[1], ic:"❓", help:f}); });
+  (FK_CONTENT.faq||[]).forEach(function(f, i){ L.push({g:"Hilfe", t:f[0], s:"Häufige Frage", k:f[1], ic:"❓", help:[f[0], f[1], null]}); });
+  Object.keys(RECIPES).forEach(function(id){ var r = RECIPES[id]; if(!r || !r.name) return; L.push({g:"Rezepte", t:r.name, s:(r.meal||"Rezept")+(G.own&&G.own.some(function(o){ return o.id===id; })?" · eigenes":""), k:(r.ing||[]).map(function(x){ return x.n||x[0]||""; }).join(" "), ic:r.e||"🍽", go:function(){ var pi = S ? S.plan.map(function(x){ return x.rid; }).indexOf(id) : -1; openRecipe(id, pi>=0?pi:null); }, low:true}); });
+  G.projects.forEach(function(p){ L.push({g:"Freizeiten", t:p.name, s:(p.start?fRange(p.start,p.end):"ohne Datum")+(isPast(p)?" · vorbei":""), k:"freizeit", ic:"🏕", go:function(){ openProj(p.id); }}); });
+  G.lager.forEach(function(l){
+    L.push({g:"Lager", t:l.name, s:"Lager", k:"lager vorräte", ic:"📦", go:function(){ if(S) closeProj(); curLager = l.id; lagerMode = "food"; tab = "lager"; render(); window.scrollTo(0,0); }});
+    (G.inv[l.id]||[]).forEach(function(x){ L.push({g:"Lager", t:x.n, s:"im Lager „"+l.name+"“", k:"", ic:"🥫", low:true, go:function(){ if(S) closeProj(); curLager = l.id; lagerMode = "food"; tab = "lager"; render(); setTimeout(function(){ srAct("editItem", {"data-id":x.id}); }, 40); }}); });
+  });
+  return L;
+}
+var SR_START = ["Wer isst was?", "Mengo-Konto (Anmelden mit E-Mail)", "Team einladen / Freizeit teilen", "Einkaufsmodus (im Laden)", "Küchendienst-Plan", "Drucken / PDF"];
+function srResults(q){
+  q = srNorm(q).replace(/\s+/g," ").trim();
+  var qs = q.split(" ").filter(function(w){ return SR_STOP.indexOf(w)<0; }); if(qs.length) q = qs.join(" ");
+  var L = srItems();
+  if(!q) return L.filter(function(x){ return SR_START.indexOf(x.t)>=0; }).sort(function(a,b){ return SR_START.indexOf(a.t)-SR_START.indexOf(b.t); });
+  var R = [];
+  L.forEach(function(x){ var s = srScore(q, x.t, x.k); if(s){ if(x.low) s -= 8; if(x.g==="Hilfe") s -= 12; R.push([s, x]); } });
+  R.sort(function(a,b){ return b[0]-a[0]; });
+  return R.slice(0, 30).map(function(r){ return r[1]; });
+}
+function srMark(t, q){
+  var ws = srNorm(q).split(" ").filter(function(w){ return w.length>0; }); if(!ws.length) return esc(t);
+  var n = srNorm(t), out = "", i = 0;
+  // Buchstaben-genau markieren: srNorm ändert die Länge nur bei ß (→ ss), darum hier zeichenweise
+  var map = [], nn = ""; for(var c=0; c<t.length; c++){ var x = srNorm(t[c]); for(var d=0; d<x.length; d++){ map.push(c); } nn += x; }
+  var hit = new Array(t.length).fill(false);
+  ws.forEach(function(w){ var re = new RegExp("(^| )"+w.replace(/[^a-z0-9]/g,""), "g"), m; while((m = re.exec(nn))){ var st = m.index + m[1].length; for(var k=st; k<st+w.length && k<map.length; k++) hit[map[k]] = true; if(re.lastIndex===m.index) re.lastIndex++; } });
+  for(i=0; i<t.length; i++){ out += hit[i] && !(i>0 && hit[i-1]) ? '<mark>' : ''; out += esc(t[i]); out += hit[i] && !(i+1<t.length && hit[i+1]) ? '</mark>' : ''; }
+  return out;
+}
+function srRender(){
+  var inp = $("srQ"), box = $("srRes"); if(!inp || !box) return;
+  var q = inp.value; srLastQ = q; SR_CUR = srResults(q);
+  var h = '', lastG = '';
+  if(!srNorm(q).trim()) h += '<p class="lab">Oft gesucht</p>';
+  SR_CUR.forEach(function(x, i){
+    if(srNorm(q).trim() && x.g!==lastG){ lastG = x.g; h += '<p class="lab">'+esc(x.g)+'</p>'; }
+    h += '<button class="srrow" data-act="srGo" data-i="'+i+'"><span class="sr-ic" aria-hidden="true">'+esc(x.ic)+'</span><span class="sr-tx"><b>'+srMark(x.t, q)+'</b><small>'+esc(x.s)+'</small></span><span class="chev">›</span></button>';
+  });
+  if(!SR_CUR.length) h += '<div class="srnone">'+mengoSvg()+'<p>Dazu finde ich nichts.<br><span class="muted small">Probier ein anderes Wort – oder schreib uns über „Rückmeldung“, was dir fehlt.</span></p><button class="btn" data-act="srFb">Rückmeldung schreiben</button></div>';
+  box.innerHTML = h;
+}
+function srOpen(){
+  showSheet('<div class="sh-head srhead"><label class="srbox">'+icon("search",20)+'<input id="srQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="Suchen – z. B. Allergien, Konto, Drucken" aria-label="In Mengo suchen"></label><button class="x" data-act="close" aria-label="Schließen">✕</button></div><div id="srRes" class="srres" role="listbox"></div>');
+  var inp = $("srQ"); inp.value = ""; inp.addEventListener("input", srRender);
+  inp.addEventListener("keydown", function(e){ if(e.key==="Enter" && SR_CUR.length){ e.preventDefault(); srGo(0); } });
+  srRender(); setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 60);
+}
+function srGo(i){
+  var x = SR_CUR[i]; if(!x) return;
+  try{ useTrack("a", "srHit"); }catch(e){}
+  if(x.help){
+    var hp = x.help; SR_HELPGO = hp[2];
+    showSheet(sheetHead("❓ Kurz erklärt")+'<h3 class="srh">'+esc(hp[0])+'</h3><p>'+esc(hp[1])+'</p><div class="sh-foot">'+(hp[2]?'<button class="btn primary" data-act="srHelpGo">Zeig mir die Stelle</button>':'')+'<button class="btn" data-act="srOpen">Zurück zur Suche</button></div>');
+    return;
+  }
+  closeSheet(); setTimeout(function(){ x.go(); }, 20);
+}
+var SR_HELPGO = null;
+/* ===== Mitmach-Einführung: Mengo zeigt in der echten App, wo was ist ===== */
+var TUT_STEPS = [
+  {id:"neu", sel:".bigadd", tap:1, t:"Leg deine erste Freizeit an – tipp auf „Neue Freizeit“.", done:function(){ return !!S || sheetOpen(); }},
+  {id:"wiz", wait:1, t:"Beantworte die paar Fragen: Name, wie viele mitessen, welche Vorlage. Ich warte hier 🙂", done:function(){ return !!S && !sheetOpen(); }, back:function(){ return !S && !sheetOpen() ? 0 : -1; }},
+  {id:"ue", sel:".nxcard", t:"Das ist die Übersicht. Hier steht immer, was als Nächstes dran ist – erst planen, dann einkaufen, dann kochen."},
+  {id:"essen", sel:'nav.bottom [data-tab="gerichte"]', tap:1, t:"Tipp auf „Essen“.", done:function(){ return tab==="gerichte"; }},
+  {id:"essen2", t:"Dein Essensplan. Tipp auf ein Gericht, um es zu tauschen oder das Rezept zu sehen. Ist eine Lücke frei, schlage ich passende Gerichte vor."},
+  {id:"einkauf", sel:'nav.bottom [data-tab="einkauf"]', tap:1, t:"Jetzt „Einkauf“.", done:function(){ return tab==="einkauf"; }},
+  {id:"einkauf2", sel:'main [data-tab="kaufen"]', t:"Die Einkaufsliste rechne ich selbst aus – für alle Gerichte und Personen. Im Laden tippst du auf „Einkaufsmodus“: große Kacheln zum Abhaken."},
+  {id:"heute", sel:'nav.bottom [data-tab="zeitplan"]', tap:1, t:"Und „Heute“.", done:function(){ return tab==="zeitplan"; }},
+  {id:"heute2", t:"Während der Freizeit siehst du hier, was wann gekocht wird und was noch zu tun ist."},
+  {id:"such", sel:".phead .srbtn", t:"Du suchst etwas? Über die Lupe findest du jede Funktion – tipp z. B. „Allergien“ oder „Drucken“."},
+  {id:"mehr", sel:'[data-act="helpFromProj"]', t:"Unter den drei Punkten: Scanner, Kochbuch, Einstellungen und Hilfe. Dort kannst du diese Einführung jederzeit nochmal starten."}
+];
+var TUT = null;
+function tutStart(){
+  closeSheet();
+  if(G.mode==="lager"){ toast("Die Einführung zeigt das Planen von Freizeiten – stell dazu in den Einstellungen auf „Freizeiten planen“"); return; }
+  if(!S){ var act = G.projects.filter(function(p){ return !isPast(p); }); if(act.length) openProj(act[0].id); }
+  TUT = {i: S ? 2 : 0, shown:-1};
+  if(S){ tab = "start"; render(); window.scrollTo(0,0); } else { tab = "home"; render(); }
+  try{ useTrack("a", "tutStart"); }catch(e){}
+  clearInterval(tutStart._iv); tutStart._iv = setInterval(tutTick, 250); tutTick();
+}
+function tutEnd(done){
+  clearInterval(tutStart._iv); TUT = null;
+  ["tutDim","tutRing","tutBub"].forEach(function(id){ var e = $(id); if(e) e.remove(); });
+  G.hints = G.hints||{}; G.hints.tut = 1; save();
+  toast(done ? "🎉 Fertig! Die Einführung findest du jederzeit in den Einstellungen" : "Einführung beendet – in den Einstellungen kannst du sie neu starten");
+}
+function tutNext(){ if(!TUT) return; TUT.i++; if(TUT.i>=TUT_STEPS.length){ try{ useTrack("a", "tutDone"); }catch(e){} tutEnd(true); return; } tutTick(); }
+function tutEl(id, cls){ var e = $(id); if(!e){ e = document.createElement("div"); e.id = id; if(cls) e.className = cls; document.body.appendChild(e); } return e; }
+function tutTick(){
+  if(!TUT) return;
+  var st = TUT_STEPS[TUT.i];
+  if(TUT.i>=2 && !S){ tutEnd(false); return; }
+  if(st.back){ var b = st.back(); if(b>=0){ TUT.i = b; st = TUT_STEPS[b]; } }
+  if(st.done && st.done()){ tutNext(); return; }
+  var dim = tutEl("tutDim"), ring = tutEl("tutRing"), bub = tutEl("tutBub");
+  var hide = sheetOpen() && !st.wait;
+  [dim, ring, bub].forEach(function(e){ e.hidden = hide; });
+  if(hide) return;
+  if(TUT.shown!==TUT.i){
+    TUT.shown = TUT.i;
+    var last = TUT.i===TUT_STEPS.length-1;
+    bub.innerHTML = '<div class="tm">'+mengoSvg()+'</div><div class="tutx"><p>'+esc(st.t)+'</p><div class="tutb"><span class="tutn">'+(TUT.i+1)+' / '+TUT_STEPS.length+'</span><span>'+(st.tap||st.wait?'':'<button class="btn primary sm" data-act="tutNext">'+(last?'Fertig':'Weiter')+'</button>')+'<button class="link" data-act="tutEnd">Beenden</button></span></div></div>';
+    var el0 = st.sel && document.querySelector(st.sel);
+    if(el0 && !el0.closest("nav.bottom,header")){ var r0 = el0.getBoundingClientRect(); if(r0.top<80 || r0.bottom>innerHeight-120) el0.scrollIntoView({block:"center"}); }
+  }
+  var el = st.sel && document.querySelector(st.sel), r = el && el.getBoundingClientRect();
+  if(r && r.width>0 && r.height>0){
+    var p = 6, x = Math.max(0, r.left-p), y = Math.max(0, r.top-p), w = r.width+2*p, h = r.height+2*p, W = innerWidth, H = innerHeight;
+    dim.hidden = false; ring.hidden = false;
+    dim.style.clipPath = 'path(evenodd, "M0 0H'+W+'V'+H+'H0Z M'+x+' '+y+'h'+w+'v'+h+'h-'+w+'Z")';
+    ring.style.cssText = 'left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px';
+    var bh = bub.offsetHeight || 120, below = y+h+12, above = y-12-bh;
+    var top = (below+bh < H-8) ? below : (above>8 ? above : Math.max(8, H-bh-90));
+    bub.style.top = top+'px'; bub.style.bottom = 'auto';
+  } else {
+    dim.hidden = true; ring.hidden = true;
+    if(st.wait){ bub.style.top = 'calc(10px + env(safe-area-inset-top))'; bub.style.bottom = 'auto'; }
+    else { bub.style.top = 'auto'; bub.style.bottom = 'calc(84px + env(safe-area-inset-bottom))'; }
+  }
 }
 /* ===== Anonyme Nutzungsstatistik: zählt nur, welche Bereiche und Knöpfe wie oft benutzt werden ===== */
 var USE = (function(){ try{ var o = JSON.parse(localStorage.getItem("fk-use")||"null"); if(o && o.d) return o; }catch(e){} return {d:"", t:{}, a:{}}; })(), useT = null;
@@ -6927,9 +7184,17 @@ document.addEventListener("click", function(e){
     case "nwTpl": NW.tpl = t.getAttribute("data-t"); nwSheet(); break;
     case "nwCreate": nwCreate(); break;
     case "sugPick": var sgd = t.getAttribute("data-day"), sgk = t.getAttribute("data-slot"), sgr = t.getAttribute("data-rid"); if(!RECIPES[sgr]) break; S.plan.push(withWho({rid:sgr, day:sgd, slot:sgk})); if(G.learn && G.learn.auto) learnAutoApply(); save(); renderKeepScroll(); toast(RECIPES[sgr].e+" "+RECIPES[sgr].name+" eingeplant"); break;
-    case "homeMenu": showSheet(sheetHead("Werkzeuge")+'<div class="menu hmenu"><button class="btn wide" data-act="openBook">'+icon("book",20)+' Kochbuch <small>Rezepte vom Team</small></button><button class="btn wide" data-tab="lager">'+icon("lager",20)+' Lager <small>Vorräte & Geräte</small></button><button class="btn wide" data-tab="scan">'+icon("scan",20)+' Scanner <small>Allergene prüfen</small></button><button class="btn wide" data-tab="wissen">'+icon("wissen",20)+' Wissen <small>Hygiene & Tipps</small></button><button class="btn wide" data-tab="mehr">'+icon("settings",20)+' Konto & Einstellungen</button><button class="link" data-act="modePick" data-m="lager">Du kümmerst dich nur ums Lager? Lager-Modus</button></div>'); break;
+    case "homeMenu": showSheet(sheetHead("Werkzeuge")+'<button class="srfake" data-act="srOpen">'+icon("search",20)+'<span>Suchen – z. B. Allergien, Konto</span></button><div class="menu hmenu"><button class="btn wide" data-act="openBook">'+icon("book",20)+' Kochbuch <small>Rezepte vom Team</small></button><button class="btn wide" data-tab="lager">'+icon("lager",20)+' Lager <small>Vorräte & Geräte</small></button><button class="btn wide" data-tab="scan">'+icon("scan",20)+' Scanner <small>Allergene prüfen</small></button><button class="btn wide" data-tab="wissen">'+icon("wissen",20)+' Wissen <small>Hygiene & Tipps</small></button><button class="btn wide" data-tab="mehr">'+icon("settings",20)+' Konto & Einstellungen</button><button class="link" data-act="modePick" data-m="lager">Du kümmerst dich nur ums Lager? Lager-Modus</button></div>'); break;
     case "introNext": introStep = Math.min(2, introStep+1); renderIntro(); break;
     case "introDone": G.hints = G.hints||{}; G.hints.onb = 1; save(); tab = "home"; render(); break;
+    case "introTut": G.hints = G.hints||{}; G.hints.onb = 1; save(); tab = "home"; render(); tutStart(); break;
+    case "tutStart": tutStart(); break;
+    case "tutNext": tutNext(); break;
+    case "tutEnd": tutEnd(false); break;
+    case "srOpen": srOpen(); break;
+    case "srGo": srGo(Number(t.getAttribute("data-i"))); break;
+    case "srHelpGo": var shg = SR_HELPGO; closeSheet(); if(shg) setTimeout(shg, 20); break;
+    case "srFb": closeSheet(); srTool("mehr"); setTimeout(function(){ srAct("fbNew"); }, 80); break;
     case "useDays": useAdm.days = Number(t.getAttribute("data-n")); useAdm.data = null; useLoad(); renderKeepScroll(); break;
     case "statsT": G.noStats = !t.checked; if(G.noStats){ USE = {d:"", t:{}, a:{}}; try{ localStorage.removeItem("fk-use"); }catch(err){} } save(); toast(G.noStats?"Statistik ausgeschaltet":"Danke! 📊 Statistik eingeschaltet"); break;
     case "pmMenu": pmMenu(t.getAttribute("data-id")); break;
