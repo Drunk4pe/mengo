@@ -1042,6 +1042,10 @@ nav.bottom .nav[data-tab=zeitplan].on,nav.bottom .nav[data-tab=zeitplan].on svg{
 .btn.sm{padding:8px 16px;min-height:0}
 #tutDim[hidden],#tutRing[hidden],#tutBub[hidden]{display:none!important}
 .cookdiet{background:#eaf5ec;border:1px solid #bfe0c7;border-radius:14px;padding:10px 14px;margin:10px 0;font-size:15px;line-height:1.45}.cookdiet p{margin:0 0 4px}.cookdiet ul{margin:4px 0 0;padding-left:18px}.cookdiet.sum{background:#f3f8f2}
+.ecob{font-size:13px;margin-left:2px;vertical-align:1px}
+.ecocard summary{cursor:pointer;list-style:none}.ecocard summary::-webkit-details-marker{display:none}.ecocard p{margin:10px 0 0;line-height:1.45}.ecobtns{flex-wrap:wrap;margin-top:10px}
+.ecolist{padding-left:18px;line-height:1.6}
+.it{position:relative}.offb{border:0;background:none;font-size:17px;padding:6px 6px;margin-left:auto;opacity:.55;cursor:pointer;flex:none}.offb:hover{opacity:1}
 </style>
 <style>
 /* Ladebildschirm: Mengo rollt, bis die App bereit ist */
@@ -1148,8 +1152,8 @@ function allergens(name){
   var n = lc(name), t = [];
   var veganish = has(n,["vegan","pflanzl","hafer-cuisine","hafercuisine","haferdrink","sojadrink","mandeldrink","kokosdrink"]);
   if(!has(n,["glutenfrei","mehligkochend","mehlig kochend","reismehl","maismehl","maisstärke","kartoffelstärke","speisestärke","reisnudel","glasnudel"]) &&
-     has(n,["mehl","nudel","spaghetti","penne","fusilli","makkaroni","maccheroni","farfalle","tortellini","lasagne","spätzle","semmel","brötchen","brot","toast","wrap","tortilla","paniermehl","semmelbrösel","couscous","bulgur","grieß","dinkel","weizen","roggen","gerste","röstzwiebel","müsli","keks","kuchen","sojasauce","teriyaki","bier","croutons","pizzateig","blätterteig","knödel","schupfnudel","gnocchi"])) t.push("gluten");
-  var milk = has(n,["milch","sahne","butter","käse","kaese","quark","joghurt","jogurt","schmand","crème","creme fra","mozzarella","parmesan","grana","feta","frischkäse","mascarpone","ricotta","nougat","milchschokolade","buttermilch","kefir","molke"]);
+     has(n,["haferflocken","porridge","gnocchi","mehl","nudel","spaghetti","penne","fusilli","makkaroni","maccheroni","farfalle","tortellini","lasagne","spätzle","semmel","brötchen","brot","toast","wrap","tortilla","paniermehl","semmelbrösel","couscous","bulgur","grieß","dinkel","weizen","roggen","gerste","röstzwiebel","müsli","keks","kuchen","sojasauce","teriyaki","bier","croutons","pizzateig","blätterteig","knödel","schupfnudel","gnocchi"])) t.push("gluten");
+  var milk = has(n,["milch","sahne","butter","käse","kaese","quark","joghurt","jogurt","schmand","crème","creme fra","mozzarella","parmesan","grana","feta","gouda","emmentaler","edamer","cheddar","camembert","halloumi","raclette","burrata","frischkäse","mascarpone","ricotta","nougat","milchschokolade","buttermilch","kefir","molke"]);
   if(has(n,["milchreis"]) && !has(n,["milch,","und milch"])) milk = false;
   if(has(n,["kokosmilch","kokos-milch","hafermilch","sojamilch","mandelmilch","erdnussbutter","kakaobutter"])) milk = has(n,["sahne","käse"]) && !has(n,["kokos"]);
   if(milk && !veganish) t.push("milch");
@@ -1749,7 +1753,88 @@ var FK_RECIPES = [
 {id:"nudelauflauf", prep:[[-90,"Nudeln vorkochen, Soße machen"],[-50,"Ofen an, Auflauf schichten"],[-40,"Auflauf in den Ofen"]], name:"Nudelauflauf mit Gemüse", e:"🥘", meal:"Mittag/Abend", base:10,
  tip:"Ideal für große Gruppen: in mehreren Auflaufformen oder auf tiefen Blechen. Nudeln nur halb gar kochen, sie ziehen im Ofen nach.",
  ing:[["Nudeln (Penne)",1000,"g"],["Brokkoli",2,"Stk"],["Paprika",3,"Stk"],["Zucchini",2,"Stk"],["Kochschinken gewürfelt",300,"g",{opt:true}],["Sahne",600,"ml"],["Milch",600,"ml"],["Eier",4,"Stk"],["Geriebener Käse",600,"g"],["Salz",2,"TL"],["Pfeffer",1,"TL"],["Muskat",0.5,"TL"],["Butter (für die Formen)",1,"EL"]],
- steps:["Nudeln 2 Min. kürzer als angegeben kochen.","Gemüse klein schneiden, Brokkoli kurz blanchieren.","Sahne, Milch, Eier, Salz, Pfeffer, Muskat verquirlen.","Nudeln, Gemüse (und Schinken) in gefettete Formen, Guss darüber, Käse drauf.","Bei 180 °C ca. 30 Min. backen."]}
+ steps:["Nudeln 2 Min. kürzer als angegeben kochen.","Gemüse klein schneiden, Brokkoli kurz blanchieren.","Sahne, Milch, Eier, Salz, Pfeffer, Muskat verquirlen.","Nudeln, Gemüse (und Schinken) in gefettete Formen, Guss darüber, Käse drauf.","Bei 180 °C ca. 30 Min. backen."]},
+{id:"linsendal", prep:[[-60,"Zwiebeln, Knoblauch, Ingwer schneiden"],[-40,"Dal ansetzen, Reis aufsetzen"]], name:"Rotes Linsen-Dal mit Reis", e:"🍛", meal:"Mittag/Abend", base:10,
+ tip:"Rote Linsen zerfallen von selbst – kein Einweichen nötig. Mild würzen, Chili extra hinstellen. Schmeckt aufgewärmt noch besser.",
+ ing:[["Rote Linsen",800,"g"],["Reis",800,"g"],["Kokosmilch (Dose)",2,"Dose"],["Stückige Tomaten (Dose)",2,"Dose"],["Zwiebeln",3,"Stk"],["Knoblauch",4,"Zehe"],["Ingwer frisch",30,"g"],["Gemüsebrühe",1500,"ml"],["Rapsöl",4,"EL"],["Currypulver",3,"EL",{s:"g"}],["Kurkuma",2,"TL"],["Kreuzkümmel",2,"TL"],["Salz",2,"TL"],["Zitrone",1,"Stk"],["Blattspinat TK",450,"g",{opt:true}]],
+ steps:["Zwiebeln, Knoblauch und Ingwer fein würfeln, in Öl glasig dünsten.","Currypulver, Kurkuma und Kreuzkümmel kurz mitrösten.","Linsen, Tomaten, Brühe und Kokosmilch dazu, 20–25 Min. leise köcheln, oft umrühren.","Reis kochen. Dal mit Salz und Zitronensaft abschmecken, wer mag Spinat unterrühren."]},
+{id:"kartoffelauflauf", prep:[[-90,"Kartoffeln schälen und in Scheiben schneiden"],[-60,"Ofen auf 200 °C vorheizen, Auflauf schichten"]], name:"Kartoffel-Gemüse-Auflauf", e:"🥔", meal:"Mittag/Abend", base:10,
+ tip:"Kartoffelscheiben dünn schneiden (Hobel!), sonst werden sie nicht gar. Mehrere flache Formen statt einer tiefen.",
+ ing:[["Kartoffeln festkochend",3000,"g"],["Brokkoli",2,"Stk"],["Karotten",800,"g"],["Zwiebeln",2,"Stk"],["Sahne",600,"ml"],["Milch",600,"ml"],["Eier",4,"Stk"],["Reibekäse",500,"g"],["Salz",2,"TL"],["Pfeffer",1,"TL"],["Muskat",1,"TL"],["Butter (für die Form)",2,"EL",{s:"f"}]],
+ steps:["Kartoffeln und Karotten in dünne Scheiben schneiden, Brokkoli in kleine Röschen teilen und 3 Min. vorkochen.","Sahne, Milch, Eier, Salz, Pfeffer und Muskat verquirlen.","Gemüse in gefettete Formen schichten, Guss darüber, Käse drauf.","Bei 200 °C ca. 45–50 Min. backen, bis die Kartoffeln weich sind."]},
+{id:"ratatouille", prep:[[-75,"Gemüse waschen und würfeln (Helfer einteilen!)"],[-40,"Ratatouille ansetzen, Reis aufsetzen"]], name:"Ratatouille mit Reis", e:"🍆", meal:"Mittag/Abend", base:10,
+ tip:"Im Sommer mit Gemüse aus der Region am besten und günstigsten. Viel Schnippelarbeit – gut als Gemeinschaftsaktion.",
+ ing:[["Reis",800,"g"],["Zucchini",4,"Stk"],["Aubergine",2,"Stk"],["Paprika",4,"Stk"],["Zwiebeln",3,"Stk"],["Knoblauch",4,"Zehe"],["Stückige Tomaten (Dose)",3,"Dose"],["Olivenöl",6,"EL",{s:"f"}],["Kräuter der Provence",3,"TL"],["Salz",2,"TL"],["Pfeffer",1,"TL"],["Zucker",1,"TL",{s:"g"}],["Feta",400,"g",{opt:true}]],
+ steps:["Zwiebeln und Knoblauch würfeln, in Öl anschwitzen.","Paprika, Aubergine und Zucchini würfeln und nacheinander mitbraten.","Tomaten und Kräuter dazu, mit Salz, Pfeffer und Zucker würzen, 25 Min. schmoren.","Reis kochen. Feta extra hinstellen."]},
+{id:"kuerbissuppe", prep:[[-75,"Kürbis und Kartoffeln schälen und würfeln"],[-45,"Suppe ansetzen"]], name:"Kürbis-Karotten-Suppe mit Brot", e:"🎃", meal:"Mittag/Abend", base:10,
+ tip:"Hokkaido muss nicht geschält werden. Außerhalb der Kürbis-Saison einfach nur Karotten nehmen. Pürierstab nicht vergessen!",
+ ing:[["Hokkaido-Kürbis",2500,"g"],["Karotten",1000,"g"],["Kartoffeln mehligkochend",600,"g"],["Zwiebeln",3,"Stk"],["Ingwer frisch",30,"g"],["Gemüsebrühe",3000,"ml"],["Kokosmilch (Dose)",2,"Dose"],["Rapsöl",4,"EL"],["Salz",2,"TL"],["Pfeffer",1,"TL"],["Currypulver",1,"EL",{s:"g"}],["Bauernbrot",1500,"g"],["Kürbiskerne",150,"g",{opt:true}]],
+ steps:["Kürbis entkernen, mit Karotten, Kartoffeln und Zwiebeln grob würfeln.","Zwiebeln und Ingwer in Öl andünsten, Gemüse und Curry kurz mitbraten.","Mit Brühe aufgießen, 25 Min. köcheln, bis alles weich ist.","Kokosmilch dazu, fein pürieren, abschmecken. Mit Brot und Kürbiskernen servieren."]},
+{id:"gemueselasagne", prep:[["v","Lasagne am Vortag vorbereiten spart Stress"],[-100,"Gemüsesoße und Béchamel kochen"],[-60,"Lasagne schichten, Ofen 180 °C"]], name:"Gemüse-Lasagne", e:"🫕", meal:"Mittag/Abend", base:10,
+ tip:"Lasagneplatten ohne Vorkochen nehmen und die Soße etwas flüssiger lassen. Große Bleche statt kleiner Formen.",
+ ing:[["Lasagneplatten",750,"g"],["Zucchini",3,"Stk"],["Karotten",600,"g"],["Paprika",3,"Stk"],["Zwiebeln",3,"Stk"],["Passierte Tomaten",2000,"g"],["Tomatenmark",2,"EL"],["Butter",120,"g"],["Mehl",120,"g"],["Milch",1500,"ml"],["Reibekäse",500,"g"],["Olivenöl",4,"EL"],["Oregano getrocknet",2,"TL"],["Salz",3,"TL"],["Pfeffer",1,"TL"],["Muskat",1,"TL"]],
+ steps:["Gemüse klein würfeln, in Öl anbraten, Tomatenmark und passierte Tomaten dazu, mit Oregano, Salz, Pfeffer 15 Min. köcheln.","Für die Béchamel Butter schmelzen, Mehl einrühren, nach und nach Milch dazu, aufkochen, mit Salz und Muskat würzen.","Abwechselnd Gemüsesoße, Platten und Béchamel schichten, oben Béchamel und Käse.","Bei 180 °C ca. 40 Min. backen, 10 Min. ruhen lassen, dann schneiden."]},
+{id:"linseneintopf", prep:[[-90,"Gemüse schälen und würfeln"],[-60,"Eintopf ansetzen"]], name:"Linseneintopf mit Brot", e:"🥣", meal:"Mittag/Abend", base:10,
+ tip:"Braune Linsen müssen nicht eingeweicht werden. Ein Schuss Essig zum Schluss macht ihn erst richtig gut. Würstchen extra warm machen.",
+ ing:[["Tellerlinsen (braun)",1000,"g"],["Kartoffeln festkochend",1200,"g"],["Karotten",800,"g"],["Lauch",2,"Stk"],["Knollensellerie",300,"g"],["Zwiebeln",3,"Stk"],["Gemüsebrühe",4000,"ml"],["Rapsöl",4,"EL"],["Lorbeerblätter",3,"Stk"],["Majoran",2,"TL"],["Essig",4,"EL"],["Salz",2,"TL"],["Pfeffer",1,"TL"],["Bauernbrot",1200,"g"],["Wiener Würstchen",10,"Stk",{opt:true}]],
+ steps:["Zwiebeln, Karotten, Sellerie, Lauch und Kartoffeln würfeln.","Zwiebeln in Öl andünsten, Gemüse kurz mitbraten.","Linsen, Brühe, Lorbeer und Majoran dazu, 35–40 Min. köcheln, bis die Linsen weich sind.","Mit Essig, Salz und Pfeffer abschmecken. Würstchen getrennt erhitzen, Brot dazu."]},
+{id:"kartoffelpuffer", prep:[[-75,"Kartoffeln reiben (Küchenmaschine!), Apfelmus bereitstellen"],[-45,"Pfannen heiß machen"]], name:"Kartoffelpuffer mit Apfelmus", e:"🥞", meal:"Mittag/Abend", base:10,
+ tip:"Puffer im Ofen bei 100 °C warm halten, bis alle fertig sind. Mehrere Pfannen gleichzeitig – sonst dauert es ewig.",
+ ing:[["Kartoffeln festkochend",3000,"g"],["Zwiebeln",3,"Stk"],["Eier",6,"Stk"],["Mehl",150,"g"],["Salz",2,"TL"],["Pfeffer",1,"TL"],["Rapsöl (zum Braten)",500,"ml",{s:"f"}],["Apfelmus",2000,"g"]],
+ steps:["Kartoffeln schälen, fein reiben und gut ausdrücken. Zwiebeln fein reiben.","Mit Eiern, Mehl, Salz und Pfeffer zu einem Teig mischen.","Öl in Pfannen erhitzen, flache Puffer von beiden Seiten goldbraun braten.","Auf Küchenpapier abtropfen lassen, im Ofen warm halten, mit Apfelmus servieren."]},
+{id:"semmelknoedel", prep:[["v","Knödelbrot kaufen oder Semmeln vom Vortag würfeln"],[-90,"Knödelteig machen, 15 Min. ziehen lassen"],[-45,"Pilzsoße kochen, Knödelwasser aufsetzen"]], name:"Semmelknödel mit Pilzrahmsoße", e:"🍄", meal:"Mittag/Abend", base:10,
+ tip:"Einen Probeknödel kochen – zerfällt er, etwas mehr Semmelbrösel in den Teig. Wasser nur leise sieden lassen, nicht sprudeln.",
+ ing:[["Knödelbrot (Semmelwürfel)",1000,"g"],["Milch",1000,"ml"],["Eier",8,"Stk"],["Zwiebeln",4,"Stk"],["Petersilie",2,"Bund"],["Butter",80,"g"],["Champignons",2000,"g"],["Sahne",600,"ml"],["Gemüsebrühe",500,"ml"],["Speisestärke",3,"EL"],["Salz",3,"TL"],["Pfeffer",1,"TL"],["Muskat",1,"TL"],["Semmelbrösel",100,"g",{opt:true}]],
+ steps:["Milch erwärmen, über das Knödelbrot gießen. Zwiebeln würfeln, in Butter dünsten, mit Eiern, Petersilie, Salz, Muskat dazu und alles gut verkneten, 15 Min. ziehen lassen.","Mit nassen Händen Knödel formen und in leise siedendem Salzwasser 20 Min. ziehen lassen.","Champignons in Scheiben schneiden, mit den restlichen Zwiebeln anbraten, mit Brühe und Sahne ablöschen.","Soße mit angerührter Stärke binden, mit Salz und Pfeffer abschmecken."]},
+{id:"bratreis", prep:[["v","Reis am Vortag kochen – kalter Reis brät am besten"],[-45,"Gemüse schneiden"]], name:"Gebratener Gemüsereis", e:"🍚", meal:"Mittag/Abend", base:10,
+ tip:"Am besten mit Reis vom Vortag – perfekt, um Reste aufzubrauchen. Sojasoße extra hinstellen.",
+ ing:[["Reis",1000,"g"],["Karotten",600,"g"],["Paprika",3,"Stk"],["Erbsen TK",750,"g"],["Mais (Dose)",2,"Dose"],["Frühlingszwiebeln",2,"Bund"],["Knoblauch",4,"Zehe"],["Räuchertofu",600,"g"],["Sojasoße",150,"ml"],["Rapsöl",8,"EL",{s:"f"}],["Salz",1,"TL"],["Pfeffer",1,"TL"]],
+ steps:["Reis kochen und auskühlen lassen (am besten am Vortag).","Tofu und Gemüse klein würfeln, in Öl scharf anbraten.","Reis dazu und unter Rühren knusprig braten, Erbsen und Mais untermischen.","Mit Sojasoße, Salz und Pfeffer würzen, Frühlingszwiebeln drüber."]},
+{id:"nudelsalat", prep:[["v","Nudeln kochen und kalt stellen"],[-60,"Gemüse schneiden, Salat anmachen"]], name:"Nudelsalat (Ausflug & Grillen)", e:"🥗", meal:"Mittag/Abend", base:10,
+ tip:"Am Vortag machen und kühl lagern – zieht gut durch. Bei Hitze ohne Mayo (Essig-Öl-Dressing) ist er sicherer.",
+ ing:[["Nudeln (Fusilli)",1200,"g"],["Paprika",3,"Stk"],["Salatgurke",2,"Stk"],["Cherrytomaten",750,"g"],["Mais (Dose)",2,"Dose"],["Erbsen TK",450,"g"],["Gouda am Stück",400,"g"],["Essig",8,"EL"],["Rapsöl",10,"EL",{s:"f"}],["Senf",2,"EL"],["Salz",2,"TL"],["Pfeffer",1,"TL"],["Schnittlauch",1,"Bund"]],
+ steps:["Nudeln bissfest kochen, kalt abschrecken.","Gemüse und Käse würfeln, Erbsen kurz auftauen.","Dressing aus Essig, Öl, Senf, Salz und Pfeffer rühren.","Alles mischen, mind. 1 Std. kühl ziehen lassen, Schnittlauch drüber."]},
+{id:"kartoffelsalat", prep:[["v","Kartoffeln am Vortag kochen"],[-60,"Kartoffeln schneiden, Salat anmachen"]], name:"Schwäbischer Kartoffelsalat", e:"🥔", meal:"Mittag/Abend", base:10,
+ tip:"Mit warmer Brühe statt Mayo – hält auch im Sommer. Passt zu Grillabend, Würstchen oder Veggie-Bratlingen.",
+ ing:[["Kartoffeln festkochend",3000,"g"],["Zwiebeln",3,"Stk"],["Gemüsebrühe",750,"ml"],["Essig",10,"EL"],["Rapsöl",10,"EL",{s:"f"}],["Senf",2,"EL"],["Zucker",1,"TL",{s:"g"}],["Salz",3,"TL"],["Pfeffer",1,"TL"],["Salatgurke",1,"Stk"],["Schnittlauch",1,"Bund"],["Veggie-Bratlinge",20,"Stk",{opt:true}]],
+ steps:["Kartoffeln mit Schale kochen, kurz abkühlen lassen, pellen und in dünne Scheiben schneiden.","Zwiebeln fein würfeln, mit heißer Brühe, Essig, Senf, Zucker, Salz und Pfeffer aufkochen.","Über die noch warmen Kartoffeln gießen, Öl dazu, vorsichtig mischen.","30 Min. ziehen lassen, Gurke hobeln und unterheben, Schnittlauch drüber."]},
+{id:"ofenkartoffeln", prep:[[-75,"Kartoffeln waschen, Ofen auf 200 °C"],[-30,"Kräuterquark anrühren, Salat waschen"]], name:"Ofenkartoffeln mit Kräuterquark", e:"🥔", meal:"Mittag/Abend", base:10,
+ tip:"Kartoffeln halbieren und mit der Schnittfläche nach unten aufs Blech – so werden sie schneller und knuspriger. Wenig Abwasch!",
+ ing:[["Kartoffeln festkochend",3000,"g"],["Rapsöl",6,"EL",{s:"f"}],["Salz",3,"TL"],["Paprikapulver edelsüß",2,"TL"],["Rosmarin getrocknet",2,"TL"],["Magerquark",1500,"g"],["Naturjoghurt",500,"g"],["Kräuter (Schnittlauch, Petersilie)",3,"Bund"],["Knoblauch",2,"Zehe"],["Pfeffer",1,"TL"],["Kopfsalat",2,"Stk",{opt:true}]],
+ steps:["Kartoffeln waschen, halbieren, mit Öl, Salz, Paprika und Rosmarin mischen.","Mit der Schnittfläche nach unten auf Bleche legen, bei 200 °C ca. 35–40 Min. backen.","Quark mit Joghurt, gehackten Kräutern, Knoblauch, Salz und Pfeffer glatt rühren.","Kartoffeln mit Quark und Salat servieren."]},
+{id:"couscoussalat", prep:[[-45,"Couscous quellen lassen, Gemüse schneiden"]], name:"Couscous-Gemüse-Salat", e:"🥙", meal:"Mittag/Abend", base:10,
+ tip:"Couscous braucht nur heißes Wasser – ideal für Küchen ohne viel Herd oder unterwegs. Hält gekühlt 2 Tage.",
+ ing:[["Couscous",1000,"g"],["Gemüsebrühe",1200,"ml"],["Paprika",3,"Stk"],["Salatgurke",2,"Stk"],["Cherrytomaten",750,"g"],["Kichererbsen (Dose)",3,"Dose"],["Frühlingszwiebeln",2,"Bund"],["Petersilie",2,"Bund"],["Zitronen",3,"Stk"],["Olivenöl",10,"EL",{s:"f"}],["Kreuzkümmel",1,"TL"],["Salz",2,"TL"],["Pfeffer",1,"TL"]],
+ steps:["Couscous mit kochender Brühe übergießen, 10 Min. abgedeckt quellen lassen, mit einer Gabel auflockern.","Gemüse würfeln, Kichererbsen abspülen, Kräuter hacken.","Dressing aus Zitronensaft, Öl, Kreuzkümmel, Salz und Pfeffer rühren.","Alles mischen und abschmecken."]},
+{id:"blechpizza", prep:[[-120,"Hefeteig ansetzen und gehen lassen"],[-45,"Belag schneiden, Ofen auf 220 °C"]], name:"Pizza vom Blech", e:"🍕", meal:"Mittag/Abend", base:10,
+ tip:"Jede Kleingruppe belegt ein Blech selbst – macht Spaß und spart Arbeit. Ein Blech pro 4–5 Personen.",
+ ing:[["Mehl (Type 405)",1500,"g"],["Trockenhefe",3,"Pck"],["Olivenöl",8,"EL"],["Salz",3,"TL"],["Zucker",1,"TL",{s:"g"}],["Passierte Tomaten",1000,"g"],["Oregano getrocknet",2,"TL"],["Mozzarella",750,"g"],["Reibekäse",500,"g"],["Paprika",3,"Stk"],["Champignons",500,"g"],["Mais (Dose)",2,"Dose"],["Zwiebeln",2,"Stk"],["Salami",300,"g",{opt:true}]],
+ steps:["Mehl, Hefe, Salz, Zucker, Öl und ca. 900 ml lauwarmes Wasser zu einem glatten Teig kneten, abgedeckt 1 Std. gehen lassen.","Teig auf geölte Bleche ausrollen, mit gewürzten passierten Tomaten bestreichen.","Belag nach Wunsch verteilen, Käse drüber (Salami nur auf eigene Bleche).","Bei 220 °C ca. 15–20 Min. backen."]},
+{id:"linsenspaetzle", prep:[[-75,"Linsen ansetzen"],[-30,"Spätzle erhitzen"]], name:"Linsen mit Spätzle", e:"🍲", meal:"Mittag/Abend", base:10,
+ tip:"Schwäbischer Klassiker und günstig satt. Traditionell gibt es Saitenwürstchen dazu – die extra warm machen.",
+ ing:[["Tellerlinsen (braun)",800,"g"],["Spätzle (Kühlregal)",2000,"g"],["Zwiebeln",3,"Stk"],["Karotten",400,"g"],["Knollensellerie",200,"g"],["Mehl",3,"EL"],["Rapsöl",4,"EL"],["Gemüsebrühe",2500,"ml"],["Essig",5,"EL"],["Lorbeerblätter",2,"Stk"],["Salz",2,"TL"],["Pfeffer",1,"TL"],["Zucker",1,"TL",{s:"g"}],["Saitenwürstchen",10,"Paar",{opt:true}]],
+ steps:["Zwiebeln, Karotten und Sellerie fein würfeln, in Öl anbraten, Mehl darüberstäuben und kurz mitrösten.","Mit Brühe ablöschen, Linsen und Lorbeer dazu, 35 Min. köcheln.","Mit Essig, Salz, Pfeffer und etwas Zucker abschmecken.","Spätzle in Salzwasser erhitzen, Würstchen getrennt warm machen."]},
+{id:"gnocchipfanne", prep:[[-40,"Gemüse schneiden"],[-20,"Gnocchi anbraten"]], name:"Gnocchi-Pfanne mit Tomaten & Spinat", e:"🥘", meal:"Mittag/Abend", base:10,
+ tip:"Schnell und mit wenig Töpfen – Gnocchi direkt in der Pfanne anbraten, nicht kochen. Gut für kleine Küchen.",
+ ing:[["Gnocchi (Kühlregal)",3000,"g"],["Cherrytomaten",1000,"g"],["Blattspinat TK",750,"g"],["Zwiebeln",3,"Stk"],["Knoblauch",4,"Zehe"],["Kochsahne",600,"ml"],["Olivenöl",6,"EL",{s:"f"}],["Parmesan gerieben",200,"g"],["Salz",2,"TL"],["Pfeffer",1,"TL"],["Muskat",0.5,"TL"]],
+ steps:["Gnocchi in Öl portionsweise goldbraun anbraten, herausnehmen.","Zwiebeln und Knoblauch andünsten, Spinat dazu und auftauen lassen.","Sahne und halbierte Tomaten dazu, mit Salz, Pfeffer und Muskat würzen.","Gnocchi unterheben, Parmesan drüber."]},
+{id:"haehnchengeschnetzeltes", prep:[[-60,"Fleisch und Gemüse schneiden"],[-30,"Reis aufsetzen, Geschnetzeltes braten"]], name:"Hähnchen-Geschnetzeltes mit Reis", e:"🍗", meal:"Mittag/Abend", base:10,
+ tip:"Hähnchen immer gut durchgaren und getrennte Bretter für rohes Fleisch nehmen. Veggie-Variante mit Soja-Schnetzel parallel in einer zweiten Pfanne.",
+ ing:[["Hähnchenbrust",1800,"g"],["Reis",800,"g"],["Champignons",750,"g"],["Paprika",3,"Stk"],["Zwiebeln",3,"Stk"],["Kochsahne",600,"ml"],["Gemüsebrühe",500,"ml"],["Rapsöl",6,"EL",{s:"f"}],["Paprikapulver edelsüß",3,"TL"],["Speisestärke",2,"EL"],["Salz",2,"TL"],["Pfeffer",1,"TL"]],
+ steps:["Hähnchen in Streifen schneiden, portionsweise scharf anbraten, herausnehmen.","Zwiebeln, Paprika und Champignons anbraten, Paprikapulver kurz mitrösten.","Mit Brühe und Sahne ablöschen, Fleisch zurück in die Soße, 10 Min. köcheln, mit Stärke binden.","Reis kochen, mit Salz und Pfeffer abschmecken."]},
+{id:"gulaschsuppe", prep:[[-150,"Fleisch und Zwiebeln schneiden"],[-120,"Gulaschsuppe ansetzen – braucht Zeit"]], name:"Gulaschsuppe mit Brot", e:"🍲", meal:"Mittag/Abend", base:10,
+ tip:"Viele Zwiebeln sind das Geheimnis. Am Vortag kochen – aufgewärmt schmeckt sie besser. Gut für kalte Tage und späte Ankünfte.",
+ ing:[["Rindergulasch",1500,"g"],["Zwiebeln",8,"Stk"],["Kartoffeln festkochend",1500,"g"],["Paprika",4,"Stk"],["Tomatenmark",4,"EL"],["Paprikapulver edelsüß",4,"EL",{s:"g"}],["Kümmel gemahlen",1,"TL"],["Majoran",2,"TL"],["Rinderbrühe",3500,"ml"],["Rapsöl",6,"EL",{s:"f"}],["Salz",2,"TL"],["Pfeffer",1,"TL"],["Bauernbrot",1200,"g"]],
+ steps:["Zwiebeln würfeln, Fleisch portionsweise in Öl scharf anbraten, Zwiebeln dazu und weich schmoren.","Tomatenmark und Paprikapulver kurz mitrösten (nicht anbrennen lassen), mit Brühe ablöschen.","Kümmel und Majoran dazu, 60 Min. köcheln, dann Kartoffel- und Paprikawürfel dazu, weitere 25 Min.","Abschmecken, mit Brot servieren."]},
+{id:"porridge", prep:[[-30,"Haferflocken und Milch bereitstellen, Obst schneiden"]], name:"Porridge mit Obst", e:"🥣", meal:"Frühstück", base:10,
+ tip:"Warmes Frühstück für kalte Morgen oder Zeltlager – ein Topf, fertig. Toppings auf ein Buffet stellen, jeder nimmt selbst.",
+ ing:[["Haferflocken",800,"g"],["Milch",4000,"ml"],["Salz",1,"TL"],["Zimt",2,"TL"],["Äpfel",6,"Stk"],["Bananen",6,"Stk"],["Honig",200,"g"],["Rosinen",200,"g",{opt:true}],["Haselnüsse gehackt",150,"g",{opt:true}]],
+ steps:["Milch mit Salz aufkochen, Haferflocken einrühren.","Bei kleiner Hitze 5–8 Min. quellen lassen, oft rühren.","Äpfel und Bananen schneiden.","Mit Zimt, Obst, Honig und Toppings servieren."]},
+{id:"ruehrei", prep:[[-30,"Eier aufschlagen, Brot aufbacken"]], name:"Rührei-Frühstück mit Brot", e:"🍳", meal:"Frühstück", base:10,
+ tip:"Für viele Leute im Ofen machen: Eiermasse in gefettete Bleche, bei 170 °C ca. 20 Min., dabei zweimal umrühren.",
+ ing:[["Eier",20,"Stk"],["Milch",400,"ml"],["Butter",60,"g"],["Schnittlauch",1,"Bund"],["Salz",1,"TL"],["Pfeffer",0.5,"TL"],["Bauernbrot",1000,"g"],["Tomaten",500,"g"],["Salatgurke",1,"Stk"],["Butter (fürs Brot)",150,"g"]],
+ steps:["Eier mit Milch, Salz und Pfeffer verquirlen.","Butter in großen Pfannen schmelzen, Eier bei mittlerer Hitze unter Rühren stocken lassen.","Schnittlauch drüber.","Mit Brot, Tomaten und Gurke servieren."]}
+
 ];
 if(typeof module!=="undefined") module.exports = FK_RECIPES;
 var FK_CONFIG = {
@@ -2018,7 +2103,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "7.5";
+var APP_VERSION = "7.6";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -2477,6 +2562,7 @@ function viewEinkauf(){
   if(modOn("lg")) h += '<div class="lgrow"><span>📦</span><select id="einkLager" aria-label="Lager, mit dem abgeglichen wird">'+lagerPickOpts(S.lager)+'</select></div>'+(askN?'<p class="asknote">📦 Bei <b>'+askN+'</b> '+(askN>1?'Artikeln':'Artikel')+' liegt vielleicht schon etwas Passendes im Lager – bitte kurz bestätigen. <button class="link" data-act="askJump">Zeigen ↓</button></p>':'');
   if((G.avoid||[]).length) h += '<p class="avoidnote">🚫 Ihr meidet: '+G.avoid.map(function(a){ return esc(a.name); }).join(", ")+'. Betroffene Artikel sind markiert.</p>';
   h += '</section>';
+  h += seasonCard(items);
   h += mengoCard();
   h += multiNote();
   var cur = null;
@@ -2491,7 +2577,7 @@ function viewEinkauf(){
     var ck = S.checked.indexOf(it.key)>=0, lst = lagerState(lg, it), fromL = lst && (lst.st==="ok"||lst.st==="auto") && lst.full;
     var ph = FK.packParts(it.n, it.q, it.u, true) ? "" : FK.packHint(it.n, it.q, it.u);
     var ss = inSeason(it.n);
-    h += '<div class="it'+(ck||fromL?' done':'')+(fromL?' fromlager':'')+'" data-act="check" data-key="'+esc(it.key)+'" data-ck="'+esc(it.key)+'" role="checkbox" aria-checked="'+(ck?'true':'false')+'" aria-label="'+esc(it.n)+(ck?' – erledigt':' abhaken')+'" tabindex="0"><span class="cb"></span><span class="itx"><span><b>'+esc(it.n)+'</b> <span class="q">'+qHtml(it.n, it.q, it.u, true)+'</span>'+(it.opt?' <span class="tag">optional</span>':'')+(it.alt?' <span class="tag alt">Alternative</span>':'')+(ss?' <span class="tag eco">🌱 Saison</span>':'')+avoidTag(it.n)+'</span><small>'+(ph?ph+' · ':'')+esc(it.from.join(", "))+'</small>'+lagerHint(lg, it)+'</span></div>';
+    h += '<div class="it'+(ck||fromL?' done':'')+(fromL?' fromlager':'')+'" data-act="check" data-key="'+esc(it.key)+'" data-ck="'+esc(it.key)+'" role="checkbox" aria-checked="'+(ck?'true':'false')+'" aria-label="'+esc(it.n)+(ck?' – erledigt':' abhaken')+'" tabindex="0"><span class="cb"></span><span class="itx"><span><b>'+esc(it.n)+'</b> <span class="q">'+qHtml(it.n, it.q, it.u, true)+'</span>'+(it.opt?' <span class="tag">optional</span>':'')+(it.alt?' <span class="tag alt">Alternative</span>':'')+(ss?' <span class="tag eco">🌱 Saison</span>':'')+avoidTag(it.n)+'</span><small>'+(ph?ph+' · ':'')+esc(it.from.join(", "))+'</small>'+lagerHint(lg, it)+'</span>'+(ck||fromL?'':'<button class="offb" data-act="offers" data-n="'+esc(it.n)+'" aria-label="Angebote für '+esc(it.n)+' suchen" title="Angebote suchen">🏷️</button>')+'</div>';
   });
   if(cur!==null) h += '</div>';
   h += '<div class="card list" data-pk="extra"><h3>✏️ Eigene Artikel</h3>';
@@ -2806,10 +2892,10 @@ function copyList(){
   }catch(e){ fallback(); }
 }
 function inSeason(name){
-  var m = new Date().getMonth()+1, n = String(name||"").toLowerCase();
+  var m = ecoMonth(), n = String(name||"").toLowerCase();
   for(var i=0;i<FK_CONTENT.season.length;i++){
     var s = FK_CONTENT.season[i], key = s[0].toLowerCase().replace(/n$/,"");
-    if(new RegExp("(^|[^a-zäöüß])"+key).test(n) && !/dose|glas|tk|getrocknet|pulver|mark|passiert|stückig/.test(n)) return s[1].indexOf(m)>=0;
+    if(new RegExp("(^|[^a-zäöüß])"+key).test(n) && !/(^|[^a-zäöüß])(dose|glas|tk)([^a-zäöüß]|$)|getrocknet|pulver|tomatenmark|passiert|stückig/.test(n)) return s[1].indexOf(m)>=0;
   }
   return false;
 }
@@ -3043,7 +3129,7 @@ function essensplanHtml(){
         if(slotNote(d,k)) h += '<div class="epdish epnote"><button class="epd-main" data-act="noteEdit" data-day="'+esc(d.id)+'" data-slot="'+k+'"><span class="em">📝</span><span><b>'+esc(slotNote(d,k))+'</b><small>ohne Rezept · kommt nicht auf die Einkaufsliste</small></span></button><button class="x" data-act="noteDel" data-day="'+esc(d.id)+'" data-slot="'+k+'" aria-label="Eintrag entfernen">✕</button></div>';
         its.forEach(function(x){ h += dishChip(x.p, x.i); });
         var sg = (!its.length && !slotNote(d,k) && !(d.ev && MENU_K.indexOf(k)>=0)) ? sugFor(d, k, 3) : [];
-        if(sg.length) h += '<div class="sugs"><small>Mengo schlägt vor:</small>'+sg.map(function(rid){ return '<button class="sug" data-act="sugPick" data-day="'+esc(d.id)+'" data-slot="'+k+'" data-rid="'+esc(rid)+'">'+esc(RECIPES[rid].e)+' '+esc(RECIPES[rid].name)+'</button>'; }).join('')+'</div>';
+        if(sg.length) h += '<div class="sugs"><small>Mengo schlägt vor:</small>'+sg.map(function(rid){ return '<button class="sug" data-act="sugPick" data-day="'+esc(d.id)+'" data-slot="'+k+'" data-rid="'+esc(rid)+'">'+esc(RECIPES[rid].e)+' '+esc(RECIPES[rid].name)+' '+ECO_L[ecoLevel(RECIPES[rid])][0]+'</button>'; }).join('')+'</div>';
         h += '<button class="epadd" data-act="slotAdd" data-day="'+esc(d.id)+'" data-slot="'+k+'">＋ '+(its.length||slotNote(d,k)?'Noch ein Gericht':sg.length?'Anderes suchen …':'Gericht wählen')+'</button></div></div>';
       });
       h += '</section>';
@@ -3061,7 +3147,7 @@ function essensplanHtml(){
       var meat = S.plan.filter(function(p){ var r = RECIPES[p.rid]; return r && r.ing.some(function(i){ return !i.opt && i.a.indexOf("fleisch")>=0; }); }).length;
       var veg = S.plan.length - meat;
       var vtSeen = {}; S.plan.forEach(function(pp){ if(vtSeen[pp.rid]) return; vtSeen[pp.rid] = 1; var vt = variantTip(pp); if(vt) h += '<p class="vartip">💡 <b>Weniger Töpfe:</b> '+esc(vt.txt)+'</p>'; });
-      h += '<p class="eco-line">🌍 '+veg+' von '+S.plan.length+' Gerichten vegetarisch'+(meat>veg?' – ein Fleischgericht weniger spart viel CO₂.':'.')+'</p>';
+      h += '<p class="eco-line">🌍 '+veg+' von '+S.plan.length+' Gerichten vegetarisch'+(meat>veg?' – ein Fleischgericht weniger spart viel CO₂.':'.')+' <button class="link" data-act="ecoInfo">Was heißen 🌱 🟡 🔴?</button></p>';
       h += '<div class="tb"><button class="btn" data-tab="zutaten">📋 Zutatenliste</button></div><button class="btn primary wide" data-tab="einkauf">Weiter zur Einkaufsliste</button>';
     }
   }
@@ -3082,7 +3168,7 @@ function dishChip(p, i){
   if(mates.length) sub.push('🤝 Alternative zu '+mates.join(", "));
   var ex = extrasTxt(r, groupFor(p)); if(ex) sub.push(ex);
   if(p.lf && p.lf!==1) sub.push('🧠 '+lPct(p.lf)+' Menge');
-  return '<div class="epdish" data-pk="plan:'+i+'"><button class="epd-main" data-act="dishMenu" data-pi="'+i+'" aria-label="'+esc(r.name)+': Portionen, Uhrzeit, ersetzen oder löschen"><span class="em">'+esc(r.e)+'</span><span><b>'+esc(r.name)+'</b><small>'+esc(sub.join(" · "))+'</small></span></button><button class="x" data-act="unplan" data-i="'+i+'" aria-label="'+esc(r.name)+' entfernen">✕</button></div>';
+  return '<div class="epdish" data-pk="plan:'+i+'"><button class="epd-main" data-act="dishMenu" data-pi="'+i+'" aria-label="'+esc(r.name)+': Portionen, Uhrzeit, ersetzen oder löschen"><span class="em">'+esc(r.e)+'</span><span><b>'+esc(r.name)+'</b> '+ecoBadge(r)+'<small>'+esc(sub.join(" · "))+'</small></span></button><button class="x" data-act="unplan" data-i="'+i+'" aria-label="'+esc(r.name)+' entfernen">✕</button></div>';
 }
 function dishMenu(i){
   var p = S.plan[i]; if(!p || !RECIPES[p.rid]){ closeSheet(); return; }
@@ -4943,6 +5029,65 @@ function renderIntro(){
   $("app").innerHTML = '<main id="main" class="v-intro"><div class="intro"><button class="link skip" data-act="introDone">Überspringen</button><div class="introbody"><div class="introm">'+mengoSvg()+'</div><h1>'+esc(x[0])+'</h1><p>'+esc(x[1])+'</p></div><div class="dots" aria-hidden="true">'+INTRO.map(function(_, i){ return '<i class="'+(i===introStep?'on':'')+'"></i>'; }).join('')+'</div>'+(introStep<2?'<button class="btn primary wide" data-act="introNext">Weiter</button>':'<button class="btn primary wide" data-act="introTut">Zeig mir, wie\'s geht</button><button class="link introlink" data-act="introDone">Ich schau mich selbst um</button>')+(introStep===0?'<p class="betanote"><small class="beta">Beta</small> Mengo ist noch in der Testphase und wird gerade mit ausgewählten Gruppen ausprobiert. Wenn etwas hakt: Einstellungen → Rückmeldung.</p>':'')+'</div></main><div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div><div class="toast" id="toast" role="status" aria-live="polite"></div>';
   document.body.classList.remove("has-nav");
 }
+/* ===== Nachhaltig: Ampel pro Gericht, Saison, Hofläden, Angebote, weniger wegwerfen ===== */
+function ecoGrams(i){
+  var q = Number(i.q)||0, u = String(i.u||"").toLowerCase(), meat = i.a.indexOf("fleisch")>=0 || i.a.indexOf("fisch")>=0;
+  if(u==="g"||u==="ml") return q; if(u==="kg"||u==="l") return q*1000; if(u==="el") return q*15; if(u==="tl") return q*5;
+  if(u==="stk"||u==="paar") return meat ? q*100 : q*30; if(u==="pck") return q*200; if(u==="dose") return q*400; return q*50;
+}
+function ecoLevel(r){
+  if(!r || !r.ing) return "g";
+  var meat = 0, dairy = 0, base = r.base||10;
+  r.ing.forEach(function(i){
+    if(i.opt || !i.a) return;
+    var n = String(i.n).toLowerCase();
+    if((i.a.indexOf("fleisch")>=0 && !/parmesan|grana|pecorino/.test(n)) || i.a.indexOf("fisch")>=0){ if(!/brühe|fond/.test(n)) meat += ecoGrams(i); return; }
+    if(i.a.indexOf("milch")>=0) dairy += /milch|drink|joghurt/.test(n) && !/käse/.test(n) ? ecoGrams(i)*0.15 : ecoGrams(i);
+    else if(i.a.indexOf("ei")>=0 && /(^|[^a-zäöüß])(ei|eier)([^a-zäöüß]|$)/.test(n)) dairy += (String(i.u).toLowerCase()==="stk" ? i.q*60 : ecoGrams(i))*0.5;
+  });
+  meat /= base; dairy /= base;
+  return meat>40 ? "r" : (meat>0 || dairy>80) ? "y" : "g";
+}
+var ECO_L = {g:["🌱","klimafreundlich"], y:["🟡","mittel"], r:["🔴","viel Fleisch – mehr CO₂"]};
+function ecoBadge(r){ var e = ECO_L[ecoLevel(r)]; return '<span class="ecob" title="Klima: '+e[1]+'" aria-label="Klima: '+e[1]+'">'+e[0]+'</span>'; }
+function ecoInfo(){
+  showSheet(sheetHead("🌍 Die Klima-Ampel")+'<p>Jedes Gericht bekommt ein kleines Zeichen, wie klimafreundlich es ist:</p><ul class="ecolist"><li><b>🌱 klimafreundlich</b> – ohne Fleisch, wenig Käse und Sahne</li><li><b>🟡 mittel</b> – etwas Fleisch oder viel Käse, Sahne, Butter</li><li><b>🔴 viel Fleisch</b> – braucht am meisten Fläche, Wasser und CO₂</li></ul><p class="muted small">Das ist eine grobe Schätzung nach den Zutaten, keine genaue Rechnung. Optionale Zutaten (z. B. Würstchen extra) zählen nicht mit. Im Einkauf zeigt dir Mengo außerdem, welches Gemüse gerade aus der Region kommt.</p>');
+}
+var FAR = ["banane","zitrone","limette","orange","ananas","mango","avocado","kiwi"];
+function ecoMonth(){ var d = S && S.start ? new Date(S.start+"T12:00:00") : new Date(); return isNaN(d) ? new Date().getMonth()+1 : d.getMonth()+1; }
+var MONTHS = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+function seasonOf(name, m){
+  var n = String(name||"").toLowerCase();
+  if(/(^|[^a-zäöüß])(dose|glas|tk)([^a-zäöüß]|$)|getrocknet|pulver|tomatenmark|passiert|stückig|apfelmus|kompott|saft/.test(n)) return null;
+  for(var i=0;i<FK_CONTENT.season.length;i++){
+    var s = FK_CONTENT.season[i], key = s[0].toLowerCase().replace(/n$/,"");
+    if(new RegExp("(^|[^a-zäöüß])"+key).test(n)) return s[1].indexOf(m)>=0 ? "reg" : "weit";
+  }
+  if(FAR.some(function(f){ return n.indexOf(f)>=0; })) return "weit";
+  return null;
+}
+function seasonCard(items){
+  var m = ecoMonth(), reg = [], far = [];
+  items.forEach(function(it){ var s = seasonOf(it.n, m), short = String(it.n).replace(/\s*\(.*?\)/g,"").split(/[ ,]/)[0]; if(s==="reg" && reg.indexOf(short)<0) reg.push(short); if(s==="weit" && far.indexOf(short)<0) far.push(short); });
+  var swap = FK_CONTENT.season.filter(function(s){ return s[1].indexOf(m)>=0 && /karotten|kohl|lauch|kürbis|rote bete|zucchini|tomaten|paprika|brokkoli|spinat|gurke|blumenkohl/i.test(s[0]); }).map(function(s){ return s[0]; }).slice(0,4);
+  var last = S.days.length ? S.days[S.days.length-1] : null, resteSet = last && daySlots(last).some(function(k){ return /rest/i.test(slotNote(last,k)); });
+  var emptyK = last ? daySlots(last).filter(function(k){ return (k==="mi"||k==="ab") && !slotItems(last,k).length && !slotNote(last,k); })[0] : null;
+  var h = '<details class="card ecocard"><summary><b>🌱 Nachhaltig einkaufen</b><span class="muted small"> · '+MONTHS[m-1]+(reg.length?' · '+reg.length+' Sachen aus der Region':'')+'</span></summary>';
+  if(reg.length) h += '<p>🥕 <b>Jetzt aus der Region:</b> '+esc(reg.join(", "))+'. Achte auf „aus der Region“ oder kauf im Hofladen.</p>';
+  if(far.length) h += '<p>✈️ <b>Kommt im '+MONTHS[m-1]+' von weit her:</b> '+esc(far.join(", "))+'.'+(swap.length?' Wo es passt, lieber '+esc(swap.join(", "))+' nehmen.':'')+(far.some(function(x){ return /banane|orange/i.test(x); })?' Bananen und Orangen am besten mit Fairtrade-Siegel.':'')+'</p>';
+  h += '<div class="tb ecobtns"><button class="btn sm" data-act="ecoMap" data-q="Hofladen">🧺 Hofläden in der Nähe</button><button class="btn sm" data-act="ecoMap" data-q="Wochenmarkt">🥬 Wochenmarkt</button><button class="btn sm" data-act="offersAll">🏷️ Angebote</button></div>';
+  if(last && !resteSet) h += '<p>♻️ <b>Weniger wegwerfen:</b> Plant am letzten Tag ein Reste-Essen ein – dann bleibt kaum etwas übrig.'+(emptyK?' <button class="link" data-act="ecoReste" data-k="'+emptyK+'">Reste-Essen am '+esc(last.name)+' eintragen</button>':'')+'</p>';
+  var nl = (G.learn||[]).length; if(nl) h += '<p>🧠 Aus '+nl+' früheren Freizeit'+(nl>1?'en':'')+' gelernt – die Mengen sind schon angepasst, damit weniger übrig bleibt.</p>';
+  return h+'</details>';
+}
+function offerName(n){ return String(n||"").replace(/\s*\(.*?\)/g,"").replace(/\b(TK|frisch|gerieben|am Stück|getrocknet)\b/gi,"").replace(/\s+/g," ").trim(); }
+function openOut(url){ try{ var w = window.open(url, "_blank", "noopener"); if(!w) location.href = url; }catch(e){ location.href = url; } }
+function offersOpen(n){
+  if(!navigator.onLine){ toast("Dafür brauchst du Internet"); return; }
+  G.hints = G.hints||{}; if(!G.hints.offers){ G.hints.offers = 1; save(); toast("Öffnet marktguru – dort einmal deinen Ort einstellen"); }
+  try{ useTrack("a", "offers"); }catch(e){}
+  openOut("https://www.marktguru.de/"+(n?"search/"+encodeURIComponent(offerName(n)):""));
+}
 /* ===== Sonderessen beim Kochen: wann abzweigen, was statt dessen rein ===== */
 function cookDietHints(r, P){
   var pi = S ? S.plan.filter(function(x){ return x.rid===r.id; })[0] : null;
@@ -5064,6 +5209,10 @@ var SR_FEAT = [
   ["Datenschutz", "Einstellungen", "datenschutz dsgvo privat daten speicherung", "🔒", function(){ srTool("mehr", ".dsc"); }],
   ["Häufige Fragen", "Hilfe", "faq hilfe fragen", "❓", function(){ srTool("mehr", ".faqc"); }],
   ["Einführung nochmal starten", "Hilfe", "tutorial einführung anleitung hilfe zeigen erklären", "🎓", function(){ tutStart(); }],
+  ["Nachhaltig einkaufen (Saison & Region)", "Freizeit · Einkauf", "nachhaltig saison regional region bio fair fairtrade klima umwelt hofladen wochenmarkt", "🌱", function(){ srPTab("einkauf", function(){ var e = document.querySelector(".ecocard"); if(e) e.open = true; return e; }); }],
+  ["Angebote im Prospekt suchen", "Freizeit · Einkauf", "angebote prospekt sparen günstig billig preise rabatt marktguru", "🏷️", function(){ offersOpen(""); }],
+  ["Hofläden in der Nähe", "Freizeit · Einkauf", "hofladen bauer regional direkt erzeuger markt wochenmarkt", "🧺", function(){ openOut("https://www.google.com/maps/search/Hofladen"); }],
+  ["Klima-Ampel 🌱 🟡 🔴", "Freizeit · Essen", "klima co2 ampel umwelt fleisch nachhaltig", "🌍", function(){ ecoInfo(); }],
   ["Kochbuch", "Werkzeuge", "kochbuch rezepte team rezeptsammlung", "📖", function(){ srAct("openBook"); }],
   ["Eigenes Rezept anlegen", "Werkzeuge", "eigenes rezept neu foto link importieren", "📝", function(){ srAct("newRecipe"); }],
   ["Lager & Vorräte", "Werkzeuge", "lager vorräte vorrat keller mhd haltbarkeit", "📦", function(){ srTool("lager"); }],
@@ -7105,6 +7254,11 @@ document.addEventListener("click", function(e){
     case "pairSet": readLabel(); pairSet(Number(t.getAttribute("data-i")), Number(t.getAttribute("data-j"))); openRecipe(S.plan[openState.pi].rid, openState.pi); break;
     case "pairSplit": readLabel(); pairSplit(Number(t.getAttribute("data-i"))); openRecipe(S.plan[openState.pi].rid, openState.pi); break;
     case "pairYes": var pyi = Number(t.getAttribute("data-i")), pyj = Number(t.getAttribute("data-j")); pairSet(pyi, pyj); pairSplit(pyi); var pym = ($("toast")||{}).textContent||""; renderKeepScroll(); if(pym) toast(pym); break;
+    case "ecoInfo": ecoInfo(); break;
+    case "ecoMap": var eq = t.getAttribute("data-q"); try{ useTrack("a","ecoMap"); }catch(e){} if(!navigator.onLine){ toast("Dafür brauchst du Internet"); break; } openOut("https://www.google.com/maps/search/"+encodeURIComponent(eq)); break;
+    case "offers": offersOpen(t.getAttribute("data-n")); break;
+    case "offersAll": offersOpen(""); break;
+    case "ecoReste": var ld = S.days[S.days.length-1]; if(ld){ ld.mn = ld.mn||{}; ld.mn[t.getAttribute("data-k")] = "Reste essen"; save(); renderKeepScroll(); toast("Reste-Essen eingetragen – kommt nicht auf die Einkaufsliste"); } break;
     case "partnerAdd": partnerAdd(Number(t.getAttribute("data-i")), t.getAttribute("data-r")); var pam = ($("toast")||{}).textContent||""; renderKeepScroll(); if(pam) toast(pam); break;
     case "pairNo": S.pairNo = (S.pairNo||[]).concat([t.getAttribute("data-k")]); save(); renderKeepScroll(); break;
     case "openBook": openBook(); break;
