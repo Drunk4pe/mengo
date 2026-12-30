@@ -1046,6 +1046,7 @@ nav.bottom .nav[data-tab=zeitplan].on,nav.bottom .nav[data-tab=zeitplan].on svg{
 .ecocard summary{cursor:pointer;list-style:none}.ecocard summary::-webkit-details-marker{display:none}.ecocard p{margin:10px 0 0;line-height:1.45}.ecobtns{flex-wrap:wrap;margin-top:10px}
 .ecolist{padding-left:18px;line-height:1.6}
 .it{position:relative}.offb{border:0;background:none;font-size:17px;padding:6px 6px;margin-left:auto;opacity:.55;cursor:pointer;flex:none}.offb:hover{opacity:1}
+.morein .card{box-shadow:none;border:1px solid var(--line);margin:12px 0 0}.morec>summary{cursor:pointer}
 </style>
 <style>
 /* Ladebildschirm: Mengo rollt, bis die App bereit ist */
@@ -2103,7 +2104,7 @@ function cleanMn(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(
 function slotNote(d, k){ return (d.mn && d.mn[k]) || ""; }
 function cleanShift(x){ if(!x || typeof x!=="object" || SLOT_KEYS.indexOf(x.k)<0 || !/^\d{2}:\d{2}$/.test(x.from||"") || !/^\d{2}:\d{2}$/.test(x.to||"")) return null; return {k:x.k, from:x.from, to:x.to, by:String(x.by||"").slice(0,30), ts:Number(x.ts)||0}; }
 function cleanMt(m){ var o = {}; if(m && typeof m==="object") SLOT_KEYS.forEach(function(k){ if(/^\d{2}:\d{2}$/.test(m[k]||"")) o[k] = m[k]; }); return o; }
-var APP_VERSION = "7.6";
+var APP_VERSION = "7.7";
 var SERVER_DEFAULT = "https://mengo-ki.steve-claude-zimmerer.workers.dev";
 var CFG_SERVER = (function(){ try{ return localStorage.getItem("fk-server")||""; }catch(e){ return ""; } })();
 function serverUrl(){ return String((G && G.adminServer) || CFG_SERVER || SERVER_DEFAULT || (G && G.aiProxy) || "").replace(/\/+$/,""); }
@@ -2562,9 +2563,7 @@ function viewEinkauf(){
   if(modOn("lg")) h += '<div class="lgrow"><span>📦</span><select id="einkLager" aria-label="Lager, mit dem abgeglichen wird">'+lagerPickOpts(S.lager)+'</select></div>'+(askN?'<p class="asknote">📦 Bei <b>'+askN+'</b> '+(askN>1?'Artikeln':'Artikel')+' liegt vielleicht schon etwas Passendes im Lager – bitte kurz bestätigen. <button class="link" data-act="askJump">Zeigen ↓</button></p>':'');
   if((G.avoid||[]).length) h += '<p class="avoidnote">🚫 Ihr meidet: '+G.avoid.map(function(a){ return esc(a.name); }).join(", ")+'. Betroffene Artikel sind markiert.</p>';
   h += '</section>';
-  h += seasonCard(items);
   h += mengoCard();
-  h += multiNote();
   var cur = null;
   h += '<div class="shop'+(hideDone?' hide-done':'')+'">';
   items.forEach(function(it){
@@ -2577,7 +2576,7 @@ function viewEinkauf(){
     var ck = S.checked.indexOf(it.key)>=0, lst = lagerState(lg, it), fromL = lst && (lst.st==="ok"||lst.st==="auto") && lst.full;
     var ph = FK.packParts(it.n, it.q, it.u, true) ? "" : FK.packHint(it.n, it.q, it.u);
     var ss = inSeason(it.n);
-    h += '<div class="it'+(ck||fromL?' done':'')+(fromL?' fromlager':'')+'" data-act="check" data-key="'+esc(it.key)+'" data-ck="'+esc(it.key)+'" role="checkbox" aria-checked="'+(ck?'true':'false')+'" aria-label="'+esc(it.n)+(ck?' – erledigt':' abhaken')+'" tabindex="0"><span class="cb"></span><span class="itx"><span><b>'+esc(it.n)+'</b> <span class="q">'+qHtml(it.n, it.q, it.u, true)+'</span>'+(it.opt?' <span class="tag">optional</span>':'')+(it.alt?' <span class="tag alt">Alternative</span>':'')+(ss?' <span class="tag eco">🌱 Saison</span>':'')+avoidTag(it.n)+'</span><small>'+(ph?ph+' · ':'')+esc(it.from.join(", "))+'</small>'+lagerHint(lg, it)+'</span>'+(ck||fromL?'':'<button class="offb" data-act="offers" data-n="'+esc(it.n)+'" aria-label="Angebote für '+esc(it.n)+' suchen" title="Angebote suchen">🏷️</button>')+'</div>';
+    h += '<div class="it'+(ck||fromL?' done':'')+(fromL?' fromlager':'')+'" data-act="check" data-key="'+esc(it.key)+'" data-ck="'+esc(it.key)+'" role="checkbox" aria-checked="'+(ck?'true':'false')+'" aria-label="'+esc(it.n)+(ck?' – erledigt':' abhaken')+'" tabindex="0"><span class="cb"></span><span class="itx"><span><b>'+esc(it.n)+'</b> <span class="q">'+qHtml(it.n, it.q, it.u, true)+'</span>'+(it.alt?' <span class="tag alt">Alternative</span>':it.opt?' <span class="tag">optional</span>':ss?' <span class="tag eco">🌱 Saison</span>':'')+avoidTag(it.n)+'</span><small>'+(ph?ph+' · ':'')+esc(it.from.join(", "))+'</small>'+lagerHint(lg, it)+'</span>'+(ck||fromL||shopGroup(it)==="vorrat"?'':'<button class="offb" data-act="offers" data-n="'+esc(it.n)+'" aria-label="Angebote für '+esc(it.n)+' suchen" title="Angebote suchen">🏷️</button>')+'</div>';
   });
   if(cur!==null) h += '</div>';
   h += '<div class="card list" data-pk="extra"><h3>✏️ Eigene Artikel</h3>';
@@ -2586,6 +2585,8 @@ function viewEinkauf(){
   });
   h += '<div class="addrow"><input id="exN" placeholder="z. B. Spülmittel" aria-label="Eigener Artikel"><input id="exQ" placeholder="Menge" class="short" aria-label="Menge"><button class="btn" data-act="addExtra">＋</button></div></div>';
   h += '</div>';
+  h += seasonCard(items);
+  h += multiNote();
   h += toolsEntry();
   h += '<button class="btn primary wide" data-tab="zeitplan">Weiter zum Zeitplan</button>';
   h += '<button class="btn wide ghost" data-tab="reste">Nach der Freizeit: Reste ins Lager</button>';
@@ -3003,12 +3004,15 @@ function viewWissen(){
 }
 var openFaq = null;
 var adminTaps = 0, adminOpen = false, projBack = "";
+var mehrMoreOpen = false;
+document.addEventListener("toggle", function(e){ if(e.target && e.target.classList && e.target.classList.contains("morec")) mehrMoreOpen = e.target.open; }, true);
 function viewMehr(){
   var h = '<button class="srfake" data-act="srOpen">'+icon("search",20)+'<span>Suchen – z. B. Allergien, Konto, Drucken</span></button>';
   h += accCard();
-  h += '<label class="card ckl statsck"><input type="checkbox" data-act="statsT"'+(G.noStats?'':' checked')+'> <span><b>📊 Anonyme Nutzungsstatistik</b><small class="muted"> Hilft zu sehen, welche Funktionen gebraucht werden. Ohne Namen, ohne Inhalte, ohne Geräte-Kennung.</small></span></label>';
-  var lix = learnIdx(); h += '<button class="card learnc" data-act="learnOv"><span class="em big">🧠</span><span><b>Mengo lernt dazu</b><small>'+(lix.nR?lix.nR+' Essen aus '+lix.nF+' '+(lix.nF===1?'Freizeit':'Freizeiten')+' ausgewertet':'Aus euren Freizeiten bessere Mengen')+'</small></span><span class="chev">›</span></button>';
-  h += '<div class="card modec"><h2>📱 Wofür nutzt du Mengo?</h2><div class="seg"><button class="'+(G.mode!=="lager"?'on':'')+'" data-act="modePick" data-m="">🍳 Freizeiten planen</button><button class="'+(G.mode==="lager"?'on':'')+'" data-act="modePick" data-m="lager">📦 Nur Lager</button></div><p class="muted small">'+(G.mode==="lager"?'Lager-Modus: Mengo startet direkt im Lager, Freizeiten werden ausgeblendet. Gedacht für Lager-Teams wie Jugendwerk oder Hauptamtliche.':'Mit „Nur Lager“ startet Mengo direkt im Lager und blendet die Freizeiten aus – gedacht für Lager-Teams wie Jugendwerk oder Hauptamtliche.')+'</p></div>';
+  var more = '';
+  more += '<label class="card ckl statsck"><input type="checkbox" data-act="statsT"'+(G.noStats?'':' checked')+'> <span><b>📊 Anonyme Nutzungsstatistik</b><small class="muted"> Hilft zu sehen, welche Funktionen gebraucht werden. Ohne Namen, ohne Inhalte, ohne Geräte-Kennung.</small></span></label>';
+  var lix = learnIdx(); more += '<button class="card learnc" data-act="learnOv"><span class="em big">🧠</span><span><b>Mengo lernt dazu</b><small>'+(lix.nR?lix.nR+' Essen aus '+lix.nF+' '+(lix.nF===1?'Freizeit':'Freizeiten')+' ausgewertet':'Aus euren Freizeiten bessere Mengen')+'</small></span><span class="chev">›</span></button>';
+  more += '<div class="card modec"><h2>📱 Wofür nutzt du Mengo?</h2><div class="seg"><button class="'+(G.mode!=="lager"?'on':'')+'" data-act="modePick" data-m="">🍳 Freizeiten planen</button><button class="'+(G.mode==="lager"?'on':'')+'" data-act="modePick" data-m="lager">📦 Nur Lager</button></div><p class="muted small">'+(G.mode==="lager"?'Lager-Modus: Mengo startet direkt im Lager, Freizeiten werden ausgeblendet. Gedacht für Lager-Teams wie Jugendwerk oder Hauptamtliche.':'Mit „Nur Lager“ startet Mengo direkt im Lager und blendet die Freizeiten aus – gedacht für Lager-Teams wie Jugendwerk oder Hauptamtliche.')+'</p></div>';
   h += feedbackCard();
   var mk = '<details class="card how avoidc"'+((G.avoid||[]).length?' open':'')+'><summary><b>🚫 Marken meiden</b> <span class="muted small">(optional)</span></summary><p class="muted small">Ihr entscheidet selbst, welche Marken ihr nicht kaufen wollt. Mengo markiert dann in Einkaufsliste und Rezepten die Artikel, bei denen diese Marken oft im Regal stehen, und der Scanner warnt beim Scannen.</p>';
   if(!(G.avoid||[]).length) mk += '<p class="muted">Noch keine Marken ausgewählt.</p>';
@@ -3021,8 +3025,9 @@ function viewMehr(){
   mk += '<details class="how"><summary>Eigene Marke hinzufügen</summary><label class="fl">Name<input id="avN" placeholder="z. B. Firma XY"></label><label class="fl">Marken auf der Packung <span class="muted">(mit Komma getrennt)</span><input id="avB" placeholder="Marke A, Marke B"></label><label class="fl">Bei welchen Zutaten markieren? <span class="muted">(freiwillig)</span><input id="avC" placeholder="z. B. Joghurt, Milch, Sahne"></label><label class="fl">Grund <span class="muted">(freiwillig)</span><input id="avW"></label><label class="fl">Quelle/Link <span class="muted">(freiwillig)</span><input id="avS" placeholder="https://…"></label><button class="btn primary" data-act="addAvoid">Hinzufügen</button></details></details>';
   h += '<button class="card learnc tutc" data-act="tutStart"><span class="em big">🎓</span><span><b>Einführung nochmal ansehen</b><small>Mengo zeigt dir Schritt für Schritt, wo was ist</small></span><span class="chev">›</span></button>';
   h += '<div class="card faqc"><h2>❓ Häufige Fragen</h2>'+FK_CONTENT.faq.map(function(f, i){ var o = String(i)===openFaq; return '<div class="faq'+(o?' open':'')+'"><button data-act="faq" data-i="'+i+'">'+esc(f[0])+'<span>'+(o?'−':'+')+'</span></button>'+(o?'<p>'+esc(f[1])+'</p>':'')+'</div>'; }).join('')+'</div>';
-  h += mk;
-  h += '<div class="card datac"><h2>💾 Deine Daten</h2><p class="muted small">Deine Freizeiten liegen auf diesem Gerät. Geteilte Freizeiten liegen zusätzlich auf dem Team-Server.</p><div class="tb"><button class="btn" data-act="exportData">Sicherung kopieren</button><button class="btn" data-act="importData">Sicherung einfügen</button><button class="btn danger-o" data-act="wipe">Alles löschen</button></div></div>';
+  more += mk;
+  more += '<div class="card datac"><h2>💾 Deine Daten</h2><p class="muted small">Deine Freizeiten liegen auf diesem Gerät. Geteilte Freizeiten liegen zusätzlich auf dem Team-Server.</p><div class="tb"><button class="btn" data-act="exportData">Sicherung kopieren</button><button class="btn" data-act="importData">Sicherung einfügen</button><button class="btn danger-o" data-act="wipe">Alles löschen</button></div></div>';
+  h += '<details class="card how morec"'+(mehrMoreOpen?' open':'')+'><summary><b>⚙️ Weitere Einstellungen</b> <span class="muted small">Lager-Modus, Lernen, Statistik, Marken, Daten</span></summary><div class="morein">'+more+'</div></details>';
   h += '<details class="card how dsc"><summary><b>🔒 Datenschutz</b></summary><p>Mengo speichert deine Eingaben (Gruppengröße, Anzahl der Personen mit Allergien/Essgewohnheiten, Gerichte, Listen) auf deinem Gerät. Ein Konto ist freiwillig (siehe unten). Es gibt keine Werbung und kein Tracking von Personen. Mengo zählt nur anonym, welche Bereiche und Knöpfe wie oft benutzt werden (einmal am Tag pro Gerät, ohne Kennung, ohne Namen oder Inhalte) – damit wir sehen, was gebraucht wird und was weg kann. Das kannst du unten ausschalten. Namen von Teilnehmenden werden nicht abgefragt – bitte auch keine eintragen, vor allem nicht zusammen mit Allergien oder Krankheiten (auch nicht in Notizen oder der Reflexion).</p><p><b>Gemeinsam planen:</b> Wenn du eine Freizeit teilst oder einer beitrittst, wird sie auf dem Team-Server von Mengo (Cloudflare) gespeichert, damit alle mit der Einladung denselben Stand sehen. Den anderen wird live dein selbst gewählter Name, eine Farbe und der Bereich angezeigt, in dem du gerade bist. 180 Tage nach der letzten Änderung wird die geteilte Freizeit vom Server gelöscht.</p><p><b>Mengo-Konto (freiwillig):</b> Ohne Konto bleibt alles auf deinem Gerät. Legst du ein Konto an, liegt ein Abgleich-Stand deiner Daten (Freizeiten, eigene Rezepte, Lager, Einstellungen, Name) auf dem Team-Server, damit alle deine Geräte gleich sind. Deine E-Mail-Adresse wird dort nicht im Klartext gespeichert, nur eine Prüfsumme; dein Passwort wird schon auf dem Gerät verschlüsselt und kommt nie im Klartext beim Server an. Mengo verschickt keine E-Mails. Du kannst das Konto jederzeit unter Einstellungen → Geräte löschen; nach 2 Jahren ohne Nutzung wird es automatisch gelöscht.</p><p><b>Haus-Lager:</b> Ein Haus-Lager (z. B. vom Jugendwerk) liegt dauerhaft auf dem Team-Server, solange es genutzt wird – nach 2 Jahren ohne Änderung wird es gelöscht. Gespeichert werden die Vorräte, Geräte und für jedes Mitglied der selbst gewählte Name und wann es zuletzt da war; dein Gerät wird über einen zufälligen Schlüssel wiedererkannt. Verwalter*innen sehen die Mitgliederliste und können Mitglieder entfernen. Wenn du das Haus-Lager verlässt, wird dein Eintrag gelöscht.</p><p><b>Umfrage (z. B. Bunter Abend):</b> Wer abstimmt, schickt seine Auswahl und – freiwillig – Namen und einen Hinweis (z. B. Allergie) an den Team-Server. Einen Allergie-/Gesundheitshinweis speichern wir nur mit ausdrücklicher Einwilligung (Häkchen). Sehen kann das nur, wer die Umfrage gestartet hat. Du kannst deine Stimme jederzeit selbst löschen; nach 120 Tagen wird die Umfrage automatisch gelöscht.</p><p><b>Einkaufs-Tipps der KI:</b> Für die Tipps von Mengo zur Einkaufsliste werden die Zutaten der Liste, die Vorräte im Lager und die Anzahl der Sonderessen (ohne Namen) an den Team-Server und von dort an Anthropic (USA) geschickt und nicht gespeichert.</p><p><b>Rezept per Foto/Link und Lager-Foto:</b> Der Text, das Foto oder der Link wird an den Team-Server und von dort an Anthropic (Claude) geschickt, um Zutaten bzw. Produkte zu erkennen. Bilder werden nicht gespeichert. Ist der Server nicht erreichbar, läuft die Texterkennung auf deinem Gerät (dafür werden einmalig Programmdateien von jsDelivr geladen).</p><p><b>Erinnerungen:</b> Wenn du bei einer Aufgabe die Glocke antippst, speichert der Team-Server die Uhrzeit, den Aufgabentext und eine technische Adresse deines Handys für Benachrichtigungen (vom Browser-Hersteller vergeben, ohne Namen). Nach der Freizeit werden sie automatisch gelöscht.</p><p><b>Rückmeldungen:</b> Was du unter „Rückmeldung schreiben“ eingibst (Text, freiwillig Name und Kontakt) wird zusammen mit App-Version und Gerätetyp auf dem Team-Server gespeichert. Nur das Mengo-Team (Admin) kann es lesen. Auf deinem Gerät wird eine Kennung gespeichert, damit du die Antwort sehen kannst. Erledigte Rückmeldungen löschen wir regelmäßig; auf Wunsch auch sofort.</p><p><b>Scannen:</b> Nur die Barcode-Nummer geht an Open Food Facts (Frankreich). Die Kamera wird nur während des Scannens genutzt; es werden keine Bilder gespeichert.</p><p>Beim Laden der App und bei jeder Server-Verbindung werden technisch Verbindungsdaten (z. B. IP-Adresse) verarbeitet.</p><p>Du kannst alle Daten auf diesem Gerät unter „Alles löschen“ entfernen.</p><p><b>Deine Rechte:</b> Du kannst jederzeit Auskunft, Berichtigung oder Löschung deiner Daten verlangen und eine Einwilligung widerrufen – schreib uns einfach (Kontakt im Impressum). Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren. Server-Anbieter: Cloudflare (Speicherung und Weiterleitung), KI: Anthropic. Ein Konto anlegen sollten nur Personen ab 16 Jahren – oder mit Erlaubnis der Eltern.</p></details>';
   h += '<details class="card how"><summary><b>ℹ️ Impressum</b></summary><p>Ehrenamtliches, nicht-kommerzielles Projekt aus der Evangelischen Jugend / dem KJR Freising.</p><p>Verantwortlich: Steve Zimmerer<br>Kontakt: '+esc(FK_CONTENT.contact)+'</p><p class="muted small">Alle Angaben ohne Gewähr. Die App ersetzt keine Hygieneschulung und keine ärztliche Beratung.</p></details>';
   if(adminOpen || adminKey()) h += '<button class="btn wide" data-tab="admin">'+icon("shield",20)+' Admin-Bereich öffnen</button>';
@@ -3129,7 +3134,7 @@ function essensplanHtml(){
         if(slotNote(d,k)) h += '<div class="epdish epnote"><button class="epd-main" data-act="noteEdit" data-day="'+esc(d.id)+'" data-slot="'+k+'"><span class="em">📝</span><span><b>'+esc(slotNote(d,k))+'</b><small>ohne Rezept · kommt nicht auf die Einkaufsliste</small></span></button><button class="x" data-act="noteDel" data-day="'+esc(d.id)+'" data-slot="'+k+'" aria-label="Eintrag entfernen">✕</button></div>';
         its.forEach(function(x){ h += dishChip(x.p, x.i); });
         var sg = (!its.length && !slotNote(d,k) && !(d.ev && MENU_K.indexOf(k)>=0)) ? sugFor(d, k, 3) : [];
-        if(sg.length) h += '<div class="sugs"><small>Mengo schlägt vor:</small>'+sg.map(function(rid){ return '<button class="sug" data-act="sugPick" data-day="'+esc(d.id)+'" data-slot="'+k+'" data-rid="'+esc(rid)+'">'+esc(RECIPES[rid].e)+' '+esc(RECIPES[rid].name)+' '+ECO_L[ecoLevel(RECIPES[rid])][0]+'</button>'; }).join('')+'</div>';
+        if(sg.length) h += '<div class="sugs"><small>Mengo schlägt vor:</small>'+sg.map(function(rid){ return '<button class="sug" data-act="sugPick" data-day="'+esc(d.id)+'" data-slot="'+k+'" data-rid="'+esc(rid)+'">'+esc(RECIPES[rid].e)+' '+esc(RECIPES[rid].name)+(ecoLevel(RECIPES[rid])==="g"?' 🌱':'')+'</button>'; }).join('')+'</div>';
         h += '<button class="epadd" data-act="slotAdd" data-day="'+esc(d.id)+'" data-slot="'+k+'">＋ '+(its.length||slotNote(d,k)?'Noch ein Gericht':sg.length?'Anderes suchen …':'Gericht wählen')+'</button></div></div>';
       });
       h += '</section>';
@@ -3167,8 +3172,9 @@ function dishChip(p, i){
   if(p.who) sub.unshift('👤 '+p.who);
   if(mates.length) sub.push('🤝 Alternative zu '+mates.join(", "));
   var ex = extrasTxt(r, groupFor(p)); if(ex) sub.push(ex);
+  sub.push(ECO_L[ecoLevel(r)][0]+' '+ECO_L[ecoLevel(r)][2]);
   if(p.lf && p.lf!==1) sub.push('🧠 '+lPct(p.lf)+' Menge');
-  return '<div class="epdish" data-pk="plan:'+i+'"><button class="epd-main" data-act="dishMenu" data-pi="'+i+'" aria-label="'+esc(r.name)+': Portionen, Uhrzeit, ersetzen oder löschen"><span class="em">'+esc(r.e)+'</span><span><b>'+esc(r.name)+'</b> '+ecoBadge(r)+'<small>'+esc(sub.join(" · "))+'</small></span></button><button class="x" data-act="unplan" data-i="'+i+'" aria-label="'+esc(r.name)+' entfernen">✕</button></div>';
+  return '<div class="epdish" data-pk="plan:'+i+'"><button class="epd-main" data-act="dishMenu" data-pi="'+i+'" aria-label="'+esc(r.name)+': Portionen, Uhrzeit, ersetzen oder löschen"><span class="em">'+esc(r.e)+'</span><span><b>'+esc(r.name)+'</b><small>'+esc(sub.join(" · "))+'</small></span></button><button class="x" data-act="unplan" data-i="'+i+'" aria-label="'+esc(r.name)+' entfernen">✕</button></div>';
 }
 function dishMenu(i){
   var p = S.plan[i]; if(!p || !RECIPES[p.rid]){ closeSheet(); return; }
@@ -5048,7 +5054,7 @@ function ecoLevel(r){
   meat /= base; dairy /= base;
   return meat>40 ? "r" : (meat>0 || dairy>80) ? "y" : "g";
 }
-var ECO_L = {g:["🌱","klimafreundlich"], y:["🟡","mittel"], r:["🔴","viel Fleisch – mehr CO₂"]};
+var ECO_L = {g:["🌱","klimafreundlich","Klima gut"], y:["🟡","mittel","Klima mittel"], r:["🔴","viel Fleisch – mehr CO₂","viel Fleisch"]};
 function ecoBadge(r){ var e = ECO_L[ecoLevel(r)]; return '<span class="ecob" title="Klima: '+e[1]+'" aria-label="Klima: '+e[1]+'">'+e[0]+'</span>'; }
 function ecoInfo(){
   showSheet(sheetHead("🌍 Die Klima-Ampel")+'<p>Jedes Gericht bekommt ein kleines Zeichen, wie klimafreundlich es ist:</p><ul class="ecolist"><li><b>🌱 klimafreundlich</b> – ohne Fleisch, wenig Käse und Sahne</li><li><b>🟡 mittel</b> – etwas Fleisch oder viel Käse, Sahne, Butter</li><li><b>🔴 viel Fleisch</b> – braucht am meisten Fläche, Wasser und CO₂</li></ul><p class="muted small">Das ist eine grobe Schätzung nach den Zutaten, keine genaue Rechnung. Optionale Zutaten (z. B. Würstchen extra) zählen nicht mit. Im Einkauf zeigt dir Mengo außerdem, welches Gemüse gerade aus der Region kommt.</p>');
@@ -5162,6 +5168,7 @@ function srFlash(sel, tries){
     var el = typeof sel==="function" ? sel() : document.querySelector(sel);
     if(!el){ if(tries>0) srFlash(sel, tries-1); return; }
     if(el.tagName==="DETAILS") el.open = true;
+    for(var pd = el.parentElement && el.parentElement.closest("details"); pd; pd = pd.parentElement && pd.parentElement.closest("details")){ pd.open = true; if(pd.classList.contains("morec")) mehrMoreOpen = true; }
     el.scrollIntoView({block:"center"}); el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
   }, 90);
 }
